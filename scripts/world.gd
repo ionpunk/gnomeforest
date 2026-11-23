@@ -454,8 +454,6 @@ func _routine(actor: GladeResident) -> String:
 		var meal := "graze" if actor.id == "pip" else "forage"
 		if _can_do(actor, meal):
 			return meal
-	if actor.id == "himp" and _can_do(actor, "read"):
-		return "read"
 	if hour >= 10 and hour < 14 and minute - last_social > 65:
 		return "social"
 	if actor.id == "himp" and _can_do(actor, "flute"):
@@ -509,7 +507,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			return actor.id != "himp"
 		"read":
 			return actor.id == "himp" and (_unread_note() >= 0
-				or (has_visitor_acorn and not himp_noticed_visitor_acorn))
+				or (has_visitor_acorn and not himp_noticed_visitor_acorn)) \
+				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
 		"social":
 			return minute - last_social > 45
 	return true
@@ -517,6 +516,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
 	if action == "spread_seeds":
 		return false
+	if action == "read" and _unread_note() >= 0:
+		return _can_do(actor, action)
 	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
 	var windows: Array = MODEL_SCHEDULE_POLICY[schedule_kind]
 	var minute_of_day: int = posmod(minute, DAY)
@@ -563,10 +564,12 @@ func _choose(actor: GladeResident, action: String) -> void:
 		destination = actor.nest
 	elif action == "social" or action == "den":
 		destination += Vector2(8 * cast.find(actor), 0)
+	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
+	if action == "read" and route.is_empty():
+		return
 	actor.intent = action
 	actor.goal_activity = goal.activity
 	actor.goal_target = goal.target
-	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
 	actor.trail.assign(Array(route).slice(1))
 	if actor.trail.is_empty():
 		_arrive(actor)
@@ -576,6 +579,8 @@ func _cell(point: Vector2) -> Vector2i:
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
+		return
 	var details: Array = ACTIONS[action]
 	actor.until = minute + int(details[3])
 	var final_thought: String = details[2]
@@ -941,6 +946,13 @@ func _unread_note() -> int:
 			return i
 	return -1
 
+func _unread_note_count() -> int:
+	var count := 0
+	for note: Dictionary in notes:
+		if not note.get("read", false):
+			count += 1
+	return count
+
 func leave_note(raw: String) -> bool:
 	var message := raw.strip_edges().left(220)
 	if message.is_empty():
@@ -1147,6 +1159,13 @@ func perception(share_note: bool) -> Array[Dictionary]:
 		var memories := recent_memories(actor)
 		if not memories.is_empty():
 			context["memories"] = memories
+		if actor.id == "himp":
+			var unread_index := _unread_note()
+			var mailbox := {"unread_count": _unread_note_count()}
+			if unread_index >= 0:
+				var note_minute := int(notes[unread_index].get("minute", minute))
+				mailbox["oldest_unread_day"] = maxi(1, int(note_minute / DAY) + 1)
+			context["mailbox"] = mailbox
 		if share_note and actor.id == "himp":
 			for i in range(notes.size() - 1, -1, -1):
 				if notes[i].get("read", false):
@@ -1193,7 +1212,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
 		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
-				and _unread_note() < 0 and action in allowed and _can_do(actor, action):
+				and (_unread_note() < 0 or action == "read") \
+				and action in allowed and _can_do(actor, action):
 			var scheduled_walk := action == "western_walk" or (action == "lookout" and actor.id == "pip")
 			if scheduled_walk and _routine(actor) != action:
 				continue
@@ -1202,7 +1222,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 					actor, entry, action, allowed)
 			elif actor.trail.is_empty():
 				actor.preferred_companion_id = ""
-			if actor.trail.is_empty() and actor.intent != action:
+			if actor.trail.is_empty() and (actor.intent != action \
+					or (action == "read" and actor.until <= minute)):
 				_choose(actor, action)
 	changed.emit()
 	return applied
