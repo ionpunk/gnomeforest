@@ -24,6 +24,8 @@ var observation_button: Button
 var dev_tools_button: Button
 var dev_tools_panel: PanelContainer
 var dev_weather_option: OptionButton
+var dev_sun_angle_slider: HSlider
+var dev_sun_angle_label: Label
 var observation_hud_colors: Dictionary[Control, Color] = {}
 var is_paused := false
 var moving_visitor_acorn := false
@@ -392,8 +394,8 @@ func _build_ui() -> void:
 func _build_dev_tools(hud: Control, left_actions: HBoxContainer) -> void:
 	dev_tools_panel = PanelContainer.new()
 	dev_tools_panel.name = "DevToolsPanel"
-	dev_tools_panel.size = Vector2(252, 160)
-	dev_tools_panel.custom_minimum_size = Vector2(252, 160)
+	dev_tools_panel.size = Vector2(252, 242)
+	dev_tools_panel.custom_minimum_size = Vector2(252, 242)
 	dev_tools_panel.add_theme_stylebox_override("panel", _box("#26362a", "#465640", 12))
 	hud.add_child(dev_tools_panel)
 	dev_tools_panel.hide()
@@ -414,6 +416,23 @@ func _build_dev_tools(hud: Control, left_actions: HBoxContainer) -> void:
 	var hint := _label("Manual weather lasts until natural weather is restored.", 12, MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
+	content.add_child(_label("Set sun angle for shadow testing", 13, MUTED))
+	dev_sun_angle_label = _label("", 13, GOLD)
+	content.add_child(dev_sun_angle_label)
+	dev_sun_angle_slider = HSlider.new()
+	dev_sun_angle_slider.name = "DevSunAngleSlider"
+	dev_sun_angle_slider.min_value = -90.0
+	dev_sun_angle_slider.max_value = 90.0
+	dev_sun_angle_slider.step = 1.0
+	dev_sun_angle_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dev_sun_angle_slider.focus_mode = Control.FOCUS_ALL
+	dev_sun_angle_slider.tooltip_text = "Set the sun angle in degrees for shadow testing."
+	dev_sun_angle_slider.value_changed.connect(_on_dev_sun_angle_changed)
+	content.add_child(dev_sun_angle_slider)
+	var natural_sun_button := _button("Natural sun")
+	natural_sun_button.pressed.connect(_resume_natural_sun_angle)
+	content.add_child(natural_sun_button)
+	_sync_dev_sun_angle()
 	dev_tools_panel.position = left_actions.position + dev_tools_button.position \
 		+ Vector2(0, dev_tools_button.size.y + 6)
 
@@ -433,7 +452,8 @@ func _set_dev_tools_visible(is_open: bool) -> void:
 		dev_tools_panel.offset_right = panel_position.x + dev_tools_panel.custom_minimum_size.x
 		dev_tools_panel.offset_bottom = panel_position.y + dev_tools_panel.custom_minimum_size.y
 		dev_weather_option.select(0 if not world.weather_cycle.manual_override else world.weather_cycle.weather_type + 1)
-		dev_weather_option.grab_focus()
+		_sync_dev_sun_angle()
+		dev_sun_angle_slider.grab_focus()
 	else:
 		dev_tools_button.grab_focus()
 
@@ -442,6 +462,23 @@ func _on_dev_weather_selected(index: int) -> void:
 		world.resume_natural_weather()
 	else:
 		world.set_manual_weather(index - 1)
+
+func _on_dev_sun_angle_changed(angle_degrees: float) -> void:
+	dev_sun_angle_label.text = "Sun angle: %d°" % roundi(angle_degrees)
+	world.set_manual_sun_angle(angle_degrees)
+
+func _resume_natural_sun_angle() -> void:
+	world.resume_natural_sun_angle()
+	_sync_dev_sun_angle()
+
+func _sync_dev_sun_angle() -> void:
+	if dev_sun_angle_slider == null:
+		return
+	var angle := world.manual_sun_angle_degrees if world.manual_sun_angle_active \
+		else world.natural_sun_angle_degrees()
+	dev_sun_angle_slider.set_value_no_signal(angle)
+	dev_sun_angle_label.text = "Sun angle: %d°%s" % [roundi(angle),
+		" (manual)" if world.manual_sun_angle_active else " (natural)"]
 
 func _build_resident_ui(hud: Control) -> void:
 	portrait_panel = PanelContainer.new()
@@ -1269,6 +1306,7 @@ func _refresh() -> void:
 	else:
 		weather_forecast.text = forecast
 	dev_weather_option.select(0 if not world.weather_cycle.manual_override else world.weather_cycle.weather_type + 1)
+	_sync_dev_sun_angle()
 	visits.text = "Visit %d  ·  The Wild Deep" % world.visits
 	status.text = "Click a clear nearby tile to move the acorn. Drag to pan; Esc cancels." \
 		if moving_visitor_acorn else ("Paused · Simulation and new thoughts are stopped" if is_paused \

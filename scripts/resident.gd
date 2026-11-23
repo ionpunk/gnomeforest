@@ -97,6 +97,9 @@ func _build_ground_shadow() -> void:
 	ground_shadow.show_behind_parent = true
 	add_child(ground_shadow)
 
+func set_sun_angle(angle_degrees: float) -> void:
+	ground_shadow.rotation = deg_to_rad(angle_degrees) * 0.35
+
 static func _author_ground_shadow() -> ImageTexture:
 	var image := Image.create_empty(SHADOW_SIZE.x, SHADOW_SIZE.y, false, Image.FORMAT_RGBA8)
 	var center := (Vector2(SHADOW_SIZE) - Vector2.ONE) * 0.5

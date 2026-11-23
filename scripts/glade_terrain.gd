@@ -508,11 +508,11 @@ func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMap
 		if _scenery_fits(area, trails, brook, layer):
 			_stamp(layer, cell, Vector2i(14, 8), area.size)
 
-func set_daylight_shadow(minute_of_day: int, sunlight: float) -> void:
+func set_daylight_shadow(sun_angle_degrees: float, sunlight: float) -> void:
 	daylight_shadow.visible = sunlight > 0.0 and daylight_shadow.texture != null
 	daylight_shadow.self_modulate = Color(0.10, 0.16, 0.13, 0.30 * sunlight)
 	# Project height above the trunk foot toward the ground, away from the sun.
-	var sweep := clampf((minute_of_day - 720) / 360.0, -1.0, 1.0)
+	var sweep := sin(deg_to_rad(sun_angle_degrees))
 	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, -0.32),
 		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + SHADOW_PILOT_FOOT)
 

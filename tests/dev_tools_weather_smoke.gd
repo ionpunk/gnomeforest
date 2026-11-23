@@ -47,8 +47,8 @@ func _check_ui(glade: Control, viewport: Viewport) -> void:
 		and glade.dev_weather_option.get_item_text(0) == "Natural weather"
 		and glade.dev_weather_option.get_item_text(3) == "Gentle drizzle",
 		"Dev tools offers manual weather choices and a natural-cycle reset")
-	check(viewport.gui_get_focus_owner() == glade.dev_weather_option,
-		"opening Dev tools focuses its weather control")
+	check(viewport.gui_get_focus_owner() == glade.dev_sun_angle_slider,
+		"opening Dev tools focuses its sun-angle control")
 	glade._set_dev_tools_visible(false)
 	check(not glade.dev_tools_panel.visible and viewport.gui_get_focus_owner() == glade.dev_tools_button,
 		"closing Dev tools restores focus to its button")

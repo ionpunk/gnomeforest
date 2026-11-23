@@ -172,6 +172,8 @@ var carrot_growth: int:
 		garden_plot_growth = [normalized_growth, normalized_growth, normalized_growth]
 		garden_lifecycle.sync_growth_stages(garden_plot_growth)
 var minute := START
+var manual_sun_angle_active := false
+var manual_sun_angle_degrees := 0.0
 var visits := 0
 var last_social := -120
 var last_flute_day := -1
@@ -1450,8 +1452,13 @@ func _normalize_relationships() -> void:
 func _refresh_decor() -> void:
 	var minute_of_day := minute % DAY
 	var sunlight := smoothstep(310.0, 470.0, float(minute_of_day)) * (1.0 - smoothstep(1060.0, 1280.0, float(minute_of_day)))
+	var natural_sun_angle := natural_sun_angle_degrees()
+	var sun_angle := manual_sun_angle_degrees if manual_sun_angle_active else natural_sun_angle
 	shade.color = Color("#607298").lerp(Color.WHITE, sunlight)
-	terrain.set_daylight_shadow(minute_of_day, sunlight)
+	terrain.set_daylight_shadow(sun_angle, sunlight)
+	for actor in cast:
+		if actor is GladeResident:
+			actor.set_sun_angle(sun_angle)
 	lantern_light.energy = (1.0 - sunlight) * 0.72
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	weather_cycle.set_world_minute(minute)
@@ -1467,6 +1474,9 @@ func _refresh_decor() -> void:
 	terrain.update_flower_stewardship(flower_stewardship.stage, cast,
 		has_visitor_acorn, visitor_acorn_position)
 
+func natural_sun_angle_degrees() -> float:
+	return clampf(float(posmod(minute, DAY) - 720) / 4.0, -90.0, 90.0)
+
 func set_manual_weather(weather_type: int) -> void:
 	weather_cycle.set_manual_weather(weather_type)
 	_refresh_decor()
@@ -1474,6 +1484,17 @@ func set_manual_weather(weather_type: int) -> void:
 
 func resume_natural_weather() -> void:
 	weather_cycle.resume_natural_weather(minute)
+	_refresh_decor()
+	changed.emit()
+
+func set_manual_sun_angle(angle_degrees: float) -> void:
+	manual_sun_angle_active = true
+	manual_sun_angle_degrees = clampf(angle_degrees, -90.0, 90.0)
+	_refresh_decor()
+	changed.emit()
+
+func resume_natural_sun_angle() -> void:
+	manual_sun_angle_active = false
 	_refresh_decor()
 	changed.emit()
 
