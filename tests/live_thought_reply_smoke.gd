@@ -27,6 +27,8 @@ func _check_live_reply() -> bool:
 	world.set_process(false)
 	world.minute = 500
 	var himp := world.cast[0] as GladeResident
+	himp.relationships["pip"] = 2
+	world.cast[1].relationships["himp"] = 2
 	world._set_thought(himp, "I was already thinking about the garden.")
 	world._choose(himp, "garden")
 	world.set_manual_weather(0)
@@ -51,6 +53,12 @@ func _check_live_reply() -> bool:
 		and cloud_entry.character.personality == himp.profile_personality()
 		and cloud_entry.world_context.needs.hunger_level == "satisfied"
 		and himp.recent_thoughts() == history, "cloud context and resident history keep full text")
+	check(cloud_entry.offered_goals.has({"activity": "brook", "target": "brook"})
+		and GladeBrain.SYSTEM.contains("goal copied from offered_goals")
+		and cloud_entry.world_context.relationships == [{"resident": "Fluffy", "familiarity": 2}]
+		and GladeBrain.SYSTEM.contains("known relationships")
+		and GladeBrain.SYSTEM.contains("ID of a resident named in world_context.relationships"),
+		"the model prompt explains grounded goal selection from resident context")
 	var first_line := "The glade feels like a good place to slow down."
 	var arrival_state := {"thought": ""}
 	var outcome := await _reply(glade, server, {"himp": {"thought": first_line, "action": "brook"}},
@@ -76,6 +84,15 @@ func _check_live_reply() -> bool:
 		func() -> void: world.set_manual_weather(1))
 	check(outcome and himp.thought == last_delivered and glade.brain_status == "No new current thoughts",
 		"a weather change rejects a stale reply and preserves the last delivered thought")
+	for note: Dictionary in world.notes:
+		note.read = true
+	var goal_line := "The brook can slow my thoughts for a while."
+	outcome = await _reply(glade, server, {"himp": {"thought": goal_line,
+		"goal": {"activity": "brook", "target": "brook"}}}, func() -> void: pass)
+	check(outcome and himp.thought == goal_line and himp.intent == "brook"
+		and himp.goal_activity == "brook" and himp.goal_target == "brook"
+		and not himp.trail.is_empty(),
+		"an inference goal with exact activity and target routes after current-state validation")
 	glade.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(absolute_directory):
