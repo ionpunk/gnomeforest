@@ -9,6 +9,9 @@ var panel: PanelContainer
 var weather_option: OptionButton
 var sun_angle_slider: HSlider
 var sun_angle_label: Label
+var inference_schedule_label: Label
+var inference_trace_label: Label
+var inference_trace_button: Button
 
 func build_button(left_actions: HBoxContainer) -> void:
 	button = Button.new()
@@ -24,8 +27,8 @@ func build_panel(world_state: GladeWorld, hud: Control,
 
 	panel = PanelContainer.new()
 	panel.name = "DevToolsPanel"
-	panel.size = Vector2(252, 242)
-	panel.custom_minimum_size = Vector2(252, 242)
+	panel.size = Vector2(252, 330)
+	panel.custom_minimum_size = Vector2(252, 330)
 	panel.add_theme_stylebox_override("panel", _box("#26362a", "#465640", 12))
 	hud.add_child(panel)
 	panel.hide()
@@ -47,6 +50,13 @@ func build_panel(world_state: GladeWorld, hud: Control,
 		12, Color("#b2bb9e"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
+	inference_schedule_label = _label("Next inference loop: unavailable", 13, Color("#d6ae70"))
+	content.add_child(inference_schedule_label)
+	inference_trace_label = _label("Trace: unavailable", 12, Color("#b2bb9e"))
+	content.add_child(inference_trace_label)
+	inference_trace_button = _button("Open latest inference trace")
+	inference_trace_button.pressed.connect(open_inference_trace)
+	content.add_child(inference_trace_button)
 	content.add_child(_label("Set sun angle for shadow testing", 13, Color("#b2bb9e")))
 	sun_angle_label = _label("", 13, Color("#d6ae70"))
 	content.add_child(sun_angle_label)
@@ -65,6 +75,7 @@ func build_panel(world_state: GladeWorld, hud: Control,
 	content.add_child(natural_sun_button)
 	panel.position = left_actions.position + button.position + Vector2(0, button.size.y + 6)
 	sync_sun_angle()
+	sync_inference(0.0, false, false, "Unavailable", "")
 
 func set_open(is_open: bool) -> void:
 	panel.visible = is_open
@@ -99,6 +110,41 @@ func sync_sun_angle() -> void:
 	sun_angle_slider.set_value_no_signal(angle)
 	sun_angle_label.text = "Sun angle: %d°%s" % [roundi(angle),
 		" (manual)" if world.manual_sun_angle_active else " (natural)"]
+
+func sync_inference(seconds_left: float, scheduled: bool, paused: bool,
+		trace_state: String, latest_trace: String) -> void:
+	if paused:
+		inference_schedule_label.text = "Next inference loop: paused"
+	elif not scheduled:
+		inference_schedule_label.text = "Next inference loop: unavailable"
+	elif trace_state == "Pending":
+		inference_schedule_label.text = "Inference loop: running"
+	else:
+		var remaining := maxi(0, ceili(seconds_left))
+		inference_schedule_label.text = "Next inference loop: %02d:%02d" % [floori(remaining / 60.0), remaining % 60]
+	var exists := not latest_trace.is_empty() and FileAccess.file_exists(latest_trace)
+	if trace_state == "Ready" and exists:
+		inference_trace_label.text = "Trace: ready"
+	elif trace_state == "Failed" and exists:
+		inference_trace_label.text = "Trace: failed (details saved)"
+	elif trace_state == "Pending":
+		inference_trace_label.text = "Trace: pending"
+	elif trace_state == "Failed":
+		inference_trace_label.text = "Trace: failed (file unavailable)"
+	else:
+		inference_trace_label.text = "Trace: unavailable"
+	inference_trace_button.disabled = not exists
+	inference_trace_button.tooltip_text = ProjectSettings.globalize_path(latest_trace) if exists else "No readable trace file is available."
+
+func open_inference_trace() -> void:
+	if inference_trace_button.disabled:
+		return
+	var path := inference_trace_button.tooltip_text
+	if not FileAccess.file_exists(path):
+		inference_trace_button.disabled = true
+		inference_trace_label.text = "Trace: unavailable (file missing)"
+		return
+	OS.shell_open(path)
 
 func _on_toggle_requested(is_open: bool) -> void:
 	toggle_requested.emit(is_open)

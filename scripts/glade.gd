@@ -151,6 +151,10 @@ func _notification(what: int) -> void:
 		world.persist()
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(dev_tools) and is_instance_valid(thought_timer):
+		var scheduled := int(brain.settings.get("mode", 0)) != 0 and not thought_timer.is_stopped()
+		dev_tools.sync_inference(thought_timer.time_left, scheduled, is_paused,
+			brain.trace_status, brain.trace_path)
 	if is_instance_valid(world.terrain) and is_instance_valid(world.weather_cycle):
 		_update_region_ambience()
 
