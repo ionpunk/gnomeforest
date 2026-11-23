@@ -1,0 +1,163 @@
+class_name GardenLifecycle
+extends RefCounted
+
+const BED_IDS: Array[String] = ["bed_0", "bed_1", "bed_2"]
+const MAX_GROWTH_STAGE := 3
+const ACTIONS := ["weed", "till", "plant", "water", "grow", "harvest"]
+const CROP_IDS: Array[String] = ["carrot", "turnip"]
+
+var beds: Dictionary = {}
+
+func _init() -> void:
+	reset()
+
+func reset() -> void:
+	beds.clear()
+	for bed_id: String in BED_IDS:
+		beds[bed_id] = _empty_bed()
+
+func capture_state() -> Dictionary:
+	return {"version": 1, "beds": beds.duplicate(true)}
+
+func sync_growth_stages(growth_stages: Array[int]) -> void:
+	var previous_beds := beds.duplicate(true)
+	beds.clear()
+	for bed_index in BED_IDS.size():
+		var stage := clampi(growth_stages[bed_index] if bed_index < growth_stages.size() else 0,
+			0, MAX_GROWTH_STAGE)
+		var previous: Dictionary = previous_beds.get(BED_IDS[bed_index], {})
+		var crop_id := str(previous.get("crop_id", ""))
+		if stage > 0 and not CROP_IDS.has(crop_id):
+			crop_id = "carrot"
+		if stage == 0:
+			crop_id = ""
+		beds[BED_IDS[bed_index]] = _bed_from_growth(stage, crop_id)
+
+func growth_stages() -> Array[int]:
+	var result: Array[int] = []
+	for bed_id: String in BED_IDS:
+		var bed: Dictionary = beds.get(bed_id, _empty_bed())
+		result.append(clampi(int(bed.get("growth_stage", 0)), 0, MAX_GROWTH_STAGE))
+	return result
+
+func next_bed_to_tend(start_index: int) -> int:
+	var stages := growth_stages()
+	for offset in BED_IDS.size():
+		var bed_index := posmod(start_index + offset, BED_IDS.size())
+		if stages[bed_index] < MAX_GROWTH_STAGE:
+			return bed_index
+	return -1
+
+func first_ripe_bed() -> int:
+	var stages := growth_stages()
+	for bed_index in stages.size():
+		if stages[bed_index] >= MAX_GROWTH_STAGE:
+			return bed_index
+	return -1
+
+static func crop_for_season(season: String) -> String:
+	return "turnip" if season == "Autumn" else "carrot"
+
+func tend_existing_crop(bed_id: String, new_crop_id: String = "carrot") -> bool:
+	if not BED_IDS.has(bed_id):
+		return false
+	var bed: Dictionary = beds.get(bed_id, _empty_bed()).duplicate(true)
+	var stage := int(bed.get("growth_stage", 0))
+	if stage >= MAX_GROWTH_STAGE:
+		return false
+	var starts_crop := stage == 0 and str(bed.get("state", "empty")) == "empty" \
+		and str(bed.get("crop_id", "")).is_empty()
+	stage += 1
+	bed.growth_stage = stage
+	bed.state = "ripe" if stage >= MAX_GROWTH_STAGE else "growing"
+	if starts_crop:
+		bed.crop_id = new_crop_id if CROP_IDS.has(new_crop_id) else "carrot"
+	elif not CROP_IDS.has(str(bed.get("crop_id", ""))):
+		bed.crop_id = "carrot"
+	beds[bed_id] = bed
+	return true
+
+func restore_state(saved_state: Variant, legacy_plots: Variant = null,
+		legacy_carrot_growth: Variant = 0) -> Array[int]:
+	if saved_state is Dictionary and saved_state.get("beds", null) is Dictionary:
+		_restore_beds(saved_state.beds)
+	elif legacy_plots is Array:
+		_restore_growth_array(legacy_plots)
+	else:
+		var legacy_stage := clampi(int(legacy_carrot_growth), 0, MAX_GROWTH_STAGE)
+		_restore_growth_array([legacy_stage, 0, 0])
+	return growth_stages()
+
+func can_transition(bed_id: String, action: String) -> bool:
+	if not BED_IDS.has(bed_id) or not ACTIONS.has(action):
+		return false
+	var bed: Dictionary = beds.get(bed_id, _empty_bed())
+	var state: String = str(bed.get("state", "empty"))
+	match action:
+		"weed": return state == "empty"
+		"till": return state == "weeded"
+		"plant": return state == "tilled"
+		"water": return state == "planted" or state == "watered" or state == "growing"
+		"grow": return state == "watered" or state == "growing"
+		"harvest": return state == "ripe"
+	return false
+
+func transition(bed_id: String, action: String) -> bool:
+	if not can_transition(bed_id, action):
+		return false
+	var bed: Dictionary = beds[bed_id].duplicate(true)
+	match action:
+		"weed": bed.state = "weeded"
+		"till": bed.state = "tilled"
+		"plant":
+			bed.state = "planted"
+			if not CROP_IDS.has(str(bed.get("crop_id", ""))):
+				bed.crop_id = "carrot"
+		"water": bed.state = "watered"
+		"grow":
+			bed.growth_stage = mini(int(bed.get("growth_stage", 0)) + 1, MAX_GROWTH_STAGE)
+			bed.state = "ripe" if int(bed.growth_stage) >= MAX_GROWTH_STAGE else "growing"
+		"harvest": bed = _empty_bed()
+	beds[bed_id] = bed
+	return true
+
+func _restore_beds(saved_beds: Dictionary) -> void:
+	reset()
+	for bed_id: String in BED_IDS:
+		var raw: Variant = saved_beds.get(bed_id, null)
+		if not raw is Dictionary:
+			continue
+		var stage := clampi(int(raw.get("growth_stage", 0)), 0, MAX_GROWTH_STAGE)
+		var state := str(raw.get("state", ""))
+		if not _valid_state_for_stage(state, stage):
+			continue
+		var crop_id := ""
+		if state != "empty":
+			var raw_crop_id: Variant = raw.get("crop_id", "carrot")
+			crop_id = raw_crop_id if raw_crop_id is String and CROP_IDS.has(raw_crop_id) else "carrot"
+		beds[bed_id] = {"state": state, "growth_stage": stage, "crop_id": crop_id}
+
+func _restore_growth_array(values: Array) -> void:
+	reset()
+	for bed_index in mini(values.size(), BED_IDS.size()):
+		beds[BED_IDS[bed_index]] = _bed_from_growth(clampi(int(values[bed_index]), 0, MAX_GROWTH_STAGE))
+
+func _valid_state_for_stage(state: String, stage: int) -> bool:
+	match state:
+		"empty", "weeded", "tilled", "planted": return stage == 0
+		"watered": return stage < MAX_GROWTH_STAGE
+		"growing": return stage >= 1 and stage < MAX_GROWTH_STAGE
+		"ripe": return stage == MAX_GROWTH_STAGE
+	return false
+
+func _bed_from_growth(stage: int, crop_id: String = "") -> Dictionary:
+	var state := "empty"
+	if stage == MAX_GROWTH_STAGE:
+		state = "ripe"
+	elif stage > 0:
+		state = "growing"
+	var resolved_crop := crop_id if stage > 0 and CROP_IDS.has(crop_id) else ("carrot" if stage > 0 else "")
+	return {"state": state, "growth_stage": stage, "crop_id": resolved_crop}
+
+func _empty_bed() -> Dictionary:
+	return {"state": "empty", "growth_stage": 0, "crop_id": ""}

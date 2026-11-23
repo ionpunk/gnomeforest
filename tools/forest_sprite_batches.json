@@ -1,0 +1,73 @@
+[
+  {
+    "id": "native32",
+    "seed": 71,
+    "variants": 4,
+    "prompts": [
+      "old gnarled oak tree spreading dark green crown exposed roots",
+      "tall redwood tree massive reddish trunk dark green branches",
+      "snowless spruce tree dark evergreen drooping branches",
+      "silver birch tree pale bark yellow green leaves",
+      "weeping willow tree moss green drooping leaves",
+      "ancient cedar tree broad layered evergreen canopy",
+      "hollow fallen log with moss",
+      "cluster of amber woodland mushrooms",
+      "lichen covered gray boulder",
+      "woodland fern dark green",
+      "red shelf fungi on a dead stump",
+      "tangled exposed tree roots"
+    ]
+  },
+  {
+    "id": "banks",
+    "seed": 83,
+    "prompts": [
+      "top down mossy granite slabs bluish gray stones",
+      "top down black flint stone with pale bands",
+      "top down three quartz pebbles pale cream gray",
+      "top down cluster of smooth blue gray river stones",
+      "top down small clump of cattails brown heads green leaves",
+      "top down tuft of low green reeds bent over"
+    ],
+    "variants": 3
+  },
+  {
+    "id": "decay",
+    "seed": 137,
+    "prompts": [
+      "top down brown torn bark with amber shelf fungus",
+      "top down orange chanterelle mushroom cluster",
+      "top down dark gray inkcap mushroom cluster",
+      "top down twisted broken branch covered in green moss",
+      "top down jagged rotten bark slab deep brown",
+      "top down tiny white mushrooms on a brown log"
+    ],
+    "variants": 3
+  },
+  {
+    "id": "floor",
+    "seed": 191,
+    "prompts": [
+      "top down low trailing ivy with dark green leaves",
+      "top down wood sorrel cluster light green heart leaves",
+      "top down curved fiddleheads green fern shoots",
+      "top down spruce cones cluster brown scales",
+      "top down oak acorns with dark caps",
+      "top down pile of curled rust colored oak leaves"
+    ],
+    "variants": 3
+  },
+  {
+    "id": "gnome",
+    "seed": 269,
+    "prompts": [
+      "top down rustic twig stool made of brown wood",
+      "top down tiny empty dark acorn cap bowl",
+      "top down small rough flat piece of bark",
+      "top down crooked wood wayfinding sign single post",
+      "top down small cairn of three gray stones",
+      "top down small empty wicker basket with low sides"
+    ],
+    "variants": 3
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "lora": "pixel-art-xl.safetensors",
+  "lora_strength_model": 0.85,
+  "lora_strength_clip": 0.85,
+  "steps": 16,
+  "cfg": 6.5,
+  "sampler_name": "euler",
+  "scheduler": "normal",
+  "items": [
+    {
+      "id": "mushrooms_direct",
+      "seed": 662410,
+      "width": 32,
+      "height": 32,
+      "prompt": "pixel art, one isolated woodland game sprite, three russet woodland mushrooms with cream stems, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "mushrooms_source",
+      "seed": 662410,
+      "width": 768,
+      "height": 768,
+      "prompt": "pixel art, one isolated woodland game sprite, three russet woodland mushrooms with cream stems, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "spruce_direct",
+      "seed": 72620,
+      "width": 32,
+      "height": 64,
+      "prompt": "pixel art, one isolated woodland game sprite, one slender tall spruce tree, tiered evergreen branches and a visible brown trunk, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "spruce_source",
+      "seed": 72620,
+      "width": 576,
+      "height": 1152,
+      "prompt": "pixel art, one isolated woodland game sprite, one slender tall spruce tree, tiered evergreen branches and a visible brown trunk, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "cave_direct",
+      "seed": 662409,
+      "width": 64,
+      "height": 64,
+      "prompt": "pixel art, one isolated woodland game sprite, a low gray stone arch around a clearly visible black cave entrance, moss at its feet, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "cave_source",
+      "seed": 662409,
+      "width": 768,
+      "height": 768,
+      "prompt": "pixel art, one isolated woodland game sprite, a low gray stone arch around a clearly visible black cave entrance, moss at its feet, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "log_direct",
+      "seed": 72621,
+      "width": 128,
+      "height": 32,
+      "prompt": "pixel art, one isolated woodland game sprite, one long horizontal fallen cedar log, exposed circular cut end on the left, moss on top, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "log_source",
+      "seed": 72621,
+      "width": 1536,
+      "height": 384,
+      "prompt": "pixel art, one isolated woodland game sprite, one long horizontal fallen cedar log, exposed circular cut end on the left, moss on top, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "acorn_direct",
+      "seed": 72622,
+      "width": 16,
+      "height": 16,
+      "prompt": "pixel art, one isolated woodland game sprite, a single brown acorn with a dark cap, in three-quarter overhead view, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "acorn_source",
+      "seed": 72622,
+      "width": 768,
+      "height": 768,
+      "prompt": "pixel art, one isolated woodland game sprite, a single brown acorn with a dark cap, in three-quarter overhead view, top-down three-quarter view, centered whole silhouette with a clear margin on every side, flat uniform solid bright magenta background, crisp pixel clusters, simple muted woodland palette, no cast shadow",
+      "negative": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard"
+    },
+    {
+      "id": "cave_clean_source",
+      "width": 768,
+      "height": 768,
+      "seed": 662409,
+      "prompt": "pixel art, isolated single low broad stone cave entrance for a top-down woodland game, irregular slate gray boulders framing a deep black opening, muted olive moss, entire object with generous empty margins, flat solid light beige background, simple chunky pixels, no cast shadow",
+      "negative": "magenta, purple, castle door, photograph, scenery, checkerboard, cropped, text, multiple objects, smooth gradients"
+    },
+    {
+      "id": "spruce_clean_source",
+      "width": 576,
+      "height": 1152,
+      "seed": 72620,
+      "prompt": "pixel art, isolated single tall spruce tree for a top-down forest game, dark layered branches and short visible bark trunk, complete silhouette with generous empty space on all four sides, flat cream background, crisp pixel clusters, muted greens, no cast shadow",
+      "negative": "magenta, landscape, crop, cropped trunk, forest scene, multiple trees, checkerboard, photorealistic, gradients, watermark, text"
+    }
+  ]
+}

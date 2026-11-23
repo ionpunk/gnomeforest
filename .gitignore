@@ -1,0 +1,25 @@
+.godot/
+.art-drafts/
+*.tmp
+.development/
+.impeccable/
+__pycache__/
+# Local project guidance and documentation are intentionally not synced with GitHub.
+/.agents/
+/AGENTS.md
+/README.md
+/PRODUCT.md
+/ROADMAP.md
+/docs/
+/art/SOURCES.md
+# Local agentic workflow and development-service helpers.
+/docker-compose.yml
+/start-project-servers.cmd
+/stop-project-servers.cmd
+/scripts/board-questions.ps1
+/scripts/board-usage.ps1
+/scripts/estimate-codex-usage.ps1
+/scripts/start-project-servers.ps1
+/scripts/stop-project-servers.ps1
+/tests/board_queue_smoke.ps1
+/tests/board_usage_smoke.ps1

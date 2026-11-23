@@ -1,0 +1,1034 @@
+extends Node2D
+
+const TILE_SIZE := 32
+const BOUNDS := Rect2i(-16, -13, 56, 42)
+const POND_CLEARING := Rect2i(21, -2, 10, 8)
+const WORLD_BOUNDS := Rect2(BOUNDS.position * TILE_SIZE, BOUNDS.size * TILE_SIZE)
+const LANTERN_POSITION := Vector2(164, 102)
+const LANTERN_CELL := Vector2i(5, 3)
+const HUT_FOOTPRINT := Rect2i(3, 1, 3, 3)
+const SHADOW_PILOT_TREE := Vector2i(-6, -4)
+const SHADOW_PILOT_FOOT := Vector2(48, 84)
+const TILE_SET := preload("res://art/glade_terrain.tres")
+const FOREST_PROPS_ATLAS := preload("res://art/forest_props.png")
+const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
+const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
+const POND := preload("res://scripts/glade_pond.gd")
+const TALL_GRASS := preload("res://scripts/tall_grass.gd")
+const RESIDENT_TRACE_LAYER := preload("res://scripts/resident_trace_layer.gd")
+const WEST_TRAIL := [
+	Vector2i(5, 5), Vector2i(4, 5), Vector2i(3, 5), Vector2i(2, 5),
+	Vector2i(1, 5), Vector2i(0, 5), Vector2i(0, 6), Vector2i(-1, 6),
+	Vector2i(-2, 6), Vector2i(-2, 7), Vector2i(-3, 7), Vector2i(-4, 7),
+	Vector2i(-5, 7), Vector2i(-6, 7), Vector2i(-7, 7),
+]
+const TRAILS := [
+	[Vector2i(4, 3), Vector2i(4, 4), Vector2i(5, 4), Vector2i(5, 5),
+		Vector2i(5, 6), Vector2i(5, 7), Vector2i(5, 8), Vector2i(4, 8), Vector2i(4, 9),
+		Vector2i(4, 10), Vector2i(3, 10), Vector2i(3, 11), Vector2i(3, 12),
+		Vector2i(2, 12), Vector2i(2, 13), Vector2i(2, 14), Vector2i(2, 15)],
+	[Vector2i(5, 4), Vector2i(6, 4), Vector2i(7, 4), Vector2i(7, 3)],
+	[Vector2i(5, 5), Vector2i(6, 5), Vector2i(7, 5), Vector2i(8, 5),
+		Vector2i(9, 5), Vector2i(9, 4), Vector2i(10, 4)],
+	[Vector2i(5, 7), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7),
+		Vector2i(8, 6), Vector2i(9, 6)],
+	WEST_TRAIL,
+]
+const BROOK := [
+	Vector2i(19, -2), Vector2i(18, -2), Vector2i(17, -2), Vector2i(17, -1),
+	Vector2i(17, 0), Vector2i(16, 0), Vector2i(15, 0), Vector2i(15, 1),
+	Vector2i(14, 1), Vector2i(14, 2), Vector2i(13, 2), Vector2i(12, 2),
+	Vector2i(12, 3), Vector2i(11, 3), Vector2i(11, 4), Vector2i(11, 5),
+	Vector2i(11, 6), Vector2i(11, 7), Vector2i(11, 8), Vector2i(11, 9),
+	Vector2i(11, 10), Vector2i(12, 10), Vector2i(12, 11), Vector2i(12, 12),
+	Vector2i(13, 12), Vector2i(13, 13), Vector2i(13, 14), Vector2i(13, 15),
+]
+const BRIDGE_CELL := Vector2i(11, 6)
+const EAST_TRAIL := [
+	Vector2i(10, 4), Vector2i(10, 5), Vector2i(10, 6), BRIDGE_CELL,
+	Vector2i(12, 6), Vector2i(13, 6), Vector2i(14, 6), Vector2i(15, 6), Vector2i(16, 6),
+]
+const POND_TRAIL := [
+	Vector2i(16, 6), Vector2i(17, 6), Vector2i(18, 6), Vector2i(19, 6),
+	Vector2i(20, 6), Vector2i(20, 5), Vector2i(20, 4), Vector2i(21, 4),
+]
+const POND_BANK_TRAIL := [
+	Vector2i(20, 6), Vector2i(21, 6), Vector2i(22, 6), Vector2i(23, 6),
+	Vector2i(24, 6), Vector2i(25, 6), Vector2i(25, 5), Vector2i(26, 5),
+	Vector2i(27, 5), Vector2i(28, 5), Vector2i(29, 5), Vector2i(29, 4),
+]
+const BIRCH_TRAIL := [
+	Vector2i(6, 4), Vector2i(6, 3), Vector2i(6, 2), Vector2i(6, 1), Vector2i(7, 1),
+	Vector2i(7, 0), Vector2i(8, 0), Vector2i(9, 0), Vector2i(9, -1), Vector2i(10, -1),
+	Vector2i(10, -2), Vector2i(11, -2), Vector2i(11, -3), Vector2i(12, -3),
+]
+const DEEP_FOREST_TRAIL := [
+	Vector2i(-7, 7), Vector2i(-8, 7), Vector2i(-9, 7), Vector2i(-10, 7), Vector2i(-10, 6),
+	Vector2i(-11, 6), Vector2i(-11, 5), Vector2i(-12, 5), Vector2i(-12, 4),
+	Vector2i(-13, 4), Vector2i(-13, 3), Vector2i(-14, 3),
+]
+const BERRY_THICKET_BOUNDS := Rect2i(-16, 13, 10, 10)
+const BERRY_THICKET_GROUND_BOUNDS := Rect2i(-16, 11, 10, 14)
+const BERRY_THICKET_MAIN_TRAIL := [
+	Vector2i(-6, 7), Vector2i(-6, 8), Vector2i(-6, 9), Vector2i(-6, 10),
+	Vector2i(-7, 10), Vector2i(-8, 10), Vector2i(-9, 10), Vector2i(-10, 10),
+	Vector2i(-11, 10), Vector2i(-11, 11), Vector2i(-12, 11), Vector2i(-12, 12), Vector2i(-13, 12),
+	Vector2i(-13, 13), Vector2i(-14, 13), Vector2i(-14, 14), Vector2i(-14, 15),
+	Vector2i(-14, 16), Vector2i(-13, 16), Vector2i(-12, 16),
+]
+const BERRY_THICKET_SPUR := [
+	Vector2i(-12, 11), Vector2i(-11, 11), Vector2i(-10, 11), Vector2i(-10, 12),
+	Vector2i(-9, 12), Vector2i(-9, 13), Vector2i(-9, 14), Vector2i(-9, 15),
+	Vector2i(-10, 15), Vector2i(-10, 16), Vector2i(-11, 16), Vector2i(-12, 16),
+]
+const BERRY_THICKET_TRAILS := [BERRY_THICKET_MAIN_TRAIL, BERRY_THICKET_SPUR]
+const BERRY_THICKET_LANDMARK := Vector2(-12 * TILE_SIZE + 16, 16 * TILE_SIZE + 16)
+const ROCKY_RIDGE_BOUNDS := Rect2i(26, -12, 13, 10)
+const ROCKY_RIDGE_GROUND_BOUNDS := Rect2i(24, -13, 16, 12)
+const ROCKY_RIDGE_MAIN_TRAIL := [
+	Vector2i(20, 4), Vector2i(20, 3), Vector2i(20, 2), Vector2i(20, 1), Vector2i(20, 0),
+	Vector2i(20, -1), Vector2i(20, -2), Vector2i(20, -3), Vector2i(21, -3), Vector2i(22, -3),
+	Vector2i(23, -3), Vector2i(24, -3), Vector2i(25, -3), Vector2i(26, -3), Vector2i(27, -3),
+	Vector2i(28, -3), Vector2i(29, -3), Vector2i(30, -3), Vector2i(31, -3), Vector2i(31, -4),
+	Vector2i(32, -4), Vector2i(32, -5), Vector2i(32, -6), Vector2i(33, -6), Vector2i(33, -7),
+	Vector2i(33, -8),
+]
+const ROCKY_RIDGE_SPUR := [
+	Vector2i(27, -3), Vector2i(27, -4), Vector2i(27, -5), Vector2i(27, -6),
+	Vector2i(28, -6), Vector2i(29, -6), Vector2i(30, -6), Vector2i(31, -6), Vector2i(32, -6),
+]
+const ROCKY_RIDGE_TRAILS := [ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR]
+const ROCKY_RIDGE_LANDMARK := Vector2(33 * TILE_SIZE + 16, -8 * TILE_SIZE + 16)
+const ROCKY_RIDGE_STONES := {
+	Vector2i(29, -10): 12, Vector2i(30, -10): 14, Vector2i(35, -10): 13,
+	Vector2i(36, -10): 14, Vector2i(36, -7): 12, Vector2i(29, -7): 13,
+	Vector2i(32, -8): 12, Vector2i(33, -9): 14, Vector2i(34, -8): 13,
+}
+const ROCKY_RIDGE_NOISE_SEED := 63917
+const ROCKY_RIDGE_TINT := Color(0.82, 0.87, 0.90)
+const MOONLIT_CLEARING_BOUNDS := Rect2i(20, 16, 16, 12)
+const MOONLIT_CLEARING_GROUND_BOUNDS := Rect2i(18, 14, 20, 15)
+const MOONLIT_CLEARING_OPEN_AREA := Rect2i(25, 20, 9, 8)
+const MOONLIT_CLEARING_MAIN_TRAIL := [
+	Vector2i(18, 13), Vector2i(19, 13), Vector2i(20, 13), Vector2i(20, 14), Vector2i(20, 15),
+	Vector2i(20, 16), Vector2i(21, 16), Vector2i(22, 16), Vector2i(23, 16), Vector2i(24, 16),
+	Vector2i(25, 16), Vector2i(26, 16), Vector2i(26, 17), Vector2i(27, 17), Vector2i(28, 17),
+	Vector2i(28, 18), Vector2i(28, 19), Vector2i(29, 19), Vector2i(29, 20), Vector2i(29, 21),
+	Vector2i(29, 22), Vector2i(29, 23), Vector2i(29, 24),
+]
+const MOONLIT_CLEARING_SPUR := [
+	Vector2i(24, 16), Vector2i(24, 17), Vector2i(24, 18), Vector2i(24, 19),
+	Vector2i(25, 19), Vector2i(26, 19), Vector2i(27, 19), Vector2i(28, 19),
+]
+const MOONLIT_CLEARING_TRAILS := [MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR]
+const MOONLIT_CLEARING_LANDMARK := Vector2(29 * TILE_SIZE + 16, 24 * TILE_SIZE + 16)
+const MOONLIT_CLEARING_STONES := {
+	Vector2i(22, 18): 12, Vector2i(23, 18): 14, Vector2i(32, 18): 13,
+	Vector2i(33, 20): 14, Vector2i(22, 24): 12, Vector2i(34, 24): 13,
+	Vector2i(28, 23): 12, Vector2i(30, 23): 14, Vector2i(28, 25): 13, Vector2i(30, 25): 12,
+}
+const MOONLIT_CLEARING_NOISE_SEED := 91673
+const MOONLIT_CLEARING_TINT := Color(1.12, 1.17, 1.30)
+const MUSHROOM_HOLLOW_BOUNDS := Rect2i(-16, -11, 10, 9)
+const MUSHROOM_HOLLOW_MAIN_TRAIL := [
+	Vector2i(-14, 3), Vector2i(-14, 2), Vector2i(-15, 2), Vector2i(-15, 1),
+	Vector2i(-15, 0), Vector2i(-14, 0), Vector2i(-14, -1), Vector2i(-14, -2),
+	Vector2i(-14, -3), Vector2i(-13, -3), Vector2i(-13, -4), Vector2i(-12, -4),
+	Vector2i(-11, -4), Vector2i(-11, -5), Vector2i(-10, -5), Vector2i(-10, -6),
+	Vector2i(-10, -7), Vector2i(-11, -7), Vector2i(-12, -7),
+]
+const MUSHROOM_HOLLOW_SPUR := [
+	Vector2i(-12, -4), Vector2i(-12, -5), Vector2i(-13, -5), Vector2i(-13, -6),
+	Vector2i(-14, -6), Vector2i(-14, -7), Vector2i(-14, -8), Vector2i(-13, -8),
+	Vector2i(-12, -8), Vector2i(-11, -8), Vector2i(-11, -7), Vector2i(-12, -7),
+]
+const MUSHROOM_HOLLOW_TRAILS := [MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR]
+const MUSHROOM_HOLLOW_LANDMARK := Vector2(-12 * TILE_SIZE + 16, -7 * TILE_SIZE + 16)
+const FLOWER_TRAIL := [
+	Vector2i(4, 9), Vector2i(5, 9), Vector2i(5, 10), Vector2i(6, 10), Vector2i(6, 11),
+	Vector2i(7, 11), Vector2i(7, 12), Vector2i(8, 12), Vector2i(8, 13), Vector2i(9, 13),
+	Vector2i(9, 14), Vector2i(10, 14), Vector2i(10, 15),
+]
+const MARSH_TRAIL := [
+	Vector2i(13, 6), Vector2i(13, 7), Vector2i(13, 8), Vector2i(14, 8),
+	Vector2i(14, 9), Vector2i(15, 9), Vector2i(15, 10),
+	Vector2i(16, 10), Vector2i(16, 11), Vector2i(17, 11), Vector2i(17, 12),
+	Vector2i(18, 12), Vector2i(18, 13),
+]
+const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, DEEP_FOREST_TRAIL,
+	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
+	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, FLOWER_TRAIL, MARSH_TRAIL,
+	MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR]
+const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
+const REGIONS := [
+	{"id":"glade", "name":"Glade", "bounds":Rect2i(1, 0, 10, 10), "color":Color("#c7ae72")},
+	{"id":"deep_forest", "name":"Deep forest", "bounds":DEEP_FOREST_BOUNDS, "color":Color("#355544")},
+	{"id":"mushroom_hollow", "name":"Mushroom Hollow", "bounds":MUSHROOM_HOLLOW_BOUNDS, "color":Color("#80664f")},
+	{"id":"berry_thicket", "name":"Berry Thicket", "bounds":BERRY_THICKET_BOUNDS, "color":Color("#8d5f63")},
+	{"id":"rocky_ridge", "name":"Rocky Ridge", "bounds":ROCKY_RIDGE_BOUNDS, "color":Color("#7b8992")},
+	{"id":"moonlit_clearing", "name":"Moonlit Clearing", "bounds":MOONLIT_CLEARING_BOUNDS, "color":Color("#8799b8")},
+	{"id":"birch_grove", "name":"Birch grove", "bounds":Rect2i(1, -10, 12, 8), "color":Color("#a5ae73")},
+	{"id":"flower_opening", "name":"Flower opening", "bounds":Rect2i(4, 9, 12, 7), "color":Color("#e5c873")},
+	{"id":"fern_marsh", "name":"Fern marsh", "bounds":Rect2i(12, 8, 10, 9), "color":Color("#59836d")},
+	{"id":"pond", "name":"Pond", "bounds":POND_CLEARING, "color":Color("#498d9a")},
+]
+const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+
+# Centers and radii are in tile units. Ground palettes share the woodland grass texture.
+# Prop row 6 uses the local forest atlas. Rows 8–9 use the authored terrain atlas.
+const DEEP_FOREST_POCKETS := [
+	{"name": "Mushroom hollow", "center": Vector2(-13.6, 4.9), "radii": Vector2(2.3, 2.5),
+		"tint": Color(1.45, 1.09, 0.83), "floor_column": 9, "props": {
+			Vector2i(-15, 3): Vector2i(5, 6), Vector2i(-14, 4): Vector2i(4, 6),
+			Vector2i(-15, 5): Vector2i(6, 8), Vector2i(-14, 5): Vector2i(6, 6),
+			Vector2i(-13, 6): Vector2i(1, 6),
+		}},
+	{"name": "Fern bank", "center": Vector2(-10.0, 4.6), "radii": Vector2(2.6, 2.2),
+		"tint": Color(0.96, 1.28, 0.96), "floor_column": 8, "props": {
+			Vector2i(-12, 3): Vector2i(3, 6), Vector2i(-11, 3): Vector2i(8, 9),
+			Vector2i(-11, 4): Vector2i(9, 6), Vector2i(-10, 4): Vector2i(3, 6),
+			Vector2i(-9, 5): Vector2i(9, 8),
+		}},
+	{"name": "Lichen rise", "center": Vector2(-9.8, 8.1), "radii": Vector2(3.1, 2.1),
+		"tint": Color(1.00, 1.10, 1.38), "floor_column": 7, "props": {
+			Vector2i(-11, 7): Vector2i(7, 8), Vector2i(-11, 8): Vector2i(7, 9),
+			Vector2i(-10, 8): Vector2i(12, 6), Vector2i(-8, 8): Vector2i(2, 6),
+			Vector2i(-9, 9): Vector2i(13, 6),
+		}},
+]
+const MUSHROOM_HOLLOW_PROPS := {
+	Vector2i(-15, -9): Vector2i(0, 6), Vector2i(-15, -6): Vector2i(1, 6),
+	Vector2i(-10, -9): Vector2i(6, 6), Vector2i(-9, -6): Vector2i(0, 6),
+	Vector2i(-10, -4): Vector2i(1, 6),
+}
+const MUSHROOM_HOLLOW_LOG := Vector2i(-13, -10)
+const BERRY_THICKET_BUSHES := {
+	Vector2i(-15, 14): Vector2i(3, 6), Vector2i(-15, 16): Vector2i(4, 6),
+	Vector2i(-10, 14): Vector2i(4, 6), Vector2i(-9, 17): Vector2i(3, 6),
+	Vector2i(-14, 18): Vector2i(3, 6), Vector2i(-10, 19): Vector2i(4, 6),
+}
+const BERRY_THICKET_LOG := Vector2i(-13, 19)
+const BERRY_THICKET_NOISE_SEED := 24821
+const BERRY_THICKET_TINT := Color(1.18, 0.86, 0.92)
+const DEEP_FOREST_GROUND_BOUNDS := Rect2i(-16, -1, 12, 13)
+const DEEP_FOREST_NOISE_SEED := 8387
+
+const VETERAN_TREES := [
+	Vector2i(-6, -4), Vector2i(-2, -3), Vector2i(3, -3), Vector2i(8, -2),
+	Vector2i(13, -4), Vector2i(-2, 1), Vector2i(15, 2), Vector2i(0, 8),
+	Vector2i(8, 9), Vector2i(15, 8), Vector2i(-5, 9), Vector2i(-3, 12),
+	Vector2i(5, 12), Vector2i(15, 12),
+]
+# Atlas slots for cedar, oak, redwood, willow, spruce, birch and snag.
+const LOCAL_TREES := {
+	Vector2i(-6, -4): Vector2i(3, 0),
+	Vector2i(-2, -3): Vector2i(0, 0),
+	Vector2i(3, -3): Vector2i(0, 3),
+	Vector2i(8, -2): Vector2i(6, 0),
+	Vector2i(13, -4): Vector2i(12, 0),
+	Vector2i(15, 2): Vector2i(9, 0),
+	Vector2i(0, 8): Vector2i(3, 0),
+	Vector2i(8, 9): Vector2i(6, 0),
+	Vector2i(15, 8): Vector2i(0, 0),
+	Vector2i(-5, 9): Vector2i(12, 0),
+	Vector2i(-3, 12): Vector2i(3, 3),
+	Vector2i(5, 12): Vector2i(0, 3),
+}
+const LOCAL_PROPS_ROW := 6
+const LOCAL_PROP_COUNT := 12
+const GARDEN_PLOT_CELLS: Array[Vector2i] = [Vector2i(7, 2), Vector2i(7, 3), Vector2i(8, 3)]
+const BANK_PROPS := {
+	Vector2i(13, 3): 12, Vector2i(10, 3): 13, Vector2i(12, 4): 14,
+	Vector2i(10, 8): 14, Vector2i(12, 9): 13, Vector2i(13, 10): 14,
+	Vector2i(14, 12): 12, Vector2i(12, 13): 13, Vector2i(12, 14): 14,
+}
+const POND_BANK_PROPS := {
+	Vector2i(21, 2): 3, Vector2i(23, -1): 14, Vector2i(24, -2): 12,
+	Vector2i(28, -1): 14, Vector2i(30, 0): 13, Vector2i(30, 2): 14,
+	Vector2i(29, 3): 12, Vector2i(28, 4): 3, Vector2i(26, 4): 14,
+	Vector2i(24, 4): 13, Vector2i(23, 4): 12, Vector2i(22, 3): 14,
+	Vector2i(22, 5): 3, Vector2i(27, 6): 13,
+}
+
+const NURSE_LOGS := [
+	Vector2i(1, 0), Vector2i(6, 0), Vector2i(-4, 5), Vector2i(-2, 9),
+	Vector2i(6, 9), Vector2i(13, 5), Vector2i(14, 11), Vector2i(-5, 12),
+]
+const ROOT_TANGLES := [
+	Vector2i(0, 0), Vector2i(-5, 6), Vector2i(-4, 8), Vector2i(2, 11),
+	Vector2i(8, 8), Vector2i(13, 7), Vector2i(16, 1),
+]
+const LANDMARK_CELLS := [
+	Vector2i(7, 5), Vector2i(5, 6), Vector2i(3, 6), Vector2i(9, 6),
+	Vector2i(8, 6), Vector2i(6, 7), Vector2i(2, 4),
+]
+const SHARED_PATH_PROJECT_MARKERS := [
+	{"stage": 1, "cell": Vector2i(6, 6), "atlas": Vector2i(13, 6)},
+	{"stage": 1, "cell": Vector2i(10, 7), "atlas": Vector2i(12, 6)},
+	{"stage": 2, "cell": Vector2i(4, 6), "atlas": Vector2i(13, 6)},
+	{"stage": 2, "cell": Vector2i(9, 7), "atlas": Vector2i(12, 6)},
+	{"stage": 3, "cell": Vector2i(6, 8), "atlas": Vector2i(3, 6)},
+	{"stage": 3, "cell": Vector2i(9, 3), "atlas": Vector2i(3, 6)},
+]
+const SEASONAL_ACCENTS := {
+	"Spring": {"atlas": Vector2i(10, LOCAL_PROPS_ROW), "seed": 173},
+	"Summer": {"atlas": Vector2i(3, LOCAL_PROPS_ROW), "seed": 419},
+	"Autumn": {"atlas": Vector2i(11, LOCAL_PROPS_ROW), "seed": 761},
+	"Winter": {"atlas": Vector2i(2, LOCAL_PROPS_ROW), "seed": 1087},
+}
+const SEASONAL_ACCENT_COUNT := 7
+const SEASONAL_ACCENT_SPACING := 3
+const FLOWER_STEWARDSHIP_COUNTS: Array[int] = [0, 2, 5, 8]
+const FLOWER_OPENING_BOUNDS := Rect2i(4, 9, 12, 7)
+const RESIDENT_SPAWN_CELLS := [Vector2i(4, 3), Vector2i(3, 7), Vector2i(2, 5), Vector2i(18, 13)]
+const VISITOR_ACORN_CELL := Vector2i(6, 6)
+const CANOPY_LIGHT := preload("res://art/canopy_light.png")
+
+static var _deep_forest_ground_texture: ImageTexture
+static var _berry_thicket_ground_texture: ImageTexture
+static var _rocky_ridge_ground_texture: ImageTexture
+static var _moonlit_clearing_ground_texture: ImageTexture
+var state_tiles: TileMapLayer
+var daylight_shadow: Sprite2D
+var flower_stewardship_layer: TileMapLayer
+var prop_feedback: GladePropFeedback
+var tall_grass: GladeTallGrass
+var visitor_acorn: Sprite2D
+var shared_path_project_layer: TileMapLayer
+var resident_trace_layer: ResidentTraceLayer
+var shared_path_project_stage := -1
+var seasonal_accent_cells: Array[Vector2i] = []
+var seasonal_accent_season := ""
+var seasonal_accent_atlas := Vector2i(-1, -1)
+
+func _ready() -> void:
+	z_index = -2
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var grass := _add_layer("Grass")
+	for y in range(BOUNDS.position.y, BOUNDS.end.y):
+		for x in range(BOUNDS.position.x, BOUNDS.end.x):
+			var cell := Vector2i(x, y)
+			grass.set_cell(cell, 0, _grass_atlas_cell(cell))
+	_paint_deep_forest_ground()
+	_paint_berry_thicket_ground()
+	_paint_rocky_ridge_ground()
+	_paint_moonlit_clearing_ground()
+	var trails := _add_layer("Trails")
+	var brook := _add_layer("Brook")
+	var all_trails: Array = TRAILS.duplicate()
+	all_trails.append(EAST_TRAIL)
+	all_trails.append_array(EXTRA_TRAILS)
+	_paint_routes(trails, all_trails, 1)
+	_paint_routes(brook, [BROOK], 2)
+	brook.erase_cell(BRIDGE_CELL)
+	daylight_shadow = Sprite2D.new()
+	daylight_shadow.name = "VeteranTreeDaylightShadow"
+	daylight_shadow.hide()
+	add_child(daylight_shadow)
+	var floor_details := _add_layer("ForestFloor")
+	var forest := _add_layer("Forest")
+	var old_growth := _add_layer("OldGrowth")
+	_paint_old_growth(old_growth, trails, brook)
+	_paint_deep_forest_props(floor_details, trails, brook, old_growth)
+	_paint_mushroom_hollow(floor_details, trails, brook, old_growth)
+	_paint_berry_thicket_props(floor_details, trails, brook, old_growth)
+	_paint_rocky_ridge_props(floor_details, trails, brook, old_growth)
+	_paint_moonlit_clearing_props(floor_details, trails, brook, old_growth)
+	_paint_forest(forest, trails, brook, old_growth, floor_details)
+	_paint_floor(floor_details, trails, brook, forest, old_growth)
+	shared_path_project_layer = _add_layer("SharedPathProject")
+	prop_feedback = PROP_FEEDBACK.new()
+	prop_feedback.name = "PropFeedback"
+	add_child(prop_feedback)
+	prop_feedback.initialize(floor_details, old_growth)
+	var pond := Sprite2D.new()
+	pond.name = "Pond"
+	pond.texture = POND.texture()
+	pond.centered = false
+	pond.position = Vector2(POND.ART_BOUNDS.position)
+	pond.z_index = 1
+	pond.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(pond)
+	var pond_bank := _add_layer("PondBankPlantsAndStones")
+	pond_bank.z_index = 2
+	for cell: Vector2i in POND_BANK_PROPS:
+		if trails.get_cell_source_id(cell) < 0:
+			pond_bank.set_cell(cell, 1, Vector2i(POND_BANK_PROPS[cell], LOCAL_PROPS_ROW))
+	_paint_landmarks(_add_layer("Landmarks"))
+	state_tiles = _add_layer("LandmarkState")
+	state_tiles.set_cell(LANTERN_CELL, 0, Vector2i(9, 6))
+	flower_stewardship_layer = _add_layer("FlowerStewardship")
+	resident_trace_layer = RESIDENT_TRACE_LAYER.new()
+	add_child(resident_trace_layer)
+	visitor_acorn = Sprite2D.new()
+	visitor_acorn.name = "VisitorAcorn"
+	var acorn_texture := AtlasTexture.new()
+	acorn_texture.atlas = FOREST_PROPS_ATLAS
+	acorn_texture.region = Rect2(Vector2(352, 192), Vector2(32, 32))
+	acorn_texture.filter_clip = true
+	visitor_acorn.texture = acorn_texture
+	visitor_acorn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	visitor_acorn.position = Vector2(192, 218)
+	visitor_acorn.z_index = 2
+	visitor_acorn.hide()
+	add_child(visitor_acorn)
+	tall_grass = TALL_GRASS.new()
+	tall_grass.name = "TallGrass"
+	add_child(tall_grass)
+	tall_grass.initialize(self)
+	var route_props := ROUTE_PROPS.new()
+	route_props.name = "BridgeAndLookout"
+	add_child(route_props)
+
+	var canopy_light := Sprite2D.new()
+	canopy_light.name = "CanopyLight"
+	canopy_light.texture = CANOPY_LIGHT
+	canopy_light.centered = false
+	canopy_light.z_index = 1
+	canopy_light.position = WORLD_BOUNDS.position
+	canopy_light.scale = WORLD_BOUNDS.size / CANOPY_LIGHT.get_size()
+	canopy_light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(canopy_light)
+	set_shared_path_stage(0)
+
+func set_shared_path_stage(stage: int) -> void:
+	var normalized_stage := clampi(stage, 0, 3)
+	if normalized_stage == shared_path_project_stage:
+		return
+	shared_path_project_stage = normalized_stage
+	for cell in shared_path_project_layer.get_used_cells():
+		shared_path_project_layer.erase_cell(cell)
+	if normalized_stage == 0:
+		return
+	var trails := get_node("Trails") as TileMapLayer
+	var brook := get_node("Brook") as TileMapLayer
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	var forest := get_node("Forest") as TileMapLayer
+	var old_growth := get_node("OldGrowth") as TileMapLayer
+	for marker: Dictionary in SHARED_PATH_PROJECT_MARKERS:
+		if int(marker.stage) > normalized_stage:
+			continue
+		var cell: Vector2i = marker.cell
+		var area := Rect2i(cell, Vector2i.ONE)
+		if not _crosses_route(area, trails, brook) and not _crosses_landmarks(area) \
+				and not _has_tiles(area, floor_details) and not _has_tiles(area, forest) \
+				and not _has_tiles(area, old_growth):
+			shared_path_project_layer.set_cell(cell, 1, marker.atlas)
+
+func set_season(season: String) -> void:
+	var normalized_season := season if SEASONAL_ACCENTS.has(season) else "Spring"
+	if normalized_season == seasonal_accent_season:
+		return
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	for cell: Vector2i in seasonal_accent_cells:
+		if floor_details.get_cell_source_id(cell) == 1 \
+				and floor_details.get_cell_atlas_coords(cell) == seasonal_accent_atlas:
+			floor_details.erase_cell(cell)
+	seasonal_accent_cells.clear()
+	seasonal_accent_season = normalized_season
+	var accents: Dictionary = SEASONAL_ACCENTS[normalized_season]
+	var trails := get_node("Trails") as TileMapLayer
+	var brook := get_node("Brook") as TileMapLayer
+	var forest := get_node("Forest") as TileMapLayer
+	var old_growth := get_node("OldGrowth") as TileMapLayer
+	var atlas: Vector2i = accents.atlas
+	seasonal_accent_atlas = atlas
+	var selected: Dictionary = {}
+	var seed := int(accents.seed)
+	for _index in SEASONAL_ACCENT_COUNT:
+		var best_cell := Vector2i.ZERO
+		var best_score := 2147483647
+		for y in range(BOUNDS.position.y, BOUNDS.end.y):
+			for x in range(BOUNDS.position.x, BOUNDS.end.x):
+				var cell := Vector2i(x, y)
+				if selected.has(cell) or Rect2i(1, 0, 10, 10).has_point(cell):
+					continue
+				var spaced := true
+				for picked_cell: Vector2i in selected:
+					if Vector2(picked_cell).distance_squared_to(Vector2(cell)) < SEASONAL_ACCENT_SPACING * SEASONAL_ACCENT_SPACING:
+						spaced = false
+						break
+				if not spaced:
+					continue
+				var area := Rect2i(cell, Vector2i.ONE)
+				if not _seasonal_scenery_fits(area, trails, brook, floor_details, forest, old_growth):
+					continue
+				var score := absi(hash(cell + Vector2i(seed, seed * 3)))
+				if score < best_score:
+					best_score = score
+					best_cell = cell
+		if best_score == 2147483647:
+			break
+		selected[best_cell] = true
+		seasonal_accent_cells.append(best_cell)
+		floor_details.set_cell(best_cell, 1, atlas)
+
+func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer,
+		floor_details: TileMapLayer, forest: TileMapLayer, old_growth: TileMapLayer) -> bool:
+	if POND_CLEARING.intersects(area) or area.has_point(BRIDGE_CELL) or _crosses_landmarks(area):
+		return false
+	for spawn_cell: Vector2i in RESIDENT_SPAWN_CELLS:
+		if area.has_point(spawn_cell):
+			return false
+	if area.has_point(VISITOR_ACORN_CELL):
+		return false
+	if is_instance_valid(visitor_acorn):
+		var visitor_cell := Vector2i(floori(visitor_acorn.position.x / TILE_SIZE),
+			floori(visitor_acorn.position.y / TILE_SIZE))
+		if area.has_point(visitor_cell):
+			return false
+	return _scenery_fits(area, trails, brook, floor_details) \
+		and not _has_tiles(area, forest) and not _has_tiles(area, old_growth)
+
+func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer) -> void:
+	for index in VETERAN_TREES.size():
+		var cell: Vector2i = VETERAN_TREES[index]
+		var area := Rect2i(cell, Vector2i(3, 3))
+		if not _crosses_route(area, trails, brook) and not _crosses_landmarks(area):
+			if LOCAL_TREES.has(cell):
+				_stamp(layer, cell, LOCAL_TREES[cell], area.size, 1)
+				if cell == SHADOW_PILOT_TREE:
+					var silhouette := AtlasTexture.new()
+					silhouette.atlas = (layer.tile_set.get_source(1) as TileSetAtlasSource).texture
+					silhouette.region = Rect2(Vector2(LOCAL_TREES[cell] * TILE_SIZE),
+						Vector2(area.size * TILE_SIZE))
+					silhouette.filter_clip = true
+					daylight_shadow.texture = silhouette
+					daylight_shadow.centered = false
+					daylight_shadow.offset = -SHADOW_PILOT_FOOT
+			else:
+				_stamp(layer, cell, Vector2i(3 * (index % 2), 8), area.size)
+	for cell: Vector2i in NURSE_LOGS:
+		var area := Rect2i(cell, Vector2i(2, 1))
+		if _scenery_fits(area, trails, brook, layer):
+			_stamp(layer, cell, Vector2i(10 + 2 * (absi(hash(cell)) % 2), 8), area.size)
+
+	for cell: Vector2i in ROOT_TANGLES:
+		var area := Rect2i(cell, Vector2i(2, 1))
+		if _scenery_fits(area, trails, brook, layer):
+			_stamp(layer, cell, Vector2i(14, 8), area.size)
+
+func set_daylight_shadow(minute_of_day: int, sunlight: float) -> void:
+	daylight_shadow.visible = sunlight > 0.0 and daylight_shadow.texture != null
+	daylight_shadow.self_modulate = Color(0.10, 0.16, 0.13, 0.30 * sunlight)
+	# Project height above the trunk foot toward the ground, away from the sun.
+	var sweep := clampf((minute_of_day - 720) / 360.0, -1.0, 1.0)
+	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, -0.32),
+		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + SHADOW_PILOT_FOOT)
+
+func _scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer, layer: TileMapLayer) -> bool:
+	return not _crosses_route(area, trails, brook) and not _crosses_landmarks(area) and not _has_tiles(area, layer)
+
+func _paint_deep_forest_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for pocket: Dictionary in DEEP_FOREST_POCKETS:
+		for cell: Vector2i in pocket.props:
+			if _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+				var tile: Vector2i = pocket.props[cell]
+				var source := 1 if tile.y == LOCAL_PROPS_ROW else 0
+				layer.set_cell(cell, source, tile)
+
+func _paint_mushroom_hollow(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for cell: Vector2i in MUSHROOM_HOLLOW_PROPS:
+		if _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+			layer.set_cell(cell, 1, MUSHROOM_HOLLOW_PROPS[cell])
+	var log_area := Rect2i(MUSHROOM_HOLLOW_LOG, Vector2i(2, 1))
+	if _scenery_fits(log_area, trails, brook, old_growth):
+		_stamp(layer, MUSHROOM_HOLLOW_LOG, Vector2i(10, 8), log_area.size)
+
+func _paint_berry_thicket_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for cell: Vector2i in BERRY_THICKET_BUSHES:
+		var area := Rect2i(cell, Vector2i.ONE)
+		if BERRY_THICKET_BOUNDS.has_point(cell) and _scenery_fits(area, trails, brook, old_growth):
+			layer.set_cell(cell, 0, BERRY_THICKET_BUSHES[cell])
+	var log_area := Rect2i(BERRY_THICKET_LOG, Vector2i(2, 1))
+	if BERRY_THICKET_BOUNDS.encloses(log_area) and _scenery_fits(log_area, trails, brook, old_growth):
+		_stamp(layer, BERRY_THICKET_LOG, Vector2i(10, 8), log_area.size)
+
+func _paint_rocky_ridge_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for cell: Vector2i in ROCKY_RIDGE_STONES:
+		if ROCKY_RIDGE_BOUNDS.has_point(cell) and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+			layer.set_cell(cell, 1, Vector2i(ROCKY_RIDGE_STONES[cell], LOCAL_PROPS_ROW))
+
+func _paint_moonlit_clearing_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for cell: Vector2i in MOONLIT_CLEARING_STONES:
+		if MOONLIT_CLEARING_BOUNDS.has_point(cell) \
+				and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+			layer.set_cell(cell, 1, Vector2i(MOONLIT_CLEARING_STONES[cell], LOCAL_PROPS_ROW))
+
+func _paint_floor(
+	layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer, forest: TileMapLayer, old_growth: TileMapLayer
+) -> void:
+	var pocket_noise := _deep_forest_noise()
+	for y in range(BOUNDS.position.y, BOUNDS.end.y):
+		for x in range(BOUNDS.position.x, BOUNDS.end.x):
+			var cell := Vector2i(x, y)
+			var area := Rect2i(cell, Vector2i.ONE)
+			if POND_CLEARING.has_point(cell):
+				continue
+			if _crosses_route(area, trails, brook) or _crosses_landmarks(area):
+				continue
+			if forest.get_cell_source_id(cell) >= 0 or old_growth.get_cell_source_id(cell) >= 0 \
+					or layer.get_cell_source_id(cell) >= 0:
+				continue
+			if BANK_PROPS.has(cell):
+				layer.set_cell(cell, 1, Vector2i(BANK_PROPS[cell], LOCAL_PROPS_ROW))
+				continue
+			var variation := absi(hash(cell))
+			var open_glade := Rect2i(2, 1, 8, 7).has_point(cell)
+			var spacing := 5 if open_glade else 3
+			if variation % spacing != 0:
+				continue
+			var pocket_column := _deep_forest_floor_column(cell, pocket_noise)
+			if pocket_column >= 0:
+				layer.set_cell(cell, 0, Vector2i(pocket_column, 8 + (variation >> 7) % 2))
+			elif (variation >> 7) % 3 == 0:
+				layer.set_cell(cell, 0, Vector2i(6 + (variation >> 5) % 4, 8 + (variation >> 7) % 2))
+			else:
+				layer.set_cell(cell, 1, Vector2i((variation >> 4) % LOCAL_PROP_COUNT, LOCAL_PROPS_ROW))
+
+func _crosses_landmarks(area: Rect2i) -> bool:
+	if area.intersects(HUT_FOOTPRINT) or area.intersects(Rect2i(6, 2, 3, 2)):
+		return true
+	for cell: Vector2i in LANDMARK_CELLS:
+		if area.has_point(cell):
+			return true
+	return false
+
+
+func _paint_forest(
+	layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer, old_growth: TileMapLayer,
+	pocket_props: TileMapLayer
+) -> void:
+	for y in range(BOUNDS.position.y, BOUNDS.end.y - 1, 2):
+		var row_offset := absi(hash(y)) % 2
+		for x in range(BOUNDS.position.x + row_offset, BOUNDS.end.x - 1, 2):
+			var cell := Vector2i(x, y)
+			var variation := absi(hash(cell))
+			var footprint := Rect2i(cell, Vector2i(2, 2))
+			if footprint.intersects(POND_CLEARING):
+				continue
+			if footprint.intersects(MOONLIT_CLEARING_OPEN_AREA):
+				continue
+			var nearest_to_glade := Vector2(209, 157).clamp(
+				Vector2(footprint.position * TILE_SIZE), Vector2(footprint.end * TILE_SIZE))
+			var clearing_offset := (nearest_to_glade - Vector2(209, 157)) / Vector2(176, 125)
+			if clearing_offset.length_squared() < 0.90 or variation % 7 == 0:
+				continue
+			if _crosses_route(footprint, trails, brook) or _has_tiles(footprint, old_growth) \
+					or _has_tiles(footprint, pocket_props):
+				continue
+			_stamp(layer, cell, Vector2i(6 + 2 * (variation % 4), 3), footprint.size)
+
+func _crosses_route(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer) -> bool:
+	return _has_tiles(area, trails) or _has_tiles(area, brook)
+
+func _has_tiles(area: Rect2i, layer: TileMapLayer) -> bool:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if layer.get_cell_source_id(Vector2i(x, y)) >= 0:
+				return true
+	return false
+
+func _paint_landmarks(layer: TileMapLayer) -> void:
+	_stamp(layer, HUT_FOOTPRINT.position, Vector2i(0, 3), HUT_FOOTPRINT.size)
+	_stamp(layer, Vector2i(6, 2), Vector2i(3, 3), Vector2i(3, 2))
+	for index in LANDMARK_CELLS.size():
+		layer.set_cell(LANDMARK_CELLS[index], 0, Vector2i(index, 6))
+
+func take_hut_sprite() -> Sprite2D:
+	var landmarks := get_node("Landmarks") as TileMapLayer
+	var hut_atlas_cell := landmarks.get_cell_atlas_coords(HUT_FOOTPRINT.position)
+	var source := landmarks.tile_set.get_source(0) as TileSetAtlasSource
+	var hut := _landmark_sprite(source.texture, Rect2i(hut_atlas_cell, HUT_FOOTPRINT.size))
+	hut.name = "HimpHut"
+	var foot := Vector2(47, 79)
+	hut.position = Vector2(HUT_FOOTPRINT.position * TILE_SIZE) + foot
+	hut.offset = -foot
+	var lantern_atlas_cell := state_tiles.get_cell_atlas_coords(LANTERN_CELL)
+	var lantern := _landmark_sprite(source.texture, Rect2i(lantern_atlas_cell, Vector2i.ONE))
+	lantern.name = "Lantern"
+	lantern.position = Vector2(LANTERN_CELL * TILE_SIZE) - hut.position
+	hut.add_child(lantern)
+	state_tiles.erase_cell(LANTERN_CELL)
+	for y in range(HUT_FOOTPRINT.position.y, HUT_FOOTPRINT.end.y):
+		for x in range(HUT_FOOTPRINT.position.x, HUT_FOOTPRINT.end.x):
+			landmarks.erase_cell(Vector2i(x, y))
+	return hut
+
+func _landmark_sprite(atlas: Texture2D, tiles: Rect2i) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = atlas
+	sprite.region_enabled = true
+	sprite.region_filter_clip_enabled = true
+	sprite.region_rect = Rect2(Vector2(tiles.position * TILE_SIZE), Vector2(tiles.size * TILE_SIZE))
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	return sprite
+
+func update_resident_traces(
+	traces: Array[Dictionary], current_minute: int, residents: Array,
+	map_grid: AStarGrid2D, visitor_visible: bool, visitor_position: Vector2
+) -> void:
+	resident_trace_layer.refresh_traces(traces, current_minute, residents, map_grid,
+		visitor_visible, visitor_position)
+
+func update_landmarks(ripe: bool, berries: int, clover: int, unread: bool) -> void:
+	# Atlas columns 3–6 show one or two berries per bush tile, west then east.
+	_set_state_tile(Vector2i(8, 6), 2 + mini(berries, 2), berries > 0)
+	_set_state_tile(Vector2i(9, 6), 2 + mini(berries, 4), berries > 2)
+	_set_state_tile(Vector2i(3, 6), 6 + mini(clover, 4), clover > 0)
+	_set_state_tile(Vector2i(5, 6), 11, unread)
+
+func region_name_at(world_position: Vector2) -> String:
+	var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
+	for region: Dictionary in REGIONS:
+		if _inside_region_shape(region.bounds, cell):
+			return str(region.name)
+	return "Wild Deep"
+
+func set_visitor_acorn_visible(is_visible: bool) -> void:
+	if is_instance_valid(visitor_acorn):
+		visitor_acorn.visible = is_visible
+
+func set_visitor_acorn_position(world_position: Vector2) -> void:
+	if is_instance_valid(visitor_acorn):
+		visitor_acorn.position = world_position
+		var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
+		if seasonal_accent_cells.has(cell):
+			var floor_details := get_node("ForestFloor") as TileMapLayer
+			if floor_details.get_cell_source_id(cell) == 1 \
+					and floor_details.get_cell_atlas_coords(cell) == seasonal_accent_atlas:
+				floor_details.erase_cell(cell)
+			seasonal_accent_cells.erase(cell)
+
+func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) -> void:
+	for plot_index in GARDEN_PLOT_CELLS.size():
+		var stage := clampi(plot_growth[plot_index] if plot_index < plot_growth.size() else 0, 0, 3)
+		var cell: Vector2i = GARDEN_PLOT_CELLS[plot_index]
+		if stage == 0:
+			state_tiles.erase_cell(cell)
+		elif str(crop_beds.get("bed_%d" % plot_index, {}).get("crop_id", "carrot")) == "turnip":
+			var atlas_column := plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
+			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 11))
+		elif stage == 3:
+			_set_state_tile(cell, plot_index, true)
+		else:
+			var atlas_column := 6 + plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
+			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 10))
+
+func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bool,
+		visitor_position: Vector2) -> void:
+	flower_stewardship_layer.clear()
+	var normalized_stage := clampi(stage, 0, FLOWER_STEWARDSHIP_COUNTS.size() - 1)
+	var target_count := FLOWER_STEWARDSHIP_COUNTS[normalized_stage]
+	if target_count == 0:
+		return
+	var trails := get_node("Trails") as TileMapLayer
+	var brook := get_node("Brook") as TileMapLayer
+	var landmarks := get_node("Landmarks") as TileMapLayer
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	var forest := get_node("Forest") as TileMapLayer
+	var old_growth := get_node("OldGrowth") as TileMapLayer
+	var candidates: Array[Vector2i] = []
+	for y in range(FLOWER_OPENING_BOUNDS.position.y, FLOWER_OPENING_BOUNDS.end.y):
+		for x in range(FLOWER_OPENING_BOUNDS.position.x, FLOWER_OPENING_BOUNDS.end.x):
+			var candidate := Vector2i(x, y)
+			var center := (Vector2(candidate) + Vector2(0.5, 0.5)) * TILE_SIZE
+			if center.distance_to(Vector2(336, 496)) < 24.0:
+				continue
+			if _flower_stewardship_cell_is_clear(candidate, trails, brook, landmarks,
+					floor_details, forest, old_growth, state_tiles):
+				candidates.append(candidate)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var rank_a := absi(hash(a))
+		var rank_b := absi(hash(b))
+		return rank_a < rank_b or (rank_a == rank_b and (a.y < b.y or (a.y == b.y and a.x < b.x))))
+	for index in mini(target_count, candidates.size()):
+		var cell: Vector2i = candidates[index]
+		if shared_path_project_layer.get_cell_source_id(cell) >= 0 \
+				or resident_trace_layer.get_cell_source_id(cell) >= 0:
+			continue
+		var center := (Vector2(cell) + Vector2(0.5, 0.5)) * TILE_SIZE
+		var occupied := visitor_visible and center.distance_to(visitor_position) < 18.0
+		for resident: Variant in residents:
+			if is_instance_valid(resident) and center.distance_to(resident.position) < 20.0:
+				occupied = true
+				break
+		if occupied:
+			continue
+		var atlas_source := 0 if (cell.x + cell.y) % 2 == 0 else 1
+		var atlas_cell := Vector2i(2, 6) if atlas_source == 0 else Vector2i(10, LOCAL_PROPS_ROW)
+		flower_stewardship_layer.set_cell(cell, atlas_source, atlas_cell)
+
+func _flower_stewardship_cell_is_clear(cell: Vector2i, trails: TileMapLayer,
+		brook: TileMapLayer, landmarks: TileMapLayer, floor_details: TileMapLayer,
+		forest: TileMapLayer, old_growth: TileMapLayer, state_layer: TileMapLayer) -> bool:
+	if not FLOWER_OPENING_BOUNDS.has_point(cell):
+		return false
+	for route in [trails, brook]:
+		if route.get_cell_source_id(cell) >= 0:
+			return false
+	for static_layer in [landmarks, floor_details, forest, old_growth, state_layer]:
+		if static_layer.get_cell_source_id(cell) >= 0:
+			return false
+	return true
+
+func _set_state_tile(cell: Vector2i, column: int, visible_state: bool) -> void:
+	if visible_state:
+		state_tiles.set_cell(cell, 0, Vector2i(column, 7))
+	else:
+		state_tiles.erase_cell(cell)
+
+func _stamp(layer: TileMapLayer, cell: Vector2i, atlas_origin: Vector2i, size: Vector2i, source := 0) -> void:
+	for y in range(size.y):
+		for x in range(size.x):
+			var offset := Vector2i(x, y)
+			layer.set_cell(cell + offset, source, atlas_origin + offset)
+
+func _add_layer(layer_name: String) -> TileMapLayer:
+	var layer := TileMapLayer.new()
+	layer.name = layer_name
+	layer.tile_set = TILE_SET
+	layer.collision_enabled = false
+	layer.navigation_enabled = false
+	add_child(layer)
+	return layer
+
+func _paint_routes(layer: TileMapLayer, routes: Array, atlas_row: int) -> void:
+	var connections: Dictionary[Vector2i, int] = {}
+	for route: Array in routes:
+		for i in range(1, route.size()):
+			var from: Vector2i = route[i - 1]
+			var to: Vector2i = route[i]
+			var direction := DIRECTIONS.find(to - from)
+			connections[from] = connections.get(from, 0) | (1 << direction)
+			connections[to] = connections.get(to, 0) | (1 << ((direction + 2) % 4))
+	for cell: Vector2i in connections:
+		if BOUNDS.has_point(cell):
+			layer.set_cell(cell, 0, Vector2i(connections[cell], atlas_row))
+
+static func _grass_atlas_cell(cell: Vector2i) -> Vector2i:
+	# The atlas has authored base grass in columns 0–3, deep shade in 4–7,
+	# and warmer olive grass in 8–11. An irregular, stable edge keeps region
+	# palettes from reading as colored rectangles on the full map.
+	var family_start := 0
+	for region: Dictionary in REGIONS:
+		var bounds: Rect2i = region.bounds
+		if not _inside_region_shape(bounds, cell):
+			continue
+		match str(region.id):
+			"deep_forest", "fern_marsh":
+				family_start = 4
+			"birch_grove", "flower_opening", "mushroom_hollow":
+				family_start = 8
+			"moonlit_clearing":
+				family_start = 0
+			"rocky_ridge":
+				family_start = 4
+			"glade", "pond":
+				family_start = 0
+		return Vector2i(family_start + absi(hash(cell)) % 4, 0)
+	return Vector2i(absi(hash(cell)) % 4, 0)
+
+func _paint_berry_thicket_ground() -> void:
+	if _berry_thicket_ground_texture == null:
+		_berry_thicket_ground_texture = ImageTexture.create_from_image(_berry_thicket_ground_image())
+	var ground := Sprite2D.new()
+	ground.name = "BerryThicketGround"
+	ground.centered = false
+	ground.position = Vector2(BERRY_THICKET_GROUND_BOUNDS.position * TILE_SIZE)
+	ground.texture = _berry_thicket_ground_texture
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(ground)
+
+static func _berry_thicket_ground_image() -> Image:
+	var source := TILE_SET.get_source(0) as TileSetAtlasSource
+	var atlas := source.texture.get_image()
+	var size := BERRY_THICKET_GROUND_BOUNDS.size * TILE_SIZE
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = BERRY_THICKET_NOISE_SEED
+	noise.frequency = 0.42
+	var center := Vector2(BERRY_THICKET_BOUNDS.position) + Vector2(BERRY_THICKET_BOUNDS.size) * 0.5
+	var radii := Vector2(BERRY_THICKET_BOUNDS.size) * 0.46
+	for y in range(0, size.y, 2):
+		for x in range(0, size.x, 2):
+			var pixel := Vector2i(x, y)
+			var point := Vector2(BERRY_THICKET_GROUND_BOUNDS.position) + (Vector2(pixel) + Vector2.ONE) / TILE_SIZE
+			var cell := Vector2i(floori(point.x), floori(point.y))
+			var offset := (point - center) / radii
+			var warp := noise.get_noise_2dv(point) * 0.12
+			var weight := smoothstep(0.0, 0.62, 1.10 - offset.length_squared() + warp)
+			var tile := Vector2i(_grass_atlas_cell(cell).x * TILE_SIZE, 0)
+			var local := Vector2i(x % TILE_SIZE, y % TILE_SIZE)
+			for dy in 2:
+				for dx in 2:
+					var offset_pixel := Vector2i(dx, dy)
+					var sample := tile + local + offset_pixel
+					var grass := atlas.get_pixelv(sample)
+					image.set_pixelv(pixel + offset_pixel, grass.lerp(grass * BERRY_THICKET_TINT, weight))
+	return image
+
+func _paint_rocky_ridge_ground() -> void:
+	if _rocky_ridge_ground_texture == null:
+		_rocky_ridge_ground_texture = ImageTexture.create_from_image(_rocky_ridge_ground_image())
+	var ground := Sprite2D.new()
+	ground.name = "RockyRidgeGround"
+	ground.centered = false
+	ground.position = Vector2(ROCKY_RIDGE_GROUND_BOUNDS.position * TILE_SIZE)
+	ground.texture = _rocky_ridge_ground_texture
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(ground)
+
+static func _rocky_ridge_ground_image() -> Image:
+	var source := TILE_SET.get_source(0) as TileSetAtlasSource
+	var atlas := source.texture.get_image()
+	var size := ROCKY_RIDGE_GROUND_BOUNDS.size * TILE_SIZE
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = ROCKY_RIDGE_NOISE_SEED
+	noise.frequency = 0.36
+	var center := Vector2(ROCKY_RIDGE_BOUNDS.position) + Vector2(ROCKY_RIDGE_BOUNDS.size) * 0.5
+	var radii := Vector2(ROCKY_RIDGE_BOUNDS.size) * 0.46
+	for y in range(0, size.y, 2):
+		for x in range(0, size.x, 2):
+			var pixel := Vector2i(x, y)
+			var point := Vector2(ROCKY_RIDGE_GROUND_BOUNDS.position) + (Vector2(pixel) + Vector2.ONE) / TILE_SIZE
+			var cell := Vector2i(floori(point.x), floori(point.y))
+			var offset := (point - center) / radii
+			var warp := noise.get_noise_2dv(point) * 0.14
+			var weight := smoothstep(0.0, 0.62, 1.10 - offset.length_squared() + warp)
+			var tile := Vector2i(absi(hash(cell)) % 4 * TILE_SIZE, 0)
+			var local := Vector2i(x % TILE_SIZE, y % TILE_SIZE)
+			for dy in 2:
+				for dx in 2:
+					var offset_pixel := Vector2i(dx, dy)
+					var sample := tile + local + offset_pixel
+					var grass := atlas.get_pixelv(sample)
+					image.set_pixelv(pixel + offset_pixel, grass.lerp(grass * ROCKY_RIDGE_TINT, weight))
+	return image
+
+func _paint_moonlit_clearing_ground() -> void:
+	if _moonlit_clearing_ground_texture == null:
+		_moonlit_clearing_ground_texture = ImageTexture.create_from_image(_moonlit_clearing_ground_image())
+	var ground := Sprite2D.new()
+	ground.name = "MoonlitClearingGround"
+	ground.centered = false
+	ground.position = Vector2(MOONLIT_CLEARING_GROUND_BOUNDS.position * TILE_SIZE)
+	ground.texture = _moonlit_clearing_ground_texture
+	ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(ground)
+
+static func _moonlit_clearing_ground_image() -> Image:
+	var source := TILE_SET.get_source(0) as TileSetAtlasSource
+	var atlas := source.texture.get_image()
+	var size := MOONLIT_CLEARING_GROUND_BOUNDS.size * TILE_SIZE
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = MOONLIT_CLEARING_NOISE_SEED
+	noise.frequency = 0.34
+	var center := Vector2(MOONLIT_CLEARING_BOUNDS.position) + Vector2(MOONLIT_CLEARING_BOUNDS.size) * 0.5
+	var radii := Vector2(MOONLIT_CLEARING_BOUNDS.size) * 0.46
+	for y in range(0, size.y, 2):
+		for x in range(0, size.x, 2):
+			var pixel := Vector2i(x, y)
+			var point := Vector2(MOONLIT_CLEARING_GROUND_BOUNDS.position) + (Vector2(pixel) + Vector2.ONE) / TILE_SIZE
+			var cell := Vector2i(floori(point.x), floori(point.y))
+			var offset := (point - center) / radii
+			var warp := noise.get_noise_2dv(point) * 0.14
+			var weight := smoothstep(0.0, 0.62, 1.10 - offset.length_squared() + warp)
+			if not MOONLIT_CLEARING_BOUNDS.has_point(cell):
+				weight = 0.0
+			var tile := Vector2i(_grass_atlas_cell(cell).x * TILE_SIZE, 0)
+			var local := Vector2i(x % TILE_SIZE, y % TILE_SIZE)
+			for dy in 2:
+				for dx in 2:
+					var offset_pixel := Vector2i(dx, dy)
+					var sample := tile + local + offset_pixel
+					var grass := atlas.get_pixelv(sample)
+					image.set_pixelv(pixel + offset_pixel, grass.lerp(grass * MOONLIT_CLEARING_TINT, weight))
+	return image
+
+func _paint_deep_forest_ground() -> void:
+	if _deep_forest_ground_texture == null:
+		_deep_forest_ground_texture = ImageTexture.create_from_image(_deep_forest_ground_image())
+	var ground := Sprite2D.new()
+	ground.name = "DeepForestGround"
+	ground.centered = false
+	ground.position = Vector2(DEEP_FOREST_GROUND_BOUNDS.position * TILE_SIZE)
+	ground.texture = _deep_forest_ground_texture
+	add_child(ground)
+
+static func _deep_forest_ground_image() -> Image:
+	var source := TILE_SET.get_source(0) as TileSetAtlasSource
+	var atlas := source.texture.get_image()
+	var size := DEEP_FOREST_GROUND_BOUNDS.size * TILE_SIZE
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var noise := _deep_forest_noise()
+	var forest_radii := Vector2(DEEP_FOREST_BOUNDS.size) * 0.5
+	var forest_center := Vector2(DEEP_FOREST_BOUNDS.position) + forest_radii
+	# Sample the mask in small pixel clusters while retaining the atlas's native grass marks.
+	for y in range(0, size.y, 2):
+		for x in range(0, size.x, 2):
+			var pixel := Vector2i(x, y)
+			var point := Vector2(DEEP_FOREST_GROUND_BOUNDS.position) + (Vector2(pixel) + Vector2.ONE) / TILE_SIZE
+			var cell := Vector2i(floori(point.x), floori(point.y))
+			var warp := _woodland_warp(point, noise)
+			var shade := _woodland_weight(point, forest_center, forest_radii, warp)
+			var tint := Color.WHITE
+			for pocket: Dictionary in DEEP_FOREST_POCKETS:
+				var weight := _woodland_weight(point, pocket.center, pocket.radii, warp)
+				tint = tint.lerp(pocket.tint, weight)
+				shade = maxf(shade, weight)
+			var tile := Vector2i(absi(hash(cell)) % 4 * TILE_SIZE, 0)
+			var local := Vector2i(x % TILE_SIZE, y % TILE_SIZE)
+			for dy in 2:
+				for dx in 2:
+					var offset := Vector2i(dx, dy)
+					var sample := tile + local + offset
+					var grass := atlas.get_pixelv(sample)
+					var woodland := atlas.get_pixelv(sample + Vector2i(4 * TILE_SIZE, 0)) * tint
+					image.set_pixelv(pixel + offset, grass.lerp(woodland, shade))
+	return image
+
+static func _deep_forest_floor_column(cell: Vector2i, noise: FastNoiseLite) -> int:
+	if not DEEP_FOREST_GROUND_BOUNDS.has_point(cell):
+		return -1
+	var point := Vector2(cell) + Vector2.ONE * 0.5
+	var warp := _woodland_warp(point, noise)
+	var strongest := 0.52
+	var column := -1
+	for pocket: Dictionary in DEEP_FOREST_POCKETS:
+		var weight := _woodland_weight(point, pocket.center, pocket.radii, warp)
+		if weight > strongest:
+			strongest = weight
+			column = pocket.floor_column
+	return column
+
+static func _deep_forest_noise() -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = DEEP_FOREST_NOISE_SEED
+	noise.frequency = 0.48
+	return noise
+
+static func _woodland_warp(point: Vector2, noise: FastNoiseLite) -> float:
+	return noise.get_noise_2dv(point) * 0.64
+
+static func _woodland_weight(point: Vector2, center: Vector2, radii: Vector2, warp: float) -> float:
+	var offset := (point - center) / radii
+	return smoothstep(0.0, 0.62, 1.10 - offset.length_squared() + warp)
+
+static func _inside_region_shape(bounds: Rect2i, cell: Vector2i) -> bool:
+	if not bounds.has_point(cell):
+		return false
+	var center := Vector2(bounds.position) + Vector2(bounds.size) * 0.5
+	var radius := Vector2(bounds.size) * 0.5
+	var offset := (Vector2(cell) + Vector2.ONE * 0.5 - center) / radius
+	var wave := sin(float(cell.x) * 0.63) * 0.08 + cos(float(cell.y) * 0.57) * 0.07
+	var fleck := float(absi(hash(cell)) % 100) / 100.0 * 0.08 - 0.04
+	return offset.length_squared() <= 1.0 + wave + fleck

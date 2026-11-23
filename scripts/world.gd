@@ -1,0 +1,1501 @@
+class_name GladeWorld
+extends Node2D
+
+signal changed
+signal character_sound_requested(cue: StringName, world_position: Vector2)
+
+const STEP := 0.55
+const DAY := 1440
+const START := 7 * 60 + 20
+const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
+const VISITOR_ACORN_MOVE_RADIUS := 192.0
+const OWL_START := Vector2(-208, 240)
+const OWL_NEST := Vector2(-432, 112)
+const OWL_GOAL_TARGETS := {"den": "deep_forest_nest"}
+const CARROT_TENDINGS := 3
+const GARDEN_PLOT_COUNT := 3
+const LANDMARKS := {
+	"home": Vector2(144, 120), "garden": Vector2(240, 120),
+	"berries": Vector2(288, 216), "clover": Vector2(112, 224),
+	"stump": Vector2(232, 176), "post": Vector2(176, 224),
+	"brook": Vector2(328, 152), "den": Vector2(88, 160),
+	"fern": Vector2(208, 248), "western_pines": Vector2(-112, 240),
+	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
+	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496)
+}
+const ACTIONS := {
+	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
+	"garden": ["garden", "Tending the garden", "The carrots have put on another leaf.", 23],
+	"harvest": ["garden", "Harvesting a carrot", "A carrot would make a good little meal.", 17],
+	"read": ["post", "Checking the letter post", "A letter makes the grove feel a little less far away.", 13],
+	"forage": ["berries", "Foraging for berries", "The darkest berries are always the sweetest.", 17],
+	"graze": ["clover", "Nibbling clover", "The clover is still cool underneath.", 17],
+	"eat_clover_sprig": ["clover", "Eating a saved clover sprig", "I kept this tender sprig for a hungry moment.", 12],
+	"social": ["stump", "Visiting the meeting stump", "I wonder who will come by the stump today.", 36],
+	"brook": ["brook", "Listening by the brook", "The water has its own slow conversation.", 21],
+	"den": ["den", "Resting under the roots", "The roots keep the wind away.", 75],
+	"fern": ["fern", "Exploring the fern trail", "There is always something moving under the ferns.", 22],
+	"western_walk": ["western_pines", "Resting among the western pines", "The pines keep the afternoon quiet.", 16],
+	"lookout": ["lookout", "Watching the brook from the lookout", "The brook winds quietly below the trees.", 28],
+	"forage_insects": ["marsh", "Catching insects in the reeds", "A bright wing darted over the water.", 13],
+	"marsh": ["marsh", "Exploring the fern marsh", "The reeds whisper against the water.", 24],
+	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
+	"pond_play": ["pond_shore", "Playing by the pond", "The ripples catch the light and run away.", 20],
+	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", "I tucked a few seeds into the open soil.", 20],
+	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14]
+}
+const FOOD := {"forage": "berries", "graze": "clover"}
+const ITEM_RECOLLECTIONS := {
+	"forage": "I remember how sweet the berries were last time.",
+	"graze": "I remember finding the tender clover here.",
+	"garden": "I remember the carrot leaves being smaller last time I tended them.",
+	"harvest": "I remember the sweet carrot I ate from my garden.",
+	"turnip_harvest": "I remember the tender turnip I grew in the autumn garden.",
+	"shared_berries": "I remember Himp sharing berries with me.",
+	"pond_feed": "I remember the little midges above the shallows."
+}
+const USUAL_SCHEDULES := {
+	"himp": [
+		{"start": 360, "end": 600, "activity": "Himp tends the garden"},
+		{"start": 600, "end": 840, "activity": "Himp may visit the meeting stump"},
+		{"start": 840, "end": 1020, "activity": "Himp usually listens by the brook or explores"},
+		{"start": 1020, "end": 1260, "activity": "Himp returns to the garden or brook"},
+		{"start": 1260, "end": 1800, "activity": "Himp rests at the hut"},
+	],
+	"pip": [
+		{"start": 360, "end": 840, "activity": "Pip browses clover and woodland trails"},
+		{"start": 840, "end": 1140, "activity": "Pip may visit the far-bank lookout"},
+		{"start": 1140, "end": 1260, "activity": "Pip explores the woods"},
+		{"start": 1260, "end": 1800, "activity": "Pip rests in a den"},
+	],
+	"bramble": [
+		{"start": 360, "end": 960, "activity": "Bramble roams the forest trails"},
+		{"start": 960, "end": 1140, "activity": "Bramble may visit the western pines"},
+		{"start": 1140, "end": 1260, "activity": "Bramble explores the woods"},
+		{"start": 1260, "end": 1800, "activity": "Bramble rests in a den"},
+	],
+	"moss": [
+		{"start": 360, "end": 600, "activity": "Moss explores the fern marsh"},
+		{"start": 600, "end": 1140, "activity": "Moss plays by the pond or explores the marsh"},
+		{"start": 1140, "end": 1260, "activity": "Moss explores the fern marsh"},
+		{"start": 1260, "end": 1800, "activity": "Moss rests beneath the marsh ferns"},
+	],
+	"ripple": [
+		{"start": 360, "end": 1260, "activity": "Ripple swims among the pond shallows"},
+		{"start": 1260, "end": 1800, "activity": "Ripple shelters in the quiet pool"},
+	],
+}
+const NOCTURNAL_USUAL_SCHEDULE := [
+	{"start": 360, "end": 1080, "activity": "rests in a den through daylight"},
+	{"start": 1080, "end": 1800, "activity": "explores after dusk"},
+]
+const OWL_USUAL_SCHEDULE := [
+	{"start": 360, "end": 1080, "activity": "rests in the deep forest nest through daylight"},
+	{"start": 1080, "end": 1800, "activity": "forages or explores after dusk"},
+]
+const MODEL_SCHEDULE_POLICY := {
+	"diurnal": [
+		{"start": 360, "end": 1260, "allow_offered": true},
+	],
+	"nocturnal": [
+		{"start": 360, "end": 1080, "actions": ["den"]},
+		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social"]},
+		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social"]},
+	],
+}
+const VISITOR_ACORN_MEMORY := "I remember the small acorn you left beside my letter post."
+const MOVED_VISITOR_ACORN_MEMORY := "I remember the small acorn you left nearby."
+const SHARED_PATH_PROJECT_LOCATION := "the forest path"
+const MAX_NOTES := 24
+const MAX_EVENTS := 36
+const MAX_BOND_SCORE := 5
+const GLADE_TERRAIN := preload("res://scripts/glade_terrain.gd")
+const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
+const WEATHER_MEMORIES := preload("res://scripts/weather_memories.gd")
+const REGION_SIGHTINGS := preload("res://scripts/region_sightings.gd")
+const SHARED_PATH_PROJECT := preload("res://scripts/shared_path_project.gd")
+const CALENDAR := preload("res://scripts/world_calendar.gd")
+const FORAGE_ECOLOGY := preload("res://scripts/forage_ecology.gd")
+const AMBIENT_WILDLIFE := preload("res://scripts/ambient_wildlife.gd")
+const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
+const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
+const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
+const POND_FISH := preload("res://scripts/pond_fish.gd")
+const OWL_RESIDENT := preload("res://scripts/owl_resident.gd")
+const GARDEN_LIFECYCLE := preload("res://scripts/garden_lifecycle.gd")
+const FLOWER_STEWARDSHIP := preload("res://scripts/flower_stewardship.gd")
+const RESIDENT_TRACE_LEDGER := preload("res://scripts/resident_trace_ledger.gd")
+const CONVERSATION_TOPIC_RESOLVER := preload("res://scripts/conversation_topics.gd")
+const WORLD_HISTORY := preload("res://scripts/world_history_ledger.gd")
+const MAX_SAVED_CONVERSATION_CHOICES := 1024
+
+var terrain: GLADE_TERRAIN
+var weather_cycle: GladeWeatherCycle
+var weather_memory_system: GladeWeatherMemories = WEATHER_MEMORIES.new()
+var weather_memory_facts: Dictionary = {}
+var region_sightings: Dictionary = {}
+var region_sighting_system: GladeRegionSightings = REGION_SIGHTINGS.new()
+var shared_path_project: Dictionary = {}
+var shared_path_project_system: GladeSharedPathProject = SHARED_PATH_PROJECT.new()
+var ambient_wildlife: AMBIENT_WILDLIFE
+var surface_worms: SURFACE_WORMS
+var forage_ecology: ForageEcology = FORAGE_ECOLOGY.new()
+var garden_lifecycle: GardenLifecycle = GARDEN_LIFECYCLE.new()
+var flower_stewardship: FlowerStewardship = FLOWER_STEWARDSHIP.new()
+var resident_trace_ledger: ResidentTraceLedger = RESIDENT_TRACE_LEDGER.new()
+var conversation_topic_resolver: ConversationTopics = CONVERSATION_TOPIC_RESOLVER.new()
+var chosen_conversation_topics: Array[Dictionary] = []
+var world_history_ledger: WorldHistoryLedger = WORLD_HISTORY.new()
+var cast: Array[GladeResident] = []
+var notes: Array = []
+var events: Array = []
+var foods := {"berries": 4, "clover": 4}
+var meals_eaten := {"carrot": 0, "turnip": 0, "berries": 0, "clover": 0}
+var has_pocket_berry := false
+var has_pocket_clover_sprig := false
+var has_visitor_acorn := false
+var himp_noticed_visitor_acorn := false
+var visitor_acorn_position := VISITOR_ACORN_DEFAULT_POSITION
+var himp_visitor_acorn_notice_position := VISITOR_ACORN_DEFAULT_POSITION
+var visitor_note_sequence := 0
+var visitor_acorn_move_sequence := 0
+var garden := 0
+var garden_plot_growth: Array[int] = [0, 0, 0]
+var carrot_growth: int:
+	get:
+		var highest_growth := 0
+		for plot_growth: int in garden_plot_growth:
+			highest_growth = maxi(highest_growth, plot_growth)
+		return highest_growth
+	set(value):
+		var normalized_growth := clampi(value, 0, CARROT_TENDINGS)
+		garden_plot_growth = [normalized_growth, normalized_growth, normalized_growth]
+		garden_lifecycle.sync_growth_stages(garden_plot_growth)
+var minute := START
+var visits := 0
+var last_social := -120
+var last_flute_day := -1
+var last_western_visit_day := -1
+var last_lookout_visit_day := -1
+var accumulator := 0.0
+var map_grid := AStarGrid2D.new()
+var journal := GladeJournal.new()
+var shade := CanvasModulate.new()
+var lantern_light := PointLight2D.new()
+var moonlight_light := PointLight2D.new()
+var save_ok := true
+var _interactive := true
+var _catching_up := false
+
+func open_world(save_directory := "user://", interactive := true) -> void:
+	journal.directory = save_directory
+	_interactive = interactive
+	foods = forage_ecology.reset(minute)
+	terrain = GLADE_TERRAIN.new()
+	terrain.name = "Terrain"
+	add_child(terrain)
+	y_sort_enabled = true
+	terrain.prop_feedback.set_up_foreground(self, terrain.take_hut_sprite())
+	weather_cycle = WEATHER_CYCLE.new()
+	weather_cycle.name = "WeatherCycle"
+	add_child(weather_cycle)
+	ambient_wildlife = AMBIENT_WILDLIFE.new()
+	ambient_wildlife.name = "AmbientWildlife"
+	add_child(ambient_wildlife)
+	surface_worms = SURFACE_WORMS.new()
+	surface_worms.name = "SurfaceWorms"
+	add_child(surface_worms)
+	add_child(shade)
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color.WHITE, Color(1.0, 1.0, 1.0, 0.0)])
+	glow.offsets = PackedFloat32Array([0.0, 1.0])
+	var glow_texture := GradientTexture2D.new()
+	glow_texture.gradient = glow
+	glow_texture.width = 64
+	glow_texture.height = 64
+	glow_texture.fill = GradientTexture2D.FILL_RADIAL
+	glow_texture.fill_from = Vector2(0.5, 0.5)
+	glow_texture.fill_to = Vector2(1.0, 0.5)
+	lantern_light.texture = glow_texture
+	lantern_light.texture_scale = 0.85
+	lantern_light.color = Color("#ffd28a")
+	lantern_light.energy = 0.0
+	lantern_light.shadow_enabled = true
+	lantern_light.shadow_color = Color(0.0, 0.0, 0.0, 0.70)
+	lantern_light.position = GLADE_TERRAIN.LANTERN_POSITION
+	add_child(lantern_light)
+	# The right wall backs the lamp and blocks its light across the hut interior.
+	var hut_wall := LightOccluder2D.new()
+	hut_wall.name = "HutLanternOccluder"
+	hut_wall.occluder = OccluderPolygon2D.new()
+	hut_wall.occluder.polygon = PackedVector2Array([
+		Vector2(143, 90), Vector2(155, 90), Vector2(155, 108), Vector2(143, 108),
+	])
+	add_child(hut_wall)
+	moonlight_light.texture = glow_texture
+	moonlight_light.texture_scale = 5.5
+	moonlight_light.color = Color("#a9c6ff")
+	moonlight_light.energy = 0.0
+	moonlight_light.shadow_enabled = false
+	moonlight_light.position = GLADE_TERRAIN.MOONLIT_CLEARING_LANDMARK
+	add_child(moonlight_light)
+	_build_grid()
+	_add_resident("himp", "Himp", "gnome", preload("res://art/himp.png"), LANDMARKS.home)
+	# The resident id stays "pip" so existing saves keep resolving the same rabbit.
+	_add_resident("pip", "Fluffy", "rabbit", preload("res://art/rabbit.png"), LANDMARKS.clover)
+	_add_resident("bramble", "Bramble", "hedgehog", preload("res://art/hedgehog.png"), LANDMARKS.den)
+	_add_resident("moss", "Moss", "frog", preload("res://art/frog.png"), LANDMARKS.marsh)
+	var fish := POND_FISH.new()
+	fish.start_in_pond()
+	add_child(fish)
+	cast.append(fish)
+	var owl: OWL_RESIDENT = OWL_RESIDENT.new()
+	owl.configure("owl", "Sable", "owl", preload("res://art/owl.png"))
+	owl.set_meta("nocturnal_schedule", true)
+	owl.nest = OWL_NEST
+	owl.spot = OWL_START
+	owl.position = OWL_START
+	owl.restore_thought("It feels good to be out in the glade.", [])
+	add_child(owl)
+	cast.append(owl)
+	var saved := journal.read("world")
+	var previous_minute := minute
+	var recap := ""
+	if not saved.is_empty():
+		_restore(saved)
+		previous_minute = minute
+		recap = _catch_up(float(saved.get("saved_at", 0)))
+	visits += 1
+	if visits == 1:
+		record("You found the glade.")
+	elif minute - previous_minute >= 2:
+		record("You returned after %d glade minutes away.%s" % [minute - previous_minute, recap])
+	else:
+		record("You returned to the glade.%s" % recap)
+	for resident in cast:
+		resident.position = resident.spot
+	_refresh_decor()
+	if _interactive:
+		var action_audio := ACTION_AUDIO.new()
+		action_audio.name = "ActionAudio"
+		add_child(action_audio)
+		character_sound_requested.connect(action_audio.play_cue)
+		terrain.prop_feedback.interaction_feedback_requested.connect(action_audio.on_prop_interaction)
+		persist()
+
+func _catch_up(saved_at: float) -> String:
+	var away := int(maxf(0.0, Time.get_unix_time_from_system() - saved_at) / STEP)
+	var catch_up_minutes := mini(away, DAY)
+	if catch_up_minutes == 0:
+		return ""
+	var notes_read_before := _read_note_count()
+	var garden_before := garden
+	var social_before := last_social
+	var western_visit_before := last_western_visit_day
+	var meals_before: Dictionary = meals_eaten.duplicate()
+	_catching_up = true
+	for tick in catch_up_minutes:
+		advance()
+	_catching_up = false
+	var highlights: PackedStringArray = []
+	var meal_kinds: PackedStringArray = []
+	for food: String in ["carrot", "turnip", "berries", "clover"]:
+		var eaten: int = int(meals_eaten[food]) - int(meals_before[food])
+		if eaten > 0:
+			var meal_name := "carrots" if food == "carrot" else ("turnips" if food == "turnip" else food)
+			meal_kinds.append(meal_name)
+	if meal_kinds.size() == 1:
+		highlights.append("Residents ate %s." % meal_kinds[0])
+	elif meal_kinds.size() == 2:
+		highlights.append("Residents ate %s and %s." % [meal_kinds[0], meal_kinds[1]])
+	elif meal_kinds.size() > 2:
+		highlights.append("Residents ate %s, %s, and %s." % [meal_kinds[0], meal_kinds[1], meal_kinds[2]])
+	var newly_read := _read_note_count() - notes_read_before
+	if newly_read == 1:
+		highlights.append("Himp read a note.")
+	elif newly_read > 1:
+		highlights.append("Himp read %d notes." % newly_read)
+	var garden_tendings := garden - garden_before
+	if garden_tendings == 1:
+		highlights.append("Himp tended the garden.")
+	elif garden_tendings > 1:
+		highlights.append("Himp tended the garden %d times." % garden_tendings)
+	if last_social != social_before:
+		highlights.append("Residents met at the stump.")
+	if last_western_visit_day != western_visit_before:
+		highlights.append("Bramble visited the western pines.")
+	return " " + " ".join(highlights) if not highlights.is_empty() else ""
+
+func _read_note_count() -> int:
+	var count := 0
+	for note: Dictionary in notes:
+		if note.get("read", false):
+			count += 1
+	return count
+
+func _build_grid() -> void:
+	var west_edge := _cell(GLADE_TERRAIN.WORLD_BOUNDS.position).x
+	var east_edge := GLADE_TERRAIN.BOUNDS.end.x * 4
+	var north_edge := GLADE_TERRAIN.BOUNDS.position.y * 4
+	var south_edge := GLADE_TERRAIN.BOUNDS.end.y * 4
+	map_grid.region = Rect2i(west_edge, north_edge, east_edge - west_edge, south_edge - north_edge)
+	map_grid.cell_size = Vector2(8, 8)
+	map_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	map_grid.update()
+	var route_tiles: Dictionary = {}
+	var routes: Array = GLADE_TERRAIN.TRAILS.duplicate()
+	routes.append(GLADE_TERRAIN.EAST_TRAIL)
+	routes.append_array(GLADE_TERRAIN.EXTRA_TRAILS)
+	for route: Array in routes:
+		for tile: Vector2i in route:
+			route_tiles[tile] = true
+	for y in range(map_grid.region.position.y, map_grid.region.end.y):
+		for x in range(map_grid.region.position.x, map_grid.region.end.x):
+			var point := Vector2(x * 8, y * 8)
+			var clearing := pow((point.x - 209.0) / 176.0, 2) + pow((point.y - 157.0) / 125.0, 2)
+			var water := pow((point.x - 375.0) / 37.0, 2) + pow((point.y - 183.0) / 86.0, 2)
+			var tile := Vector2i(floori(point.x / GLADE_TERRAIN.TILE_SIZE), floori(point.y / GLADE_TERRAIN.TILE_SIZE))
+			var open_trail: bool = route_tiles.has(tile)
+			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
+			var pond_water := GLADE_TERRAIN.POND.contains_water(point)
+			var blocked := (clearing > 1.0 and not open_trail) or (water < 1.1 and not bridge_approach) or pond_water
+			blocked = blocked or Rect2(105, 48, 76, 65).has_point(point)
+			blocked = blocked or Rect2(215, 75, 91, 39).has_point(point)
+			map_grid.set_point_solid(Vector2i(x, y), blocked)
+
+func _add_resident(id: String, title: String, kind: String, sheet: Texture2D, start: Vector2,
+		nocturnal_schedule: bool = false) -> void:
+	var resident := GladeResident.new()
+	resident.configure(id, title, kind, sheet)
+	resident.set_meta("nocturnal_schedule", nocturnal_schedule)
+	resident.spot = start
+	resident.position = start
+	resident.restore_thought("It feels good to be out in the glade.", [])
+	add_child(resident)
+	cast.append(resident)
+
+func _process(delta: float) -> void:
+	if not _interactive or cast.is_empty():
+		return
+	accumulator += delta
+	while accumulator >= STEP:
+		accumulator -= STEP
+		advance()
+		_refresh_decor()
+		if minute % 22 == 0:
+			persist()
+		changed.emit()
+	for resident in cast:
+		resident.step_visual(delta)
+	ambient_wildlife.step(delta, cast)
+
+func advance() -> void:
+	minute += 1
+	resident_trace_ledger.prune(minute)
+	forage_ecology.advance_to(minute, foods)
+	for actor in cast:
+		if actor is POND_FISH:
+			if actor.advance_in_pond(minute, minute % DAY, _interactive and not _catching_up):
+				record("Ripple caught a midge in the pond shallows.")
+			continue
+		actor.hunger = minf(100.0, actor.hunger + 0.56)
+		if actor.trail.is_empty() and actor.until <= minute:
+			_choose(actor, _routine(actor))
+		if not actor.trail.is_empty():
+			actor.spot = actor.trail.pop_front()
+			if actor.trail.is_empty():
+				_arrive(actor)
+	_check_social()
+	_observe_weather_memories()
+
+func _observe_weather_memories() -> void:
+	var present_residents: Array[Dictionary] = []
+	for actor in cast:
+		if not actor.is_inside_tree() or actor is POND_FISH:
+			continue
+		present_residents.append({"id": actor.id, "intent": actor.intent, "outdoors": true,
+			"region": terrain.region_name_at(actor.spot)})
+	weather_memory_system.observe_minute(minute, present_residents, weather_memory_facts)
+
+func _routine(actor: GladeResident) -> String:
+	var hour := minute % DAY / 60.0
+	if actor.id == "moss":
+		if hour < 6 or hour >= 21:
+			return "marsh_rest"
+		if actor.hunger >= 45.0:
+			return "forage_insects"
+		return "marsh" if hour < 15 or hour >= 19 else "pond_play"
+	if bool(actor.get_meta("nocturnal_schedule", false)):
+		if hour >= 6.0 and hour < 18.0:
+			return "den"
+		if actor.hunger >= 45.0 and _can_do(actor, "forage"):
+			return "forage"
+		var night_choices: Array[String] = ["fern", "brook", "social"]
+		var first_choice := (int(minute / 23.0) + maxi(0, cast.find(actor))) % night_choices.size()
+		for offset in night_choices.size():
+			var night_action: String = night_choices[(first_choice + offset) % night_choices.size()]
+			if _can_do(actor, night_action):
+				return night_action
+		return "den"
+	if hour < 6 or hour >= 21:
+		return "rest" if actor.id == "himp" else "den"
+	if actor.hunger >= 45:
+		if actor.id == "pip" and has_pocket_clover_sprig:
+			return "eat_clover_sprig"
+		if _can_do(actor, "harvest"):
+			return "harvest"
+		var meal := "graze" if actor.id == "pip" else "forage"
+		if _can_do(actor, meal):
+			return meal
+	if actor.id == "himp" and _can_do(actor, "read"):
+		return "read"
+	if hour >= 10 and hour < 14 and minute - last_social > 65:
+		return "social"
+	if actor.id == "himp" and _can_do(actor, "flute"):
+		return "flute"
+	if _can_do(actor, "western_walk"):
+		return "western_walk"
+	if actor.id == "pip" and _can_do(actor, "lookout"):
+		return "lookout"
+	if actor.id == "pip" and _can_do(actor, "spread_seeds"):
+		return "spread_seeds"
+	if actor.id == "himp":
+		return "garden" if hour < 11 or actor.intent != "garden" else "brook"
+	var choices := ["fern", "brook", "graze"] if actor.id == "pip" else ["brook", "fern", "forage"]
+	var action: String = choices[(int(minute / 23.0) + cast.find(actor)) % choices.size()]
+	return action if _can_do(actor, action) else "fern"
+
+func _can_do(actor: GladeResident, action: String) -> bool:
+	if actor is POND_FISH or not ACTIONS.has(action):
+		return false
+	if action == "western_walk":
+		var hour := minute % DAY / 60.0
+		return actor.id == "bramble" and hour >= 16 and hour < 19 and last_western_visit_day != int(minute / DAY)
+	if action == "lookout" and actor.id == "pip":
+		var hour := minute % DAY / 60.0
+		return hour >= 14 and hour < 19 and last_lookout_visit_day != int(minute / DAY)
+	if action == "spread_seeds":
+		var hour := minute % DAY / 60.0
+		var day := int(minute / DAY)
+		return actor.id == "pip" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
+			and flower_stewardship.can_advance_on_day(day)
+	if action == "pond_play":
+		var hour := minute % DAY / 60.0
+		return hour >= 10 and hour < 19 and actor.hunger < 45.0
+	if action == "flute":
+		var hour := minute % DAY / 60.0
+		var day := int(minute / DAY)
+		return actor.id == "himp" and hour >= 16 and hour < 17 and day % 3 == 1 \
+			and last_flute_day != day and actor.hunger < 40.0
+	if action in ["forage_insects", "marsh", "marsh_rest"]:
+		return actor.id == "moss"
+	if FOOD.has(action):
+		return forage_ecology.available(FOOD[action], minute, foods) > 0 and (action != "graze" or actor.id == "pip")
+	if action == "eat_clover_sprig":
+		return actor.id == "pip" and has_pocket_clover_sprig
+	match action:
+		"rest", "garden":
+			return actor.id == "himp"
+		"harvest":
+			return actor.id == "himp" and actor.hunger >= 45.0 and garden_ready_count() > 0
+		"den":
+			return actor.id != "himp"
+		"read":
+			return actor.id == "himp" and (_unread_note() >= 0
+				or (has_visitor_acorn and not himp_noticed_visitor_acorn))
+		"social":
+			return minute - last_social > 45
+	return true
+
+func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
+	if action == "spread_seeds":
+		return false
+	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
+	var windows: Array = MODEL_SCHEDULE_POLICY[schedule_kind]
+	var minute_of_day: int = posmod(minute, DAY)
+	for window: Dictionary in windows:
+		if minute_of_day < int(window.start) or minute_of_day >= int(window.end):
+			continue
+		if bool(window.get("allow_offered", false)):
+			return true
+		var permitted_actions: Variant = window.get("actions", [])
+		return permitted_actions is Array and permitted_actions.has(action)
+	return false
+
+func _known_social_peer(actor: GladeResident, peer_id: String) -> GladeResident:
+	if peer_id.is_empty() or peer_id == actor.id:
+		return null
+	for peer in cast:
+		if peer == actor or peer.id != peer_id or peer is POND_FISH:
+			continue
+		return peer
+	return null
+
+func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
+		action: String, allowed: Array) -> String:
+	if action != "social" or not allowed.has("social"):
+		return ""
+	var goal: Variant = entry.get("goal")
+	if not goal is Dictionary:
+		return ""
+	var requested: Variant = goal.get("preferred_companion")
+	if not requested is String:
+		return ""
+	var peer_id: String = str(requested).strip_edges()
+	var peer := _known_social_peer(actor, peer_id)
+	if peer == null or not _can_do(peer, "social"):
+		return ""
+	return peer.id
+
+func _choose(actor: GladeResident, action: String) -> void:
+	if actor is POND_FISH:
+		return
+	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
+	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
+	if actor is OWL_RESIDENT and action == "den":
+		destination = actor.nest
+	elif action == "social" or action == "den":
+		destination += Vector2(8 * cast.find(actor), 0)
+	actor.intent = action
+	actor.goal_activity = goal.activity
+	actor.goal_target = goal.target
+	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
+	actor.trail.assign(Array(route).slice(1))
+	if actor.trail.is_empty():
+		_arrive(actor)
+
+func _cell(point: Vector2) -> Vector2i:
+	return Vector2i((point / 8.0).round())
+
+func _arrive(actor: GladeResident) -> void:
+	var action := actor.intent
+	var details: Array = ACTIONS[action]
+	actor.until = minute + int(details[3])
+	var final_thought: String = details[2]
+	var trace_action := ""
+	match action:
+		"forage", "graze":
+			var food: String = FOOD[action]
+			if forage_ecology.consume(food, minute, foods):
+				trace_action = action
+				actor.hunger = maxf(0.0, actor.hunger - 58.0)
+				meals_eaten[food] = int(meals_eaten[food]) + 1
+				var memory := _remember_item(actor, action)
+				if not memory.is_empty():
+					final_thought = memory
+				record("%s ate %s." % [actor.label, food])
+				request_character_sound(&"clover_nibble" if action == "graze" else &"meal", to_global(actor.spot))
+				if actor.id == "himp" and action == "forage" and not has_pocket_berry and foods.berries >= 2:
+					foods.berries -= 1
+					has_pocket_berry = true
+					record("Himp saved a portion of berries for a friend.")
+				if actor.id == "pip" and action == "graze" and not has_pocket_clover_sprig \
+					and forage_ecology.consume("clover", minute, foods):
+					has_pocket_clover_sprig = true
+					record("Pip tucked one clover sprig into a pocket for later.")
+			else:
+				actor.until = minute + 4
+				final_thought = "Something has got here before me."
+		"eat_clover_sprig":
+			has_pocket_clover_sprig = false
+			actor.hunger = maxf(0.0, actor.hunger - 58.0)
+			meals_eaten.clover = int(meals_eaten.clover) + 1
+			var memory := _remember_item(actor, "graze")
+			if not memory.is_empty():
+				final_thought = memory
+			record("Pip ate a saved clover sprig.")
+			request_character_sound(&"clover_nibble", to_global(actor.spot))
+		"garden":
+			garden += 1
+			var plot_index := _next_garden_plot()
+			var newly_ripe := false
+			if plot_index >= 0:
+				var bed_id: String = GardenLifecycle.BED_IDS[plot_index]
+				var previous_stage: int = garden_plot_growth[plot_index]
+				var first_crop_id := GardenLifecycle.crop_for_season(current_season())
+				if garden_lifecycle.tend_existing_crop(bed_id, first_crop_id):
+					trace_action = action
+					garden_plot_growth = garden_lifecycle.growth_stages()
+					newly_ripe = previous_stage < CARROT_TENDINGS \
+						and garden_plot_growth[plot_index] == CARROT_TENDINGS
+			var memory := _remember_item(actor, action)
+			if not memory.is_empty():
+				final_thought = memory
+			if newly_ripe:
+				final_thought = "A bit of orange is showing through the soil."
+			record("Himp tended the carrot patch.")
+		"harvest":
+			var ripe_plot := _first_ripe_garden_plot()
+			if _can_do(actor, action) and ripe_plot >= 0:
+				var bed_id: String = GardenLifecycle.BED_IDS[ripe_plot]
+				var bed: Dictionary = garden_lifecycle.beds.get(bed_id, {})
+				var crop_id := str(bed.get("crop_id", "carrot"))
+				if not GardenLifecycle.CROP_IDS.has(crop_id):
+					crop_id = "carrot"
+				garden_lifecycle.transition(bed_id, "harvest")
+				garden_plot_growth = garden_lifecycle.growth_stages()
+				trace_action = action
+				actor.hunger = maxf(0.0, actor.hunger - 58.0)
+				meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
+				var recollection_action := "turnip_harvest" if crop_id == "turnip" else action
+				final_thought = "That turnip was sweet and just right." if crop_id == "turnip" else "That carrot was sweet and just right."
+				var memory := _remember_item(actor, recollection_action)
+				if not memory.is_empty():
+					final_thought = memory
+				record("Himp harvested and ate a turnip." if crop_id == "turnip" else "Himp harvested and ate a carrot.")
+				request_character_sound(&"meal", to_global(actor.spot))
+			else:
+				actor.until = minute + 4
+				final_thought = "I'll leave this carrot for later."
+		"social":
+			var companion := _remembered_companion(actor)
+			if not companion.is_empty():
+				final_thought = "I remember sitting here with %s." % companion
+		"read":
+			var index := _unread_note()
+			if index >= 0:
+				notes[index]["read"] = true
+				notes[index]["reply"] = "Thank you for leaving me a note. It was a lovely surprise on my walk."
+				record("Himp read your note.")
+				final_thought = "Someone stopped here and thought of me."
+			if has_visitor_acorn and not himp_noticed_visitor_acorn:
+				himp_noticed_visitor_acorn = true
+				himp_visitor_acorn_notice_position = visitor_acorn_position
+				if _visitor_acorn_is_at_post():
+					record("Himp noticed the acorn beside the letter post.")
+					final_thought = "A little acorn was waiting beside the letter post."
+				else:
+					record("Himp noticed the acorn you left nearby.")
+					final_thought = "A little acorn was waiting nearby."
+		"western_walk":
+			var visit_day := int(minute / DAY)
+			if actor.spot == LANDMARKS.western_pines and last_western_visit_day != visit_day:
+				last_western_visit_day = visit_day
+				record("Bramble walked to the western pines.")
+		"lookout":
+			if actor.spot != LANDMARKS.lookout:
+				return
+			if actor.id == "pip":
+				var visit_day := int(minute / DAY)
+				if last_lookout_visit_day == visit_day:
+					return
+				last_lookout_visit_day = visit_day
+			record("%s reached the far-bank lookout." % actor.label)
+		"spread_seeds":
+			if actor.id == "pip" and actor.hunger < 45.0 \
+					and actor.spot.distance_to(LANDMARKS.flower_opening) <= 4.0 \
+					and flower_stewardship.advance_to_day(int(minute / DAY)):
+				record("Pip spread seeds in the Flower Opening.")
+		"forage_insects":
+			actor.hunger = maxf(0.0, actor.hunger - 58.0)
+			trace_action = action
+			record("Moss caught an insect in the fern marsh.")
+		"den":
+			trace_action = "nest" if actor is OWL_RESIDENT else "den"
+			if actor is OWL_RESIDENT:
+				final_thought = "My nest is a quiet place to rest."
+		"pond_play":
+			record("%s played beside the pond." % actor.label)
+		"flute":
+			last_flute_day = int(minute / DAY)
+			record("Himp played a little flute tune at the meeting stump.")
+			request_character_sound(&"flute", to_global(actor.spot))
+	if not trace_action.is_empty():
+		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
+	_set_thought(actor, final_thought)
+
+
+func _remember_item(actor: GladeResident, action: String) -> String:
+	var memory := ""
+	if actor.last_item_action == action:
+		memory = ITEM_RECOLLECTIONS[action]
+	actor.last_item_action = action
+	return memory
+
+func _set_thought(actor: GladeResident, value: String) -> void:
+	actor.add_thought(value, _interactive and not _catching_up)
+
+func _remembered_companion(actor: GladeResident) -> String:
+	for peer in cast:
+		if peer != actor and peer.id == actor.last_companion_id:
+			return peer.label
+	return ""
+
+func _bond_score(actor: GladeResident, peer: GladeResident) -> int:
+	return clampi(int(actor.relationships.get(peer.id, 0)), 0, MAX_BOND_SCORE)
+
+func _increase_bond(first: GladeResident, second: GladeResident) -> void:
+	if first == second or first.id.is_empty() or second.id.is_empty():
+		return
+	var next_score := mini(MAX_BOND_SCORE, _bond_score(first, second) + 1)
+	first.relationships[second.id] = next_score
+	second.relationships[first.id] = next_score
+
+func _preferred_companion(actor: GladeResident, eligible: Array[GladeResident],
+		requested_id: String = "") -> GladeResident:
+	var preferred: GladeResident
+	for peer in eligible:
+		if peer == actor:
+			continue
+		if preferred == null or _bond_score(actor, peer) > _bond_score(actor, preferred) or (
+			_bond_score(actor, peer) == _bond_score(actor, preferred) and (
+				(peer.id == requested_id and preferred.id != requested_id)
+				or ((peer.id == requested_id) == (preferred.id == requested_id) and peer.id < preferred.id))):
+			preferred = peer
+	return preferred
+
+func _check_social() -> void:
+	if minute - last_social <= 45:
+		return
+	var company: Array[GladeResident] = []
+	var himp_present := false
+	for actor in cast:
+		if actor.spot.distance_to(LANDMARKS.stump) <= 20.0 and actor.intent == "social" and actor.trail.is_empty():
+			company.append(actor)
+			himp_present = himp_present or actor.id == "himp"
+	if company.size() >= 2:
+		last_social = minute
+		var meeting_ids: Array[String] = []
+		for actor in company:
+			meeting_ids.append(actor.id)
+		var prior_completion_day := int(shared_path_project.get("completion_day", -1))
+		shared_path_project_system.observe_meeting(meeting_ids, int(minute / DAY), shared_path_project)
+		var completion_day := int(shared_path_project.get("completion_day", -1))
+		if prior_completion_day < 0 and completion_day >= 0:
+			var project_pair: Array[String] = []
+			for resident_id: Variant in shared_path_project.get("pair", []):
+				if resident_id is String:
+					project_pair.append(resident_id)
+			if project_pair.size() == 2:
+				world_history_ledger.append_record("shared_path:complete:%s:%s:%d" % [
+					project_pair[0], project_pair[1], completion_day], "shared_path_completion",
+					completion_day, project_pair, "", "forest_path", SHARED_PATH_PROJECT.MAX_STAGE)
+		var names := PackedStringArray()
+		for i in company.size():
+			for j in range(i + 1, company.size()):
+				_increase_bond(company[i], company[j])
+		for actor in company:
+			var companion := _preferred_companion(actor, company, actor.preferred_companion_id)
+			if companion == null:
+				actor.preferred_companion_id = ""
+				continue
+			names.append(actor.label)
+			if actor.last_companion_id == companion.id:
+				_set_thought(actor, "It's good to sit with %s again." % companion.label)
+			else:
+				_set_thought(actor, "It's pleasant sitting with %s." % companion.label)
+			actor.last_companion_id = companion.id
+			actor.preferred_companion_id = ""
+		var group_names := ", ".join(names)
+		if names.size() == 2:
+			group_names = "%s and %s" % [names[0], names[1]]
+		record("%s shared a quiet visit." % group_names)
+		if has_pocket_berry and himp_present:
+			_share_pocket_berry(company)
+		_share_weather_memory(company)
+
+func _share_weather_memory(company: Array[GladeResident]) -> void:
+	for recipient in company:
+		var speakers: Array[GladeResident] = []
+		for candidate in company:
+			if candidate != recipient and weather_memory_system.has_firsthand_to_share(
+				candidate.id, recipient.id, weather_memory_facts):
+				speakers.append(candidate)
+		while not speakers.is_empty():
+			var speaker := _preferred_companion(recipient, speakers)
+			if speaker == null:
+				break
+			if weather_memory_system.share_firsthand(speaker.id, speaker.label, recipient.id, weather_memory_facts):
+				return
+			speakers.erase(speaker)
+
+func conversation_topic_candidates() -> Array[Dictionary]:
+	var known_residents := _conversation_resident_ids()
+	var shared_events: Array[Dictionary] = resident_trace_ledger.traces.duplicate(true)
+	return conversation_topic_resolver.resolve(weather_memory_facts, shared_events,
+		known_residents, int(minute / DAY))
+
+func select_conversation_topic(first_id: String, second_id: String, topic_id: String) -> bool:
+	var first := _conversation_resident(first_id)
+	var second := _conversation_resident(second_id)
+	if first == null or second == null or first == second or topic_id.is_empty():
+		return false
+	if not _resident_at_stump_for_conversation(first) \
+			or not _resident_at_stump_for_conversation(second):
+		return false
+	var selected: Dictionary = {}
+	for topic: Dictionary in conversation_topic_candidates():
+		if str(topic.get("topic_id", "")) == topic_id:
+			selected = topic
+			break
+	if selected.is_empty() or not _conversation_topic_supports_pair(selected, first_id, second_id):
+		return false
+	var pair: Array[String] = [first_id, second_id]
+	pair.sort()
+	var choice_day := int(minute / DAY)
+	if _has_conversation_topic_choice(pair, choice_day, topic_id):
+		return false
+	var before := chosen_conversation_topics.duplicate(true)
+	chosen_conversation_topics.append({"pair": pair, "day": choice_day,
+		"topic_id": topic_id, "topic_day": int(selected.get("day", choice_day)),
+		"kind": str(selected.get("kind", ""))})
+	while chosen_conversation_topics.size() > MAX_SAVED_CONVERSATION_CHOICES:
+		chosen_conversation_topics.pop_front()
+	if not persist():
+		chosen_conversation_topics = before
+		return false
+	changed.emit()
+	return true
+
+func _conversation_resident_ids() -> Array[String]:
+	var resident_ids: Array[String] = []
+	for actor: GladeResident in cast:
+		if not actor is POND_FISH and not actor.id.is_empty():
+			resident_ids.append(actor.id)
+	return resident_ids
+
+func _conversation_resident(resident_id: String) -> GladeResident:
+	for actor: GladeResident in cast:
+		if actor.id == resident_id and not actor is POND_FISH:
+			return actor
+	return null
+
+func _resident_at_stump_for_conversation(actor: GladeResident) -> bool:
+	return actor.intent == "social" and actor.trail.is_empty() \
+		and actor.spot.distance_to(LANDMARKS.stump) <= 20.0
+
+func _conversation_topic_supports_pair(topic: Dictionary, first_id: String, second_id: String) -> bool:
+	var kind := str(topic.get("kind", ""))
+	var source_id := str(topic.get("resident_id", ""))
+	if kind == CONVERSATION_TOPIC_RESOLVER.RAIN_TOPIC:
+		if source_id.is_empty() or str(topic.get("shared_by", "")) != source_id:
+			return false
+		var recipient_id := second_id if first_id == source_id else first_id
+		if first_id != source_id and second_id != source_id:
+			return false
+		return _has_shared_rain_memory(recipient_id, topic, source_id)
+	if kind == CONVERSATION_TOPIC_RESOLVER.ACTION_TOPIC:
+		return source_id == first_id or source_id == second_id
+	return false
+
+func _has_shared_rain_memory(recipient_id: String, topic: Dictionary, source_id: String) -> bool:
+	var memories: Variant = weather_memory_facts.get(recipient_id, [])
+	if not memories is Array:
+		return false
+	for memory: Variant in memories:
+		if not memory is Dictionary:
+			continue
+		if memory.get("kind") == WEATHER_MEMORIES.SHARED \
+				and str(memory.get("speaker_id", "")) == source_id \
+				and str(memory.get("source_witness_id", "")) == source_id \
+				and int(memory.get("day", -1)) == int(topic.get("day", -2)) \
+				and str(memory.get("region", "")) == str(topic.get("region", "")):
+			return true
+	return false
+
+func _has_conversation_topic_choice(pair: Array[String], day: int, topic_id: String) -> bool:
+	for choice: Dictionary in chosen_conversation_topics:
+		if int(choice.get("day", -1)) == day and str(choice.get("topic_id", "")) == topic_id \
+				and choice.get("pair", []) == pair:
+			return true
+	return false
+
+func _share_pocket_berry(company: Array[GladeResident]) -> void:
+	if not has_pocket_berry:
+		return
+	var recipient: GladeResident
+	for actor in company:
+		if actor.id in ["himp", "moss"] or actor.hunger < 30.0:
+			continue
+		if recipient == null or actor.hunger > recipient.hunger:
+			recipient = actor
+	if recipient == null:
+		return
+	has_pocket_berry = false
+	for actor in cast:
+		if actor.id == "himp":
+			_increase_bond(actor, recipient)
+			break
+	recipient.hunger = maxf(0.0, recipient.hunger - 24.0)
+	var memory := _remember_item(recipient, "shared_berries")
+	if not memory.is_empty():
+		_set_thought(recipient, memory)
+	meals_eaten.berries = int(meals_eaten.berries) + 1
+	record("Himp shared his saved portion of berries with %s at the stump." % recipient.label)
+	request_character_sound(&"meal", to_global(recipient.spot))
+
+func request_character_sound(cue: StringName, world_position: Vector2) -> void:
+	if _interactive and not _catching_up and can_process():
+		character_sound_requested.emit(cue, world_position)
+
+func _unread_note() -> int:
+	for i in range(notes.size()):
+		if not notes[i].get("read", false):
+			return i
+	return -1
+
+func leave_note(raw: String) -> bool:
+	var message := raw.strip_edges().left(220)
+	if message.is_empty():
+		return false
+	var before_notes := notes.duplicate()
+	var before_events := events.duplicate()
+	var before_history := world_history_ledger.capture_state()
+	var before_sequence := visitor_note_sequence
+	notes.append({"text": message, "minute": minute, "read": false})
+	if notes.size() > MAX_NOTES:
+		notes.pop_front()
+	visitor_note_sequence += 1
+	world_history_ledger.append_record("visitor_note:%d:%d" % [int(minute / DAY), visitor_note_sequence],
+		"visitor_note_submission", int(minute / DAY), [], "", "letter_post")
+	record("You left a note at the letter post.")
+	if not persist():
+		notes = before_notes
+		events = before_events
+		visitor_note_sequence = before_sequence
+		world_history_ledger.restore_state(before_history)
+		return false
+	_refresh_decor()
+	changed.emit()
+	return true
+
+func leave_visitor_acorn() -> bool:
+	if has_visitor_acorn:
+		return false
+	var before_events: Array = events.duplicate(true)
+	var before_history := world_history_ledger.capture_state()
+	has_visitor_acorn = true
+	visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
+	world_history_ledger.append_record("visitor_acorn:placed", "visitor_acorn_placed",
+		int(minute / DAY), [], terrain.region_name_at(visitor_acorn_position), "visitor_acorn")
+	record("You left an acorn beside the letter post.")
+	_refresh_decor()
+	if not persist():
+		has_visitor_acorn = false
+		events = before_events
+		world_history_ledger.restore_state(before_history)
+		_refresh_decor()
+		return false
+	changed.emit()
+	return true
+
+func move_visitor_acorn(point: Vector2) -> bool:
+	if not has_visitor_acorn:
+		return false
+	var cell := _cell(point)
+	var target := Vector2(cell) * 8.0
+	if not _is_static_visitor_acorn_target_valid(target) \
+		or target.distance_to(LANDMARKS.post) < 28.0:
+		return false
+	for actor: GladeResident in cast:
+		if target.distance_to(actor.position) < 24.0:
+			return false
+	var previous_position := visitor_acorn_position
+	var previous_events: Array = events.duplicate(true)
+	var previous_history := world_history_ledger.capture_state()
+	var previous_move_sequence := visitor_acorn_move_sequence
+	visitor_acorn_position = target
+	visitor_acorn_move_sequence += 1
+	var target_cell := _cell(target)
+	world_history_ledger.append_record("visitor_acorn:moved:%d" % visitor_acorn_move_sequence,
+		"visitor_acorn_moved", int(minute / DAY), [], terrain.region_name_at(target),
+		"visitor_acorn_%d_%d" % [target_cell.x, target_cell.y])
+	record("You moved the acorn to a nearby forest spot.")
+	_refresh_decor()
+	if not persist():
+		visitor_acorn_position = previous_position
+		events = previous_events
+		visitor_acorn_move_sequence = previous_move_sequence
+		world_history_ledger.restore_state(previous_history)
+		_refresh_decor()
+		return false
+	changed.emit()
+	return true
+
+func visitor_acorn_memory() -> String:
+	return VISITOR_ACORN_MEMORY \
+		if himp_visitor_acorn_notice_position.distance_to(VISITOR_ACORN_DEFAULT_POSITION) < 1.0 \
+		else MOVED_VISITOR_ACORN_MEMORY
+
+func _visitor_acorn_is_at_post() -> bool:
+	return visitor_acorn_position.distance_to(VISITOR_ACORN_DEFAULT_POSITION) < 1.0
+
+func _is_static_visitor_acorn_target_valid(target: Vector2) -> bool:
+	if target.distance_to(LANDMARKS.post) > VISITOR_ACORN_MOVE_RADIUS \
+		or not GLADE_TERRAIN.WORLD_BOUNDS.has_point(target):
+		return false
+	var cell := _cell(target)
+	if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
+		return false
+	for landmark: String in LANDMARKS:
+		if target.distance_to(LANDMARKS[landmark]) < 22.0:
+			return false
+	return true
+
+func activity(actor: GladeResident) -> String:
+	if actor is POND_FISH:
+		return actor.pond_activity()
+	if not ACTIONS.has(actor.intent):
+		return "Taking in the morning"
+	if not actor.trail.is_empty():
+		var names := {"home":"the hut", "garden":"the garden", "post":"the letter post",
+			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
+			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
+			"western_pines":"the western pines", "lookout":"the far-bank lookout",
+			"pond_shore":"the pond", "marsh":"the fern marsh",
+			"flower_opening":"the Flower Opening"}
+		if actor is OWL_RESIDENT and actor.intent == "den":
+			return "Walking to the deep forest nest"
+		return "Walking to " + str(names[ACTIONS[actor.intent][0]])
+	if actor is OWL_RESIDENT and actor.intent == "den":
+		return "Resting in the deep forest nest"
+	return ACTIONS[actor.intent][1]
+
+func typical_schedule_hint(actor: GladeResident) -> String:
+	var schedule: Array = []
+	if actor is OWL_RESIDENT and bool(actor.get_meta("nocturnal_schedule", false)):
+		schedule = OWL_USUAL_SCHEDULE
+	elif bool(actor.get_meta("nocturnal_schedule", false)):
+		schedule = NOCTURNAL_USUAL_SCHEDULE
+	else:
+		schedule = USUAL_SCHEDULES.get(actor.id, [])
+	if schedule.is_empty():
+		return "Usually follows a local routine with no fixed activity window."
+	var minute_of_day: int = posmod(minute, DAY)
+	var comparison_minute: int = minute_of_day + DAY if minute_of_day < 360 else minute_of_day
+	for slot: Dictionary in schedule:
+		var start_minute: int = int(slot.start)
+		var end_minute: int = int(slot.end)
+		if comparison_minute >= start_minute and comparison_minute < end_minute:
+			return "Usually %s–%s: %s." % [clock_text(start_minute), clock_text(end_minute), str(slot.activity)]
+	return "Usually follows a local routine with no fixed activity window."
+
+func recent_memories(actor: GladeResident) -> Array[String]:
+	var memories: Array[String] = []
+	var companion := _remembered_companion(actor)
+	if not companion.is_empty():
+		memories.append("Sat with %s at the meeting stump." % companion)
+	if ITEM_RECOLLECTIONS.has(actor.last_item_action):
+		memories.append(ITEM_RECOLLECTIONS[actor.last_item_action])
+	if actor.id == "himp" and himp_noticed_visitor_acorn:
+		memories.append(visitor_acorn_memory())
+	var project_memory := _shared_path_completion_memory(actor)
+	if not project_memory.is_empty():
+		memories.append(project_memory)
+	memories.append_array(weather_memory_system.recent_for(actor.id, weather_memory_facts))
+	return memories
+
+func _shared_path_completion_memory(actor: GladeResident) -> String:
+	if shared_path_project.is_empty():
+		return ""
+	if int(shared_path_project.get("stage", 0)) < SHARED_PATH_PROJECT.MAX_STAGE:
+		return ""
+	var completion_day := int(shared_path_project.get("completion_day", -1))
+	if completion_day < 0:
+		return ""
+	var pair: Array = shared_path_project.get("pair", [])
+	if pair.size() != 2 or not pair.has(actor.id):
+		return ""
+	var partner_id := str(pair[0] if pair[1] == actor.id else pair[1])
+	for peer in cast:
+		if peer.id == partner_id:
+			return "Completed the shared path project with %s at %s on Day %d." % [
+				peer.label, SHARED_PATH_PROJECT_LOCATION, completion_day + 1]
+	return ""
+
+func perception(share_note: bool) -> Array[Dictionary]:
+	var batch: Array[Dictionary] = []
+	for actor in cast:
+		var nearby: Array[String] = []
+		var relationships: Array[Dictionary] = []
+		for landmark in LANDMARKS:
+			if actor.position.distance_to(LANDMARKS[landmark]) <= 74.0:
+				nearby.append(landmark)
+		if actor is OWL_RESIDENT and actor.position.distance_to(actor.nest) <= 74.0:
+			nearby.append(OWL_GOAL_TARGETS.den)
+		for peer in cast:
+			if peer == actor:
+				continue
+			if actor.position.distance_to(peer.position) <= 74.0:
+				nearby.append(peer.label)
+			var bond := _bond_score(actor, peer)
+			if bond > 0:
+				relationships.append({"resident": peer.label, "familiarity": bond})
+		var actions: Array[String] = []
+		var offered_goals: Array[Dictionary] = []
+		var target_overrides := _goal_target_overrides(actor)
+		for action in ACTIONS:
+			if _can_do(actor, action) and _model_schedule_allows(actor, action):
+				actions.append(action)
+				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
+		var context := {"id": actor.id, "name": actor.label, "species": actor.species,
+			"character": {"voice": actor.thought_voice(), "usual_activities": actor.profile_abilities()},
+			"time": clock_text(), "hunger": roundi(actor.hunger),
+			"activity": activity(actor), "mood": actor.mood_cue(),
+			"relationships": relationships, "recent_thoughts": actor.recent_thoughts(),
+			"nearby": nearby, "offered_actions": actions,
+			"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
+			"offered_goals": offered_goals}
+		context.merge(_thought_surroundings(actor))
+		var memories := recent_memories(actor)
+		if not memories.is_empty():
+			context["memories"] = memories
+		if share_note and actor.id == "himp":
+			for i in range(notes.size() - 1, -1, -1):
+				if notes[i].get("read", false):
+					context["visitor_note"] = notes[i].text
+					break
+		batch.append(context)
+	return batch
+
+func _goal_target_overrides(actor: GladeResident) -> Dictionary:
+	return OWL_GOAL_TARGETS if actor is OWL_RESIDENT else {}
+
+func _thought_surroundings(actor: GladeResident) -> Dictionary:
+	return {"region": terrain.region_name_at(actor.position),
+		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type), "day": int(minute / DAY) + 1}
+
+func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
+	var surroundings := _thought_surroundings(actor)
+	for fact: String in surroundings:
+		if surroundings[fact] != request.get(fact):
+			return false
+	return true
+
+func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {}) -> int:
+	var applied := 0
+	for actor in cast:
+		var entry: Variant = batch.get(actor.id)
+		if not entry is Dictionary or not entry.get("thought") is String:
+			continue
+		var request: Dictionary = requests.get(actor.id, {})
+		if not requests.is_empty() and not _thought_request_is_current(actor, request):
+			continue
+		var thought_text: String = entry.thought.strip_edges().replace("\r\n", " ") \
+			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
+		if thought_text.is_empty():
+			continue
+		var repeats_recent := false
+		for previous: String in actor.recent_thoughts():
+			if previous.to_lower().rstrip(".!?") == thought_text.to_lower().rstrip(".!?"):
+				repeats_recent = true
+				break
+		if not repeats_recent:
+			_set_thought(actor, thought_text)
+			applied += 1
+		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
+		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
+		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
+				and _unread_note() < 0 and action in allowed and _can_do(actor, action):
+			var scheduled_walk := action == "western_walk" or (action == "lookout" and actor.id == "pip")
+			if scheduled_walk and _routine(actor) != action:
+				continue
+			if action == "social" and (actor.trail.is_empty() or actor.intent == "social"):
+				actor.preferred_companion_id = _social_preference_for_suggestion(
+					actor, entry, action, allowed)
+			elif actor.trail.is_empty():
+				actor.preferred_companion_id = ""
+			if actor.trail.is_empty() and actor.intent != action:
+				_choose(actor, action)
+	changed.emit()
+	return applied
+
+func record(message: String) -> void:
+	events.push_front({"minute": minute, "text": message})
+	if events.size() > MAX_EVENTS:
+		events.pop_back()
+
+func clock_text(at := -1) -> String:
+	var time := minute if at < 0 else at
+	var hours := int(time % DAY / 60.0)
+	return "%02d:%02d" % [hours, time % 60]
+
+func current_season() -> String:
+	return CALENDAR.season_for_minute(minute)
+
+func current_day_in_season() -> int:
+	return CALENDAR.day_in_season_for_minute(minute)
+
+func record_camera_center_sighting(world_point: Vector2) -> bool:
+	if terrain == null:
+		return false
+	var region := terrain.region_name_at(world_point)
+	if not region_sighting_system.record(region, int(minute / DAY), world_point, region_sightings):
+		return false
+	if _interactive:
+		persist()
+	return true
+
+func persist() -> bool:
+	forage_ecology.advance_to(minute, foods)
+	var actors := {}
+	for actor in cast:
+		var points: Array = []
+		for point in actor.trail:
+			points.append([point.x, point.y])
+		actors[actor.id] = {"x": actor.spot.x, "y": actor.spot.y, "intent": actor.intent,
+			"goal_activity": actor.goal_activity, "goal_target": actor.goal_target,
+			"trail": points, "until": actor.until, "hunger": actor.hunger, "thought": actor.thought,
+			"thought_history": actor.thought_history,
+			"last_companion_id": actor.last_companion_id,
+			"preferred_companion_id": actor.preferred_companion_id,
+			"last_item_action": actor.last_item_action,
+			"relationships": actor.relationships.duplicate(true)}
+		if actor is POND_FISH:
+			actors[actor.id].merge(actor.capture_pond_state())
+		elif actor is OWL_RESIDENT:
+			actors[actor.id]["nest"] = [actor.nest.x, actor.nest.y]
+	if garden_lifecycle.growth_stages() != garden_plot_growth:
+		garden_lifecycle.sync_growth_stages(garden_plot_growth)
+	var resident_traces := resident_trace_ledger.capture_state(minute)
+	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
+		"events": events, "foods": foods, "garden": garden, "garden_plots": garden_plot_growth,
+		"carrot_growth": carrot_growth, "last_social": last_social,
+		"garden_lifecycle": garden_lifecycle.capture_state(),
+		"flower_stewardship": flower_stewardship.capture_state(),
+		"weather_memories": weather_memory_facts.duplicate(true),
+		"region_sightings": region_sightings.duplicate(true),
+		"world_history": world_history_ledger.capture_state(),
+		"resident_traces": resident_traces,
+		"chosen_conversation_topics": chosen_conversation_topics.duplicate(true),
+		"shared_path_project": shared_path_project.duplicate(true),
+		"last_flute_day": last_flute_day,
+		"forage_patches": forage_ecology.capture_state(foods),
+		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
+		"has_visitor_acorn": has_visitor_acorn,
+		"himp_noticed_visitor_acorn": himp_noticed_visitor_acorn,
+		"visitor_acorn_x": visitor_acorn_position.x,
+		"visitor_acorn_y": visitor_acorn_position.y,
+		"visitor_note_sequence": visitor_note_sequence,
+		"visitor_acorn_move_sequence": visitor_acorn_move_sequence,
+		"himp_visitor_acorn_notice_x": himp_visitor_acorn_notice_position.x,
+		"himp_visitor_acorn_notice_y": himp_visitor_acorn_notice_position.y,
+		"last_western_visit_day": last_western_visit_day,
+		"last_lookout_visit_day": last_lookout_visit_day,
+		"actors": actors, "saved_at": Time.get_unix_time_from_system()})
+	return save_ok
+
+func _restore(saved: Dictionary) -> void:
+	minute = int(saved.get("minute", START))
+	flower_stewardship.restore_state(saved.get("flower_stewardship", null), int(minute / DAY))
+	var trace_residents: Array[String] = []
+	for actor in cast:
+		if not actor is POND_FISH:
+			trace_residents.append(actor.id)
+	resident_trace_ledger.restore_state(saved.get("resident_traces", []), trace_residents, minute)
+	visits = int(saved.get("visits", 0))
+	garden = int(saved.get("garden", 0))
+	garden_plot_growth = garden_lifecycle.restore_state(saved.get("garden_lifecycle", null),
+		saved.get("garden_plots", null), saved.get("carrot_growth", 0))
+	last_social = int(saved.get("last_social", -120))
+	last_flute_day = int(saved.get("last_flute_day", -1))
+	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
+	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
+	weather_memory_facts = weather_memory_system.restore_state(saved.get("weather_memories", {}))
+	chosen_conversation_topics = _restore_conversation_topic_choices(
+		saved.get("chosen_conversation_topics", []), int(minute / DAY))
+	region_sightings = region_sighting_system.restore_state(saved.get("region_sightings", {}))
+	world_history_ledger.restore_state(saved.get("world_history", []))
+	var valid_project_residents: Array[String] = []
+	for actor in cast:
+		valid_project_residents.append(actor.id)
+	shared_path_project = shared_path_project_system.restore_state(
+		saved.get("shared_path_project", {}), valid_project_residents)
+	has_pocket_berry = bool(saved.get("has_pocket_berry", false))
+	has_pocket_clover_sprig = bool(saved.get("has_pocket_clover_sprig", false))
+	has_visitor_acorn = bool(saved.get("has_visitor_acorn", false))
+	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
+	visitor_acorn_position = Vector2(
+		float(saved.get("visitor_acorn_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
+		float(saved.get("visitor_acorn_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
+	if not _is_static_visitor_acorn_target_valid(visitor_acorn_position):
+		visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
+	himp_visitor_acorn_notice_position = Vector2(
+		float(saved.get("himp_visitor_acorn_notice_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
+		float(saved.get("himp_visitor_acorn_notice_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
+	notes = saved.get("notes", [])
+	visitor_note_sequence = maxi(0, int(saved.get("visitor_note_sequence", notes.size())))
+	visitor_acorn_move_sequence = maxi(0, int(saved.get("visitor_acorn_move_sequence", 0)))
+	events = saved.get("events", [])
+	foods.merge(saved.get("foods", {}), true)
+	forage_ecology.restore_state(saved.get("forage_patches", {}), foods, minute, foods)
+	var actors: Dictionary = saved.get("actors", {})
+	for actor in cast:
+		actor.relationships.clear()
+		if actor is POND_FISH:
+			var pond_state: Variant = actors.get(actor.id, {})
+			if pond_state is Dictionary and not pond_state.is_empty():
+				actor.restore_pond_state(pond_state)
+			continue
+		var state: Dictionary = actors.get(actor.id, {})
+		if state.is_empty():
+			continue
+		if actor is OWL_RESIDENT:
+			actor.nest = _restore_owl_nest(state.get("nest", null))
+		actor.spot = Vector2(state.x, state.y)
+		actor.intent = state.intent
+		actor.goal_activity = str(state.get("goal_activity", actor.intent))
+		actor.goal_target = str(state.get("goal_target", ACTIONS[actor.intent][0] if ACTIONS.has(actor.intent) else ""))
+		actor.until = int(state.until)
+		actor.hunger = float(state.hunger)
+		var thought_history: Array = state.get("thought_history", [])
+		actor.restore_thought(str(state.get("thought", actor.thought)), thought_history)
+		var companion_id: Variant = state.get("last_companion_id")
+		if companion_id is String:
+			actor.last_companion_id = companion_id
+			if _remembered_companion(actor).is_empty():
+				actor.last_companion_id = ""
+		var preferred_companion_id: Variant = state.get("preferred_companion_id", "")
+		if preferred_companion_id is String \
+				and _known_social_peer(actor, preferred_companion_id) != null:
+			actor.preferred_companion_id = preferred_companion_id
+		else:
+			actor.preferred_companion_id = ""
+		var item_action: Variant = state.get("last_item_action")
+		if item_action is String and ITEM_RECOLLECTIONS.has(item_action):
+			actor.last_item_action = item_action
+		var saved_relationships: Variant = state.get("relationships", {})
+		if saved_relationships is Dictionary:
+			for peer_id: Variant in saved_relationships:
+				if peer_id is String and peer_id != actor.id and actors.has(peer_id):
+					var saved_score: Variant = saved_relationships[peer_id]
+					if saved_score is int or saved_score is float:
+						var score := clampi(int(saved_score), 0, MAX_BOND_SCORE)
+						if score > 0:
+							actor.relationships[peer_id] = score
+		for point: Array in state.get("trail", []):
+			actor.trail.append(Vector2(point[0], point[1]))
+	_normalize_relationships()
+
+func _restore_owl_nest(raw: Variant) -> Vector2:
+	if raw is Array and raw.size() == 2 \
+			and (raw[0] is int or raw[0] is float) and (raw[1] is int or raw[1] is float):
+		var candidate := Vector2(float(raw[0]), float(raw[1]))
+		if GLADE_TERRAIN.WORLD_BOUNDS.has_point(candidate):
+			var cell := _cell(candidate)
+			if map_grid.region.has_point(cell) and not map_grid.is_point_solid(cell) \
+					and not map_grid.get_point_path(_cell(OWL_START), cell).is_empty():
+				return candidate
+	return OWL_NEST
+
+func _restore_conversation_topic_choices(raw: Variant, current_day: int) -> Array[Dictionary]:
+	var restored: Array[Dictionary] = []
+	if not raw is Array or current_day < 0:
+		return restored
+	var known_residents := _conversation_resident_ids()
+	for value: Variant in raw:
+		if not value is Dictionary:
+			continue
+		var pair_value: Variant = value.get("pair", [])
+		var day_value: Variant = value.get("day")
+		var topic_day_value: Variant = value.get("topic_day", day_value)
+		var topic_id_value: Variant = value.get("topic_id")
+		var kind_value: Variant = value.get("kind")
+		if not pair_value is Array or pair_value.size() != 2 \
+				or not pair_value[0] is String or not pair_value[1] is String \
+				or not _is_exact_integer_variant(day_value) \
+				or not _is_exact_integer_variant(topic_day_value) \
+				or not topic_id_value is String or not kind_value is String:
+			continue
+		var first_id: String = pair_value[0]
+		var second_id: String = pair_value[1]
+		var topic_id: String = topic_id_value
+		var kind: String = kind_value
+		var choice_day := int(day_value)
+		var topic_day := int(topic_day_value)
+		if first_id == second_id or not known_residents.has(first_id) \
+				or not known_residents.has(second_id) or choice_day < 0 or choice_day > current_day \
+				or topic_day < 0 or topic_day > current_day or topic_id.is_empty() \
+				or topic_id.length() > 192:
+			continue
+		if (kind == CONVERSATION_TOPIC_RESOLVER.RAIN_TOPIC and not topic_id.begins_with("rain:")) \
+				or (kind == CONVERSATION_TOPIC_RESOLVER.ACTION_TOPIC and not topic_id.begins_with("action:")) \
+				or kind not in [CONVERSATION_TOPIC_RESOLVER.RAIN_TOPIC,
+					CONVERSATION_TOPIC_RESOLVER.ACTION_TOPIC]:
+			continue
+		var pair: Array[String] = [first_id, second_id]
+		pair.sort()
+		var duplicate := false
+		for existing: Dictionary in restored:
+			if int(existing.day) == choice_day and str(existing.topic_id) == topic_id \
+					and existing.pair == pair:
+				duplicate = true
+				break
+		if duplicate:
+			continue
+		restored.append({"pair": pair, "day": choice_day, "topic_id": topic_id,
+			"topic_day": topic_day, "kind": kind})
+	if restored.size() > MAX_SAVED_CONVERSATION_CHOICES:
+		restored = restored.slice(restored.size() - MAX_SAVED_CONVERSATION_CHOICES)
+	return restored
+
+func _is_exact_integer_variant(value: Variant) -> bool:
+	if not value is int and not value is float:
+		return false
+	var numeric := float(value)
+	return not is_nan(numeric) and not is_inf(numeric) and float(int(numeric)) == numeric
+
+func _normalize_relationships() -> void:
+	for actor in cast:
+		for peer in cast:
+			if peer == actor:
+				continue
+			var reciprocal_score := maxi(_bond_score(actor, peer), _bond_score(peer, actor))
+			if reciprocal_score > 0:
+				actor.relationships[peer.id] = reciprocal_score
+				peer.relationships[actor.id] = reciprocal_score
+			else:
+				actor.relationships.erase(peer.id)
+
+func _refresh_decor() -> void:
+	var minute_of_day := minute % DAY
+	var sunlight := smoothstep(310.0, 470.0, float(minute_of_day)) * (1.0 - smoothstep(1060.0, 1280.0, float(minute_of_day)))
+	shade.color = Color("#607298").lerp(Color.WHITE, sunlight)
+	terrain.set_daylight_shadow(minute_of_day, sunlight)
+	lantern_light.energy = (1.0 - sunlight) * 0.72
+	moonlight_light.energy = (1.0 - sunlight) * 0.52
+	weather_cycle.set_world_minute(minute)
+	surface_worms.set_world_minute(minute, weather_cycle)
+	terrain.set_shared_path_stage(int(shared_path_project.get("stage", 0)))
+	terrain.set_season(current_season())
+	terrain.update_landmarks(false, foods.berries, foods.clover, _unread_note() >= 0)
+	terrain.set_visitor_acorn_visible(has_visitor_acorn)
+	terrain.set_visitor_acorn_position(visitor_acorn_position)
+	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid,
+		has_visitor_acorn, visitor_acorn_position)
+	terrain.update_garden_plots(garden_plot_growth, garden_lifecycle.beds)
+	terrain.update_flower_stewardship(flower_stewardship.stage, cast,
+		has_visitor_acorn, visitor_acorn_position)
+
+func set_manual_weather(weather_type: int) -> void:
+	weather_cycle.set_manual_weather(weather_type)
+	_refresh_decor()
+	changed.emit()
+
+func resume_natural_weather() -> void:
+	weather_cycle.resume_natural_weather(minute)
+	_refresh_decor()
+	changed.emit()
+
+func garden_ready_count() -> int:
+	var ready := 0
+	for plot_growth: int in garden_plot_growth:
+		if plot_growth >= CARROT_TENDINGS:
+			ready += 1
+	return ready
+
+func garden_growth_total() -> int:
+	var total := 0
+	for plot_growth: int in garden_plot_growth:
+		total += plot_growth
+	return total
+
+func _next_garden_plot() -> int:
+	if garden_lifecycle.growth_stages() != garden_plot_growth:
+		garden_lifecycle.sync_growth_stages(garden_plot_growth)
+	return garden_lifecycle.next_bed_to_tend(garden)
+
+func _first_ripe_garden_plot() -> int:
+	if garden_lifecycle.growth_stages() != garden_plot_growth:
+		garden_lifecycle.sync_growth_stages(garden_plot_growth)
+	return garden_lifecycle.first_ripe_bed()
