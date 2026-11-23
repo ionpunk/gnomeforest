@@ -88,11 +88,19 @@ def overhead_pose(stride: int) -> Image.Image:
     return fish
 
 
+def compress_overhead(pose: Image.Image) -> Image.Image:
+    width = 26
+    compressed = pose.resize((width, FRAME), Image.Resampling.NEAREST)
+    frame = Image.new("RGBA", (FRAME, FRAME))
+    frame.paste(compressed, ((FRAME - width) // 2, 0))
+    return frame
+
+
 def build_sheet() -> Image.Image:
     sheet = Image.new("RGBA", (FRAME * 3, FRAME * 4))
     for column, stride in enumerate((-1, 0, 1)):
         right = side_pose(stride)
-        up = overhead_pose(stride)
+        up = compress_overhead(overhead_pose(stride))
         directions = (ImageOps.flip(up), ImageOps.mirror(right), right, up)
         for row, pose in enumerate(directions):
             sheet.paste(pose, (column * FRAME, row * FRAME))
