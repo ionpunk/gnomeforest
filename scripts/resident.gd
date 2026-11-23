@@ -126,6 +126,10 @@ func profile_rating(trait_name: String) -> int:
 	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})
 	return int(ratings.get(trait_name, 3))
 
+func profile_personality() -> Dictionary:
+	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})
+	return ratings.duplicate()
+
 func profile_abilities() -> String:
 	return str(PROFILE_ABILITIES.get(id, "Follows local routines"))
 
