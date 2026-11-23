@@ -103,7 +103,7 @@ func _request_current_source() -> void:
 			{"role": "system", "content": SYSTEM},
 			{"role": "user", "content": JSON.stringify(_prompt_context(_request_context, mode))}
 		],
-		"temperature": 0.7, "max_tokens": 160 * _request_context.size(), "stream": false
+		"temperature": 0.7, "max_completion_tokens": 160 * _request_context.size(), "stream": false
 	}
 	if mode == 1:
 		body["response_format"] = {"type": "json_object"}

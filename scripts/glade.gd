@@ -1811,7 +1811,7 @@ func _inference_test_request(mode: int, model: String, secret: String) -> Dictio
 			{"role": "user", "content": "Return a short diagnostic thought for a fictional test resident."}
 		],
 		"temperature": 0.7,
-		"max_tokens": 64,
+		"max_completion_tokens": 64,
 		"stream": false
 	}
 	if mode == 1:

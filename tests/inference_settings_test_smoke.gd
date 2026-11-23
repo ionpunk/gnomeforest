@@ -83,6 +83,8 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var valid_request := request.contains("POST /v1/chat/completions ") \
 		and not request.to_lower().contains("authorization:") \
 		and request_body.contains("\"model\":\"exact-model-id\"") \
+		and request_body.contains("\"max_completion_tokens\":64") \
+		and not request_body.contains("\"max_tokens\"") \
 		and request_body.contains("\"stream\":false") \
 		and request_body.contains("\"response_format\":{\"type\":\"json_object\"}")
 	var settings_unchanged: bool = JSON.stringify(glade.settings_file.read("settings")) == saved_settings_before \
