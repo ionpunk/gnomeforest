@@ -104,6 +104,10 @@ var note_dialog: AcceptDialog
 var note_entry: TextEdit
 var note_feedback: Label
 var settings_dialog: AcceptDialog
+var inference_test_http := HTTPRequest.new()
+var inference_test_button: Button
+var inference_test_in_flight := false
+var inference_test_secret := ""
 var mode_field: OptionButton
 var endpoint_field: LineEdit
 var model_field: LineEdit
@@ -1555,7 +1559,13 @@ func _build_settings_dialog() -> void:
 	settings_dialog.ok_button_text = "Save settings"
 	settings_dialog.add_cancel_button("Cancel")
 	settings_dialog.confirmed.connect(_submit_settings)
+	settings_dialog.canceled.connect(_cancel_inference_test)
 	add_child(settings_dialog)
+	inference_test_http.timeout = 15.0
+	inference_test_http.body_size_limit = 16 * 1024
+	inference_test_http.max_redirects = 0
+	inference_test_http.request_completed.connect(_on_inference_test_completed)
+	add_child(inference_test_http)
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = 490
 	settings_dialog.add_child(body)
@@ -1588,8 +1598,14 @@ func _build_settings_dialog() -> void:
 	key_field.placeholder_text = "Optional for endpoints without authentication"
 	_setting(body, "Cloud API key", key_field)
 	remember_key_field = CheckBox.new()
-	remember_key_field.text = "Remember key in Windows Credential Manager"
-	body.add_child(remember_key_field)
+	remember_key_field.text = "Remember key in Credential Manager"
+	var test_row := HBoxContainer.new()
+	test_row.add_child(remember_key_field)
+	inference_test_button = Button.new()
+	inference_test_button.text = "Test inference"
+	inference_test_button.pressed.connect(_test_inference_settings)
+	test_row.add_child(inference_test_button)
+	body.add_child(test_row)
 	interval_field = SpinBox.new()
 	interval_field.min_value = 5
 	interval_field.max_value = 3600
@@ -1604,6 +1620,8 @@ func _build_settings_dialog() -> void:
 	ambience_volume_field = _audio_slider("Ambience volume", body)
 	sfx_volume_field = _audio_slider("Sound effects volume", body)
 	settings_feedback = _label("", 14, GOLD)
+	settings_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	settings_feedback.max_lines_visible = 5
 	body.add_child(settings_feedback)
 
 func _setting(body: VBoxContainer, title: String, field: Control) -> void:
@@ -1638,6 +1656,7 @@ func _open_settings() -> void:
 	_show_credential_feedback()
 	settings_dialog.popup_centered(Vector2i(522, 620 if fallback_mode_field.selected == 0 else 720))
 	mode_field.grab_focus()
+	inference_test_button.disabled = inference_test_in_flight
 
 func _change_mode(mode: int) -> void:
 	interval_field.value = DEFAULT_INTERVALS[mode]
@@ -1722,6 +1741,7 @@ func _submit_settings() -> void:
 	if int(fallback.mode) != 0 and str(fallback.model).is_empty():
 		settings_feedback.text = "Enter the fallback model ID."
 		return
+	_cancel_inference_test()
 	var saved_values := values.duplicate()
 	brook_ambience_enabled = brook_ambience_field.button_pressed
 	ambience_volume = ambience_volume_field.value
@@ -1752,6 +1772,122 @@ func _submit_settings() -> void:
 	if (int(values.mode) == 2 or int(fallback.mode) == 2) and not credential_feedback.is_empty():
 		brain_status = credential_feedback
 	_refresh()
+
+func _test_inference_settings() -> void:
+	var mode := mode_field.selected
+	var endpoint := endpoint_field.text.strip_edges()
+	var model := model_field.text.strip_edges()
+	var values := {"mode": mode, "url": endpoint}
+	if mode == 0:
+		settings_feedback.text = "Choose Local model or Cloud API before testing."
+		return
+	if not brain.valid_endpoint(values):
+		settings_feedback.text = "Enter a valid loopback or HTTPS chat completions URL."
+		return
+	if model.is_empty():
+		settings_feedback.text = "Enter the exact model ID to test."
+		return
+	inference_test_secret = key_field.text.strip_edges() if mode == 2 else ""
+	var request := _inference_test_request(mode, model, inference_test_secret)
+	settings_feedback.text = "Testing %s model…" % ("Local" if mode == 1 else "Cloud")
+	inference_test_button.disabled = true
+	inference_test_in_flight = true
+	var error := inference_test_http.request(endpoint, request.headers, HTTPClient.METHOD_POST,
+		request.body)
+	if error != OK:
+		inference_test_in_flight = false
+		inference_test_secret = ""
+		inference_test_button.disabled = false
+		settings_feedback.text = "Could not start request: %s." % error_string(error)
+
+func _inference_test_request(mode: int, model: String, secret: String) -> Dictionary:
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	if mode == 2 and not secret.is_empty():
+		headers.append("Authorization: Bearer " + secret)
+	var request_body := {
+		"model": model,
+		"messages": [
+			{"role": "system", "content": "Return a JSON object with one test entry containing thought and action strings. The action must be empty."},
+			{"role": "user", "content": "Return a short diagnostic thought for a fictional test resident."}
+		],
+		"temperature": 0.7,
+		"max_tokens": 64,
+		"stream": false
+	}
+	if mode == 1:
+		request_body["response_format"] = {"type": "json_object"}
+	return {"headers": headers, "body": JSON.stringify(request_body)}
+
+func _cancel_inference_test() -> void:
+	if inference_test_in_flight:
+		inference_test_http.cancel_request()
+		inference_test_in_flight = false
+		inference_test_secret = ""
+		inference_test_button.disabled = false
+
+func _on_inference_test_completed(result: int, code: int, _headers: PackedStringArray,
+		body: PackedByteArray) -> void:
+	if not inference_test_in_flight:
+		return
+	inference_test_in_flight = false
+	inference_test_button.disabled = false
+	var response := body.get_string_from_utf8()
+	var diagnostic := _format_inference_test_result(result, code, response, inference_test_secret)
+	inference_test_secret = ""
+	if settings_dialog.visible:
+		settings_feedback.text = diagnostic
+
+func _format_inference_test_result(result: int, code: int, response: String, secret: String) -> String:
+	var http_status := "HTTP %d · " % code if code > 0 else "No HTTP response · "
+	if result != HTTPRequest.RESULT_SUCCESS:
+		var category := "Connection failed"
+		match result:
+			HTTPRequest.RESULT_TIMEOUT:
+				category = "Timed out after 15 seconds"
+			HTTPRequest.RESULT_CANT_RESOLVE:
+				category = "Could not resolve the host"
+			HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR:
+				category = "Could not connect to the endpoint"
+			HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+				category = "TLS handshake failed"
+			HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
+				category = "Response exceeded the 16 KB limit"
+		return http_status + category + _diagnostic_excerpt(response, secret)
+	if code < 200 or code >= 300:
+		return http_status + "Provider rejected the request" + _diagnostic_excerpt(response, secret)
+	var parser := JSON.new()
+	if parser.parse(response) != OK or not parser.data is Dictionary:
+		return http_status + "Malformed chat completions response" + _diagnostic_excerpt(response, secret)
+	var choices: Variant = parser.data.get("choices")
+	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary:
+		return http_status + "Malformed chat completions response: no choices" + _diagnostic_excerpt(response, secret)
+	var message: Variant = choices[0].get("message")
+	if not message is Dictionary or not message.get("content") is String:
+		return http_status + "Malformed chat completions response: no message content" + _diagnostic_excerpt(response, secret)
+	var content: String = message.content
+	parser = JSON.new()
+	if parser.parse(content) != OK or not parser.data is Dictionary:
+		return http_status + "Malformed model JSON" + _diagnostic_excerpt(content, secret)
+	var test_reply: Variant = parser.data.get("test")
+	if not test_reply is Dictionary or not test_reply.get("thought") is String \
+			or not test_reply.get("action") is String:
+		return http_status + "Malformed model JSON: expected test.thought and test.action" \
+			+ _diagnostic_excerpt(content, secret)
+	return http_status + "Model replied with valid chat JSON" + _diagnostic_excerpt(content, secret)
+
+func _diagnostic_excerpt(value: String, secret: String) -> String:
+	var safe := value
+	if not secret.is_empty():
+		safe = safe.replace(secret, "[redacted]")
+	var bearer := RegEx.new()
+	bearer.compile("(?i)bearer\\s+[^\\s\\\"',}]+")
+	safe = bearer.sub(safe, "Bearer [redacted]", true)
+	var authorization := RegEx.new()
+	authorization.compile("(?i)authorization\\s*:\\s*[^\\r\\n]+")
+	safe = authorization.sub(safe, "Authorization: [redacted]", true)
+	if safe.strip_edges().is_empty():
+		return ""
+	return "\n" + (safe.left(400) + "…" if safe.length() > 400 else safe)
 
 func _set_brook_ambience(enabled: bool) -> void:
 	if not is_instance_valid(brook_audio):
