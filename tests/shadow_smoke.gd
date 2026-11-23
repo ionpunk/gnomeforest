@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_check_shadow_grounding(world)
 	_check_daylight_cast(world)
 	_check_lantern(world)
+	_check_firefly_shadows(world)
 	_check_not_saved(world, directory)
 
 	world.free()
@@ -148,6 +149,49 @@ func _check_lantern(world: GladeWorld) -> void:
 	world.minute = 1320
 	world._refresh_decor()
 	check(is_equal_approx(world.lantern_light.energy, 0.72), "the hut lantern lights after dusk")
+	check(world.lantern_light.shadow_item_cull_mask == 1,
+		"the hut lantern keeps its separate shadow mask")
+
+func _check_firefly_shadows(world: GladeWorld) -> void:
+	var tree_count := 0
+	var mushroom_count := 0
+	var valid_occluders := true
+	for prop: Dictionary in world.terrain.prop_feedback.props:
+		if prop.kind not in [&"tree", &"mushroom"]:
+			continue
+		if prop.kind == &"tree":
+			tree_count += 1
+		else:
+			mushroom_count += 1
+		var pivot := prop.pivot as Node2D
+		var occluder := pivot.get_node_or_null("FireflyShadowOccluder") as LightOccluder2D
+		valid_occluders = valid_occluders and occluder != null
+		if occluder != null:
+			valid_occluders = valid_occluders and occluder.occluder != null \
+				and occluder.occluder.polygon.size() >= 4 \
+				and occluder.occluder_light_mask == 2 \
+				and not occluder.sdf_collision
+	check(tree_count > 0 and mushroom_count > 0 and valid_occluders,
+		"extracted trees and mushrooms use cached pixel silhouettes for firefly-only occlusion")
+	world.minute = 1320
+	world._refresh_decor()
+	var active_shadows := 0
+	for firefly in world.firefly_lights.fireflies:
+		if firefly.light.shadow_enabled:
+			active_shadows += 1
+			check(firefly.light.shadow_item_cull_mask == 2,
+				"firefly shadows use their independent occluder group")
+			var nearest_scenery := INF
+			for prop: Dictionary in world.terrain.prop_feedback.props:
+				if prop.kind not in [&"tree", &"mushroom"]:
+					continue
+				var prop_pivot := prop.pivot as Node2D
+				nearest_scenery = minf(nearest_scenery,
+					firefly.light.global_position.distance_to(prop_pivot.global_position))
+			check(nearest_scenery <= world.firefly_lights.SHADOW_SCENERY_RADIUS,
+				"active firefly shadow stays close to representative scenery")
+	check(active_shadows > 0 and active_shadows <= world.firefly_lights.SHADOW_LIGHT_COUNT,
+		"the glade keeps a bounded number of nearby firefly shadow lights active at night")
 
 func _check_not_saved(world: GladeWorld, directory: String) -> void:
 	world.persist()
