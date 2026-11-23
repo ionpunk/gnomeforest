@@ -7,6 +7,9 @@ const WORLD_BOUNDS := Rect2(BOUNDS.position * TILE_SIZE, BOUNDS.size * TILE_SIZE
 const LANTERN_POSITION := Vector2(164, 102)
 const LANTERN_CELL := Vector2i(5, 3)
 const HUT_FOOTPRINT := Rect2i(3, 1, 3, 3)
+const HUT_NAVIGATION_BLOCKER := Rect2(105, 48, 76, 65)
+const GARDEN_NAVIGATION_BLOCKER := Rect2(215, 75, 91, 39)
+const SCENERY_NAVIGATION_CLEARANCE := 8.0
 const SHADOW_PILOT_TREE := Vector2i(-6, -4)
 const SHADOW_PILOT_FOOT := Vector2(48, 84)
 const SHADOW_PILOT_GROUND_MARK_TOP := 86
@@ -616,6 +619,62 @@ func _crosses_landmarks(area: Rect2i) -> bool:
 			return true
 	return false
 
+func resident_navigation_obstacles() -> Array[Rect2]:
+	# Solid families follow their authored map footprints: the hut body (not its
+	# doorstep), garden beds, evergreen and old-growth trees, woody debris,
+	# thicket bushes, and named rock clusters. The meeting stump, mailbox,
+	# berry/clover targets, mushrooms, small floor flora, and visual overlays stay
+	# passable; Trails and the bridge retain their separate route/water rules.
+	var obstacles: Array[Rect2] = [HUT_NAVIGATION_BLOCKER, GARDEN_NAVIGATION_BLOCKER]
+	_append_evergreen_obstacles(obstacles)
+	_append_old_growth_obstacles(obstacles)
+	_append_floor_prop_obstacles(obstacles)
+	_append_pond_bank_obstacles(obstacles)
+	return obstacles
+
+func _append_evergreen_obstacles(obstacles: Array[Rect2]) -> void:
+	var forest := get_node("Forest") as TileMapLayer
+	for cell: Vector2i in forest.get_used_cells():
+		var atlas := forest.get_cell_atlas_coords(cell)
+		if forest.get_cell_source_id(cell) == 0 and atlas.y == 3 \
+				and atlas.x in [6, 8, 10, 12]:
+			obstacles.append(_tile_footprint(cell, Vector2i(2, 2)))
+
+func _append_old_growth_obstacles(obstacles: Array[Rect2]) -> void:
+	# Tree stamps are extracted into sprites; keep their original 3 × 3 map
+	# footprints even when foreground sorting offsets the visual pivot.
+	for prop: Dictionary in prop_feedback.props:
+		if prop.kind != &"tree":
+			continue
+		var footprint: Rect2 = prop.get("navigation_footprint", Rect2())
+		if footprint.has_area():
+			obstacles.append(footprint)
+	# Remaining OldGrowth atlas cells are the authored nurse logs and root tangles.
+	var old_growth := get_node("OldGrowth") as TileMapLayer
+	for cell: Vector2i in old_growth.get_used_cells():
+		obstacles.append(_tile_footprint(cell))
+
+func _append_floor_prop_obstacles(obstacles: Array[Rect2]) -> void:
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	for cell: Vector2i in floor_details.get_used_cells():
+		var source_id := floor_details.get_cell_source_id(cell)
+		var atlas := floor_details.get_cell_atlas_coords(cell)
+		var solid_stone := source_id == 1 and atlas.y == 6 and atlas.x in [12, 13, 14]
+		var solid_log := source_id == 0 and atlas.y == 8 and atlas.x in [10, 11]
+		var solid_thicket := BERRY_THICKET_BUSHES.has(cell) and source_id == 0
+		if solid_stone or solid_log or solid_thicket:
+			obstacles.append(_tile_footprint(cell, Vector2i.ONE, SCENERY_NAVIGATION_CLEARANCE))
+
+func _append_pond_bank_obstacles(obstacles: Array[Rect2]) -> void:
+	var pond_bank := get_node("PondBankPlantsAndStones") as TileMapLayer
+	for cell: Vector2i in pond_bank.get_used_cells():
+		var atlas := pond_bank.get_cell_atlas_coords(cell)
+		if pond_bank.get_cell_source_id(cell) == 1 and atlas.y == 6 \
+				and atlas.x in [12, 13, 14]:
+			obstacles.append(_tile_footprint(cell, Vector2i.ONE, SCENERY_NAVIGATION_CLEARANCE))
+
+func _tile_footprint(cell: Vector2i, size := Vector2i.ONE, clearance := 0.0) -> Rect2:
+	return Rect2(Vector2(cell * TILE_SIZE), Vector2(size * TILE_SIZE)).grow(clearance)
 
 func _paint_forest(
 	layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer, old_growth: TileMapLayer,
