@@ -118,6 +118,7 @@ const CALENDAR := preload("res://scripts/world_calendar.gd")
 const FORAGE_ECOLOGY := preload("res://scripts/forage_ecology.gd")
 const AMBIENT_WILDLIFE := preload("res://scripts/ambient_wildlife.gd")
 const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
+const FIREFLY_LIGHTS := preload("res://scripts/firefly_lights.gd")
 const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
 const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
 const POND_FISH := preload("res://scripts/pond_fish.gd")
@@ -139,6 +140,7 @@ var shared_path_project: Dictionary = {}
 var shared_path_project_system: GladeSharedPathProject = SHARED_PATH_PROJECT.new()
 var ambient_wildlife: AMBIENT_WILDLIFE
 var surface_worms: SURFACE_WORMS
+var firefly_lights: FIREFLY_LIGHTS
 var forage_ecology: ForageEcology = FORAGE_ECOLOGY.new()
 var garden_lifecycle: GardenLifecycle = GARDEN_LIFECYCLE.new()
 var flower_stewardship: FlowerStewardship = FLOWER_STEWARDSHIP.new()
@@ -242,6 +244,9 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	moonlight_light.shadow_enabled = false
 	moonlight_light.position = GLADE_TERRAIN.MOONLIT_CLEARING_LANDMARK
 	add_child(moonlight_light)
+	firefly_lights = FIREFLY_LIGHTS.new()
+	firefly_lights.name = "FireflyLights"
+	add_child(firefly_lights)
 	_build_grid()
 	_add_resident("himp", "Himp", "gnome", preload("res://art/himp.png"), LANDMARKS.home)
 	# The resident id stays "pip" so existing saves keep resolving the same rabbit.
@@ -1466,6 +1471,7 @@ func _refresh_decor() -> void:
 			actor.set_sun_angle(sun_angle)
 	lantern_light.energy = (1.0 - sunlight) * 0.72
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
+	firefly_lights.set_world_minute(minute)
 	weather_cycle.set_world_minute(minute)
 	surface_worms.set_world_minute(minute, weather_cycle)
 	terrain.set_shared_path_stage(int(shared_path_project.get("stage", 0)))
