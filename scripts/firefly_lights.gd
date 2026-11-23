@@ -9,7 +9,15 @@ const DUSK_FADE_START := 1060
 const NIGHT_START := 1280
 const LIGHT_ENERGY := 0.16
 const LIGHT_TEXTURE_SCALE := 0.42
+const SHADOW_LIGHT_ENERGY := 0.42
+const SHADOW_TEXTURE_SCALE := 6.0
 const LIGHT_COLOR := Color("#c8ed77")
+# ponytail: cap dynamic shadow maps at two; raise only if profiling supports it.
+const SHADOW_LIGHT_COUNT := 2
+const SHADOW_LIGHT_MASK := 2
+const SHADOW_COLOR := Color(0.02, 0.04, 0.02, 0.55)
+const SHADOW_SCENERY_RADIUS := 96.0
+const SHADOW_OCCLUDER_GROUP := &"firefly_shadow_occluders"
 const FIREFLY_SPOTS: Array[Vector2] = [
 	Vector2(160, 143),
 	Vector2(65, 220),
@@ -34,11 +42,15 @@ class Firefly:
 var fireflies: Array[Firefly] = []
 var _elapsed := 0.0
 var _night_activity := 0.0
+var _shadow_occluders: Array[Node2D] = []
 
 func _ready() -> void:
 	z_index = 1
 	visible = false
 	set_process(false)
+	for node: Node in get_tree().get_nodes_in_group(SHADOW_OCCLUDER_GROUP):
+		if node is Node2D:
+			_shadow_occluders.append(node as Node2D)
 	var light_texture := _make_light_texture()
 	for index in FIREFLY_SPOTS.size():
 		var firefly := Firefly.new()
@@ -53,6 +65,8 @@ func _ready() -> void:
 		light.color = LIGHT_COLOR
 		light.energy = 0.0
 		light.shadow_enabled = false
+		light.shadow_color = SHADOW_COLOR
+		light.shadow_item_cull_mask = SHADOW_LIGHT_MASK
 		light.position = firefly.spot
 		add_child(light)
 		firefly.light = light
@@ -76,6 +90,7 @@ func step(delta: float) -> void:
 		firefly.spot = (firefly.anchor + drift).round()
 		firefly.light.position = firefly.spot
 		firefly.light.energy = LIGHT_ENERGY * _night_activity * _pulse(firefly)
+	_update_shadow_budget()
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -110,6 +125,40 @@ static func activity_for_minute(world_minute: int) -> float:
 func _update_lights() -> void:
 	for firefly in fireflies:
 		firefly.light.energy = LIGHT_ENERGY * _night_activity * _pulse(firefly)
+	_update_shadow_budget()
+
+func _update_shadow_budget() -> void:
+	var first_index := -1
+	var second_index := -1
+	var first_distance := INF
+	var second_distance := INF
+	var camera := get_viewport().get_camera_2d()
+	var center := camera.global_position if camera != null else Vector2.ZERO
+	if _night_activity > 0.0:
+		for index in fireflies.size():
+			var light_position: Vector2 = fireflies[index].light.global_position
+			if not _shadow_occluders.is_empty():
+				var scenery_distance := INF
+				for occluder in _shadow_occluders:
+					scenery_distance = minf(scenery_distance,
+						light_position.distance_squared_to(occluder.global_position))
+				if scenery_distance > SHADOW_SCENERY_RADIUS * SHADOW_SCENERY_RADIUS:
+					continue
+			var distance := light_position.distance_squared_to(center)
+			if distance < first_distance:
+				second_index = first_index
+				second_distance = first_distance
+				first_index = index
+				first_distance = distance
+			elif distance < second_distance:
+				second_index = index
+				second_distance = distance
+	for index in fireflies.size():
+		var shadow_enabled := index == first_index or index == second_index
+		fireflies[index].light.shadow_enabled = shadow_enabled
+		fireflies[index].light.texture_scale = SHADOW_TEXTURE_SCALE if shadow_enabled else LIGHT_TEXTURE_SCALE
+		var energy := SHADOW_LIGHT_ENERGY if shadow_enabled else LIGHT_ENERGY
+		fireflies[index].light.energy = energy * _night_activity * _pulse(fireflies[index])
 
 func _pulse(firefly: Firefly) -> float:
 	return 0.82 + 0.18 * (0.5 + 0.5 * sin(_elapsed * 1.15 + firefly.phase))
