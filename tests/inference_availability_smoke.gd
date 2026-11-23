@@ -128,6 +128,9 @@ func _check_unavailable(glade: Control) -> bool:
 	var result: Array = await glade.brain.finished
 	cloud.stop()
 	local.stop()
+	var unavailable_resident: GladeResident = glade.world.cast[0]
+	var last_thought: String = unavailable_resident.thought
+	var last_history: Array[String] = unavailable_resident.thought_history.duplicate()
 	for _minute in 30:
 		glade.world.advance()
 	return str(result[1]).begins_with("Model unavailable") and not glade.brain.available \
@@ -135,7 +138,8 @@ func _check_unavailable(glade: Control) -> bool:
 		and glade.brain_source_indicator.text == "Inference: Unavailable" \
 		and glade.world.cast.all(func(actor: GladeResident) -> bool:
 			return actor.intent.is_empty() and actor.trail.is_empty()) \
-		and glade.world.cast[0].thought == "The local stream is quiet."
+		and glade.world.cast[0].thought == last_thought \
+		and glade.world.cast[0].thought_history == last_history
 
 func _wait_for_connection(server: TCPServer) -> StreamPeerTCP:
 	var deadline := Time.get_ticks_msec() + 5000

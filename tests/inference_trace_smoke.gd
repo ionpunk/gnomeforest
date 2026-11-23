@@ -36,7 +36,14 @@ func _run() -> void:
 	glade.brain.configure({"mode": 1,
 		"url": "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port(),
 		"model": "synthetic-test"}, secret)
-	var prompt: Array[Dictionary] = [{"id": "synthetic-resident", "marker": "TRACE_PROMPT_102"}]
+	var prompt: Array[Dictionary] = [{
+		"id": "synthetic-resident",
+		"name": "Synthetic Resident",
+		"species": "gnome",
+		"character": {"voice": "Plain and observant.", "personality": {},
+			"usual_activities": "Watches the forest."},
+		"recent_events": ["TRACE_PROMPT_102"]
+	}]
 	check(glade.brain.request_thoughts(prompt), "synthetic inference request starts")
 	tools.sync_inference(30.0, true, false, glade.brain.trace_status, glade.brain.trace_path)
 	check(tools.inference_schedule_label.text == "Inference loop: running"
@@ -62,8 +69,14 @@ func _run() -> void:
 	check(not tools.inference_trace_button.disabled
 		and tools.inference_trace_label.text == "Trace: ready",
 		"Dev Tools links an existing completed trace")
-	var failed_prompt: Array[Dictionary] = [{"id": "synthetic-resident",
-		"marker": "TRACE_FAIL_PROMPT_102"}]
+	var failed_prompt: Array[Dictionary] = [{
+		"id": "synthetic-resident",
+		"name": "Synthetic Resident",
+		"species": "gnome",
+		"character": {"voice": "Plain and observant.", "personality": {},
+			"usual_activities": "Watches the forest."},
+		"recent_events": ["TRACE_FAIL_PROMPT_102"]
+	}]
 	check(glade.brain.request_thoughts(failed_prompt), "second synthetic request starts")
 	var failed_request := await _read_request(server)
 	_send_reply(failed_request.peer, 503, "Synthetic fixture failure")
