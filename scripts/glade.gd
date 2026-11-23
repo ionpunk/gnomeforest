@@ -117,6 +117,7 @@ var fallback_endpoint_label: Label
 var fallback_model_field: LineEdit
 var fallback_model_label: Label
 var key_field: LineEdit
+var key_label: Label
 var remember_key_field: CheckBox
 var interval_field: SpinBox
 var share_field: CheckBox
@@ -1596,7 +1597,9 @@ func _build_settings_dialog() -> void:
 	key_field = LineEdit.new()
 	key_field.secret = true
 	key_field.placeholder_text = "Optional for endpoints without authentication"
-	_setting(body, "Cloud API key", key_field)
+	key_label = _label("Cloud API key", 14, MUTED)
+	body.add_child(key_label)
+	body.add_child(key_field)
 	remember_key_field = CheckBox.new()
 	remember_key_field.text = "Remember key in Credential Manager"
 	var test_row := HBoxContainer.new()
@@ -1710,8 +1713,12 @@ func _update_mode_fields() -> void:
 	fallback_endpoint_field.editable = fallback_enabled
 	fallback_model_field.editable = fallback_enabled
 	fallback_model_field.placeholder_text = "Default · " + GladeBrain.LOCAL_STARTER_MODEL if fallback_mode_field.selected == 1 else "Model ID"
-	key_field.editable = mode_field.selected == 2 or (fallback_enabled and fallback_mode_field.selected == 2)
-	remember_key_field.disabled = not key_field.editable or not credential_store.is_supported()
+	var cloud_enabled := mode_field.selected == 2 or (fallback_enabled and fallback_mode_field.selected == 2)
+	key_label.visible = cloud_enabled
+	key_field.visible = cloud_enabled
+	key_field.editable = cloud_enabled
+	remember_key_field.visible = cloud_enabled
+	remember_key_field.disabled = not credential_store.is_supported()
 	interval_field.editable = enabled
 	share_field.disabled = not enabled
 
@@ -1788,6 +1795,7 @@ func _test_inference_settings() -> void:
 		settings_feedback.text = "Enter the exact model ID to test."
 		return
 	inference_test_secret = key_field.text.strip_edges() if mode == 2 else ""
+	inference_test_http.timeout = 60.0 if mode == 1 else 15.0
 	var request := _inference_test_request(mode, model, inference_test_secret)
 	settings_feedback.text = "Testing %s model…" % ("Local" if mode == 1 else "Cloud")
 	inference_test_button.disabled = true

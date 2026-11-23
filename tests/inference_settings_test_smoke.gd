@@ -27,6 +27,15 @@ func _run() -> void:
 	glade._open_settings()
 	await process_frame
 	check(glade.settings_dialog.size.y <= 900, "Settings remains within a 1600×900 window")
+	glade.mode_field.select(1)
+	glade.fallback_mode_field.select(0)
+	glade._update_mode_fields()
+	check(not glade.key_label.visible and not glade.key_field.visible and not glade.remember_key_field.visible,
+		"Local settings hide Cloud credentials and Credential Manager controls")
+	glade.mode_field.select(2)
+	glade._update_mode_fields()
+	check(glade.key_label.visible and glade.key_field.visible and glade.remember_key_field.visible,
+		"Cloud settings expose optional session key and remember control")
 	glade._open_settings()
 	check(await _check_request(glade, 200, _valid_response(), "Model replied with valid chat JSON"),
 		"test button sends entered endpoint and model without entering the resident inference loop")
@@ -67,6 +76,8 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	if server.listen(0, "127.0.0.1") != OK:
 		return false
 	glade.mode_field.select(1)
+	glade.fallback_mode_field.select(0)
+	glade._update_mode_fields()
 	glade.endpoint_field.text = "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
 	glade.model_field.text = "exact-model-id"
 	glade.key_field.text = TEST_KEY
@@ -82,8 +93,9 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var request := await _read_request(peer)
 	var body_start := request.find("\r\n\r\n")
 	var request_body := request.substr(body_start + 4) if body_start >= 0 else ""
-	var valid_request := request.contains("POST /v1/chat/completions ") \
+	var valid_request: bool = request.contains("POST /v1/chat/completions ") \
 		and not request.to_lower().contains("authorization:") \
+		and glade.inference_test_http.timeout == 60.0 \
 		and request_body.contains("\"model\":\"exact-model-id\"") \
 		and request_body.contains("\"max_completion_tokens\":256") \
 		and not request_body.contains("\"max_tokens\"") \
