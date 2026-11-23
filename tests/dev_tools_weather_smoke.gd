@@ -26,7 +26,7 @@ func _initialize() -> void:
 		await process_frame
 		glade._set_dev_tools_visible(true)
 		await process_frame
-		var panel: Rect2 = glade.dev_tools_panel.get_global_rect()
+		var panel: Rect2 = glade.dev_tools.panel.get_global_rect()
 		var bounds := Rect2(Vector2.ZERO, Vector2(size))
 		check(bounds.encloses(panel), "Dev tools panel fits at %s" % size)
 		glade._set_dev_tools_visible(false)
@@ -39,18 +39,18 @@ func _initialize() -> void:
 	quit(1 if failed > 0 else 0)
 
 func _check_ui(glade: Control, viewport: Viewport) -> void:
-	check(glade.dev_tools_button.get_parent() == glade.observation_button.get_parent()
-		and glade.dev_tools_button.position.x > glade.observation_button.position.x,
+	check(glade.dev_tools.button.get_parent() == glade.observation_button.get_parent()
+		and glade.dev_tools.button.position.x > glade.observation_button.position.x,
 		"Dev tools button sits beside Observe in the top-left action row")
 	glade._set_dev_tools_visible(true)
-	check(glade.dev_tools_panel.visible and glade.dev_weather_option.item_count == 4
-		and glade.dev_weather_option.get_item_text(0) == "Natural weather"
-		and glade.dev_weather_option.get_item_text(3) == "Gentle drizzle",
+	check(glade.dev_tools.panel.visible and glade.dev_tools.weather_option.item_count == 4
+		and glade.dev_tools.weather_option.get_item_text(0) == "Natural weather"
+		and glade.dev_tools.weather_option.get_item_text(3) == "Gentle drizzle",
 		"Dev tools offers manual weather choices and a natural-cycle reset")
-	check(viewport.gui_get_focus_owner() == glade.dev_sun_angle_slider,
+	check(viewport.gui_get_focus_owner() == glade.dev_tools.sun_angle_slider,
 		"opening Dev tools focuses its sun-angle control")
 	glade._set_dev_tools_visible(false)
-	check(not glade.dev_tools_panel.visible and viewport.gui_get_focus_owner() == glade.dev_tools_button,
+	check(not glade.dev_tools.panel.visible and viewport.gui_get_focus_owner() == glade.dev_tools.button,
 		"closing Dev tools restores focus to its button")
 
 func _check_manual_weather(glade: Control) -> void:
@@ -59,7 +59,7 @@ func _check_manual_weather(glade: Control) -> void:
 	world._refresh_decor()
 	check(world.weather_cycle.weather_type == WEATHER.WeatherType.MIST,
 		"the test minute starts in the deterministic mist cycle")
-	var option: OptionButton = glade.dev_weather_option
+	var option: OptionButton = glade.dev_tools.weather_option
 	option.select(1)
 	option.item_selected.emit(1)
 	check(world.weather_cycle.manual_override and world.weather_cycle.weather_type == WEATHER.WeatherType.CLEAR

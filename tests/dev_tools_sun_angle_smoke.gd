@@ -30,7 +30,7 @@ func _initialize() -> void:
 
 func _check_override(glade: Control) -> void:
 	var world: GladeWorld = glade.world
-	var slider: HSlider = glade.dev_sun_angle_slider
+	var slider: HSlider = glade.dev_tools.sun_angle_slider
 	check(slider.min_value == -90.0 and slider.max_value == 90.0,
 		"the sun control covers both angle endpoints")
 	var resident := _ground_resident(world)
@@ -53,17 +53,17 @@ func _check_override(glade: Control) -> void:
 		"resident shadows reverse direction at the right endpoint")
 	check(static_shadow.transform[1].x > left_static[1].x,
 		"static-scene shadows sweep right when the sun angle moves right")
-	check(glade.dev_sun_angle_label.text.contains("90°"),
+	check(glade.dev_tools.sun_angle_label.text.contains("90°"),
 		"the displayed angle follows the slider")
 
 func _check_natural_restore(glade: Control) -> void:
 	var world: GladeWorld = glade.world
 	world.minute = 12 * world.DAY + 720
 	world._refresh_decor()
-	glade._resume_natural_sun_angle()
+	glade.dev_tools.resume_natural_sun_angle()
 	check(not world.manual_sun_angle_active and is_zero_approx(world.terrain.daylight_shadow.transform[1].x),
 		"natural sun restores the clock-driven noon direction")
-	check(glade.dev_sun_angle_label.text.contains("natural"),
+	check(glade.dev_tools.sun_angle_label.text.contains("natural"),
 		"the angle label identifies the natural cycle after reset")
 
 func _check_not_saved(glade: Control) -> void:

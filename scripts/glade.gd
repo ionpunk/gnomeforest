@@ -5,10 +5,10 @@ const MUTED := Color("#b2bb9e")
 const GOLD := Color("#d6ae70")
 const GLADE_CAMERA := preload("res://scripts/glade_camera.gd")
 const MINIMAP := preload("res://scripts/glade_minimap.gd")
+const DEV_TOOLS := preload("res://scripts/glade_dev_tools.gd")
+const SETTINGS_PANEL := preload("res://scripts/glade_settings_panel.gd")
 const REGION_AMBIENCE := preload("res://scripts/region_ambience.gd")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
-const CREDENTIAL_STORE := preload("res://scripts/credential_store.gd")
-const DEFAULT_INTERVALS := [30, 15, 120]
 const BROOK_STREAM: AudioStream = preload("res://audio/brook.ogg")
 
 var world := GladeWorld.new()
@@ -21,12 +21,8 @@ var stop_follow_button: Button
 var info_button: Button
 var pause_button: Button
 var observation_button: Button
-var dev_tools_button: Button
+var dev_tools: GladeDevTools
 var brain_source_indicator: Label
-var dev_tools_panel: PanelContainer
-var dev_weather_option: OptionButton
-var dev_sun_angle_slider: HSlider
-var dev_sun_angle_label: Label
 var observation_hud_colors: Dictionary[Control, Color] = {}
 var is_paused := false
 var moving_visitor_acorn := false
@@ -67,10 +63,7 @@ var resource_counts: Label
 var resource_crop: Label
 var brain := GladeBrain.new()
 var settings_file := GladeJournal.new()
-var credential_store := CREDENTIAL_STORE.new()
-var credential_lookup_done := false
-var remember_cloud_key := false
-var credential_feedback := ""
+var settings_panel: GladeSettingsPanel = SETTINGS_PANEL.new()
 var thought_timer := Timer.new()
 var selected := 0
 var thought_requests := {}
@@ -103,35 +96,12 @@ var note_history_stamp := ""
 var note_dialog: AcceptDialog
 var note_entry: TextEdit
 var note_feedback: Label
-var settings_dialog: AcceptDialog
-var inference_test_http := HTTPRequest.new()
-var inference_test_button: Button
-var inference_test_in_flight := false
-var inference_test_secret := ""
-var inference_test_source := ""
-var mode_field: OptionButton
-var endpoint_field: LineEdit
-var model_field: LineEdit
-var fallback_mode_field: OptionButton
-var fallback_endpoint_field: LineEdit
-var fallback_endpoint_label: Label
-var fallback_model_field: LineEdit
-var fallback_model_label: Label
-var key_field: LineEdit
-var key_label: Label
-var remember_key_field: CheckBox
-var interval_field: SpinBox
-var share_field: CheckBox
-var brook_ambience_field: CheckBox
-var ambience_volume_field: HSlider
-var sfx_volume_field: HSlider
 var brook_audio: AudioStreamPlayer
 var brook_ambience_enabled := false
 var ambience_volume := 0.7
 var sfx_volume := 0.224
 var ambience_profile := ""
 var ambience_eq: AudioEffectEQ6
-var settings_feedback: Label
 
 func _ready() -> void:
 	theme = _theme()
@@ -143,6 +113,9 @@ func _ready() -> void:
 	for field in config:
 		if stored.has(field):
 			config[field] = stored[field]
+	settings_panel.setup(self, brain, settings_file, stored)
+	settings_panel.applied.connect(_on_settings_applied)
+	settings_panel.source_verified.connect(_on_brain_source_changed)
 	_build_ui()
 	brook_audio = AudioStreamPlayer.new()
 	brook_audio.name = "BrookAmbience"
@@ -159,12 +132,12 @@ func _ready() -> void:
 	brain.source_changed.connect(_on_brain_source_changed)
 	var fallback: Dictionary = config.fallback
 	var has_cloud_source := int(config.mode) == 2 or int(fallback.get("mode", 0)) == 2
-	var session_key := _load_cloud_key() if has_cloud_source else ""
+	var session_key := settings_panel.load_cloud_key() if has_cloud_source else ""
 	brain.configure(config, session_key)
 	world.set_inference_available(brain.available)
 	brain_status = "Unavailable"
-	if not credential_feedback.is_empty():
-		brain_status = credential_feedback
+	if not settings_panel.credential_feedback.is_empty():
+		brain_status = settings_panel.credential_feedback
 	add_child(thought_timer)
 	thought_timer.timeout.connect(_request_thoughts)
 	_reset_thought_timer()
@@ -280,10 +253,9 @@ func _build_ui() -> void:
 	observation_button = _button("Observe (O)")
 	observation_button.pressed.connect(_toggle_observation)
 	left_actions.add_child(observation_button)
-	dev_tools_button = _button("Dev tools")
-	dev_tools_button.toggle_mode = true
-	dev_tools_button.toggled.connect(_set_dev_tools_visible)
-	left_actions.add_child(dev_tools_button)
+	dev_tools = DEV_TOOLS.new()
+	dev_tools.toggle_requested.connect(_set_dev_tools_visible)
+	dev_tools.build_button(left_actions)
 	brain_source_indicator = _label("Inference: Unavailable", 14, MUTED)
 	brain_source_indicator.name = "BrainSourceStatus"
 	brain_source_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -305,7 +277,7 @@ func _build_ui() -> void:
 	journal_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(journal_button)
 	var settings := _button("Settings")
-	settings.pressed.connect(_open_settings)
+	settings.pressed.connect(settings_panel.open)
 	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(settings)
 
@@ -410,97 +382,18 @@ func _build_ui() -> void:
 	_build_scrapbook_tab()
 	_build_note_dialog()
 	_build_note_history()
-	_build_settings_dialog()
+	settings_panel.build()
 	_build_dev_tools(hud, left_actions)
 
 func _build_dev_tools(hud: Control, left_actions: HBoxContainer) -> void:
-	dev_tools_panel = PanelContainer.new()
-	dev_tools_panel.name = "DevToolsPanel"
-	dev_tools_panel.size = Vector2(252, 242)
-	dev_tools_panel.custom_minimum_size = Vector2(252, 242)
-	dev_tools_panel.add_theme_stylebox_override("panel", _box("#26362a", "#465640", 12))
-	hud.add_child(dev_tools_panel)
-	dev_tools_panel.hide()
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 7)
-	dev_tools_panel.add_child(content)
-	content.add_child(_label("Development tools", 16, GOLD))
-	content.add_child(_label("Set current weather", 13, MUTED))
-	dev_weather_option = OptionButton.new()
-	dev_weather_option.name = "DevWeatherOption"
-	dev_weather_option.custom_minimum_size.y = 32
-	dev_weather_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dev_weather_option.focus_mode = Control.FOCUS_ALL
-	for choice: String in ["Natural weather", "Clear skies", "Soft mist", "Gentle drizzle"]:
-		dev_weather_option.add_item(choice)
-	dev_weather_option.item_selected.connect(_on_dev_weather_selected)
-	content.add_child(dev_weather_option)
-	var hint := _label("Manual weather lasts until natural weather is restored.", 12, MUTED)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(hint)
-	content.add_child(_label("Set sun angle for shadow testing", 13, MUTED))
-	dev_sun_angle_label = _label("", 13, GOLD)
-	content.add_child(dev_sun_angle_label)
-	dev_sun_angle_slider = HSlider.new()
-	dev_sun_angle_slider.name = "DevSunAngleSlider"
-	dev_sun_angle_slider.min_value = -90.0
-	dev_sun_angle_slider.max_value = 90.0
-	dev_sun_angle_slider.step = 1.0
-	dev_sun_angle_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dev_sun_angle_slider.focus_mode = Control.FOCUS_ALL
-	dev_sun_angle_slider.tooltip_text = "Set the sun angle in degrees for shadow testing."
-	dev_sun_angle_slider.value_changed.connect(_on_dev_sun_angle_changed)
-	content.add_child(dev_sun_angle_slider)
-	var natural_sun_button := _button("Natural sun")
-	natural_sun_button.pressed.connect(_resume_natural_sun_angle)
-	content.add_child(natural_sun_button)
-	_sync_dev_sun_angle()
-	dev_tools_panel.position = left_actions.position + dev_tools_button.position \
-		+ Vector2(0, dev_tools_button.size.y + 6)
+	dev_tools.build_panel(world, hud, left_actions)
 
 func _set_dev_tools_visible(is_open: bool) -> void:
-	dev_tools_panel.visible = is_open
-	dev_tools_button.set_pressed_no_signal(is_open)
 	if is_open:
 		_set_info_visible(false)
 		_set_journal_visible(false)
 		_set_resident_visible(false)
-		var left_actions := dev_tools_button.get_parent() as HBoxContainer
-		dev_tools_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		var panel_position := left_actions.position + dev_tools_button.position \
-			+ Vector2(0, dev_tools_button.size.y + 6)
-		dev_tools_panel.offset_left = panel_position.x
-		dev_tools_panel.offset_top = panel_position.y
-		dev_tools_panel.offset_right = panel_position.x + dev_tools_panel.custom_minimum_size.x
-		dev_tools_panel.offset_bottom = panel_position.y + dev_tools_panel.custom_minimum_size.y
-		dev_weather_option.select(0 if not world.weather_cycle.manual_override else world.weather_cycle.weather_type + 1)
-		_sync_dev_sun_angle()
-		dev_sun_angle_slider.grab_focus()
-	else:
-		dev_tools_button.grab_focus()
-
-func _on_dev_weather_selected(index: int) -> void:
-	if index == 0:
-		world.resume_natural_weather()
-	else:
-		world.set_manual_weather(index - 1)
-
-func _on_dev_sun_angle_changed(angle_degrees: float) -> void:
-	dev_sun_angle_label.text = "Sun angle: %d°" % roundi(angle_degrees)
-	world.set_manual_sun_angle(angle_degrees)
-
-func _resume_natural_sun_angle() -> void:
-	world.resume_natural_sun_angle()
-	_sync_dev_sun_angle()
-
-func _sync_dev_sun_angle() -> void:
-	if dev_sun_angle_slider == null:
-		return
-	var angle := world.manual_sun_angle_degrees if world.manual_sun_angle_active \
-		else world.natural_sun_angle_degrees()
-	dev_sun_angle_slider.set_value_no_signal(angle)
-	dev_sun_angle_label.text = "Sun angle: %d°%s" % [roundi(angle),
-		" (manual)" if world.manual_sun_angle_active else " (natural)"]
+	dev_tools.set_open(is_open)
 
 func _build_resident_ui(hud: Control) -> void:
 	portrait_panel = PanelContainer.new()
@@ -1094,7 +987,7 @@ func _input(event: InputEvent) -> void:
 		camera.stop_observing()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if dev_tools_panel.visible and event.is_action_pressed("ui_cancel"):
+	if dev_tools.is_open() and event.is_action_pressed("ui_cancel"):
 		_set_dev_tools_visible(false)
 	elif event.is_action_pressed("ui_cancel") and journal_panel.visible \
 			and journal_tabs.current_tab == 1 and _scrapbook_filters_active():
@@ -1136,7 +1029,7 @@ func _is_resident_shortcut(keycode: int) -> bool:
 
 func _text_input_has_focus() -> bool:
 	var focused := get_viewport().gui_get_focus_owner()
-	return note_dialog.visible or settings_dialog.visible \
+	return note_dialog.visible or settings_panel.dialog.visible \
 		or focused is LineEdit or focused is TextEdit or focused is CodeEdit
 
 func _toggle_pause() -> void:
@@ -1338,8 +1231,8 @@ func _refresh() -> void:
 			WEATHER_CYCLE.weather_name(world.weather_cycle.weather_type), forecast]
 	else:
 		weather_forecast.text = forecast
-	dev_weather_option.select(0 if not world.weather_cycle.manual_override else world.weather_cycle.weather_type + 1)
-	_sync_dev_sun_angle()
+	dev_tools.sync_weather()
+	dev_tools.sync_sun_angle()
 	visits.text = "Visit %d  ·  The Wild Deep" % world.visits
 	status.text = "Click a clear nearby tile to move the acorn. Drag to pan; Esc cancels." \
 		if moving_visitor_acorn else ("Paused · Simulation and new thoughts are stopped" if is_paused \
@@ -1554,358 +1447,6 @@ func _submit_note() -> void:
 	else:
 		note_feedback.text = "The note could not be saved. Your draft is still here."
 
-func _build_settings_dialog() -> void:
-	settings_dialog = AcceptDialog.new()
-	settings_dialog.title = "Settings"
-	settings_dialog.dialog_hide_on_ok = false
-	settings_dialog.ok_button_text = "Save settings"
-	settings_dialog.add_cancel_button("Cancel")
-	settings_dialog.confirmed.connect(_submit_settings)
-	settings_dialog.canceled.connect(_cancel_inference_test)
-	add_child(settings_dialog)
-	inference_test_http.timeout = 15.0
-	inference_test_http.body_size_limit = 16 * 1024
-	inference_test_http.max_redirects = 0
-	inference_test_http.request_completed.connect(_on_inference_test_completed)
-	add_child(inference_test_http)
-	var body := VBoxContainer.new()
-	body.custom_minimum_size.x = 490
-	settings_dialog.add_child(body)
-	mode_field = OptionButton.new()
-	for name_text in ["Unavailable", "Local model", "Cloud API"]:
-		mode_field.add_item(name_text)
-	mode_field.item_selected.connect(_change_mode)
-	_setting(body, "Preferred inference source", mode_field)
-	endpoint_field = LineEdit.new()
-	endpoint_field.placeholder_text = "https://…/v1/chat/completions"
-	_setting(body, "Chat completions URL", endpoint_field)
-	model_field = LineEdit.new()
-	_setting(body, "Model", model_field)
-	fallback_mode_field = OptionButton.new()
-	for name_text in ["No fallback", "Local model", "Cloud API"]:
-		fallback_mode_field.add_item(name_text)
-	fallback_mode_field.item_selected.connect(_change_fallback_mode)
-	_setting(body, "If that source fails, try", fallback_mode_field)
-	fallback_endpoint_label = _label("Fallback chat completions URL", 14, MUTED)
-	body.add_child(fallback_endpoint_label)
-	fallback_endpoint_field = LineEdit.new()
-	fallback_endpoint_field.placeholder_text = "Local loopback or Cloud HTTPS URL"
-	body.add_child(fallback_endpoint_field)
-	fallback_model_label = _label("Fallback model", 14, MUTED)
-	body.add_child(fallback_model_label)
-	fallback_model_field = LineEdit.new()
-	body.add_child(fallback_model_field)
-	key_field = LineEdit.new()
-	key_field.secret = true
-	key_field.placeholder_text = "Optional for endpoints without authentication"
-	key_label = _label("Cloud API key", 14, MUTED)
-	body.add_child(key_label)
-	body.add_child(key_field)
-	remember_key_field = CheckBox.new()
-	remember_key_field.text = "Remember key in Credential Manager"
-	var test_row := HBoxContainer.new()
-	test_row.add_child(remember_key_field)
-	inference_test_button = Button.new()
-	inference_test_button.text = "Test inference"
-	inference_test_button.pressed.connect(_test_inference_settings)
-	test_row.add_child(inference_test_button)
-	body.add_child(test_row)
-	interval_field = SpinBox.new()
-	interval_field.min_value = 5
-	interval_field.max_value = 3600
-	interval_field.suffix = "sec"
-	_setting(body, "Time between thought batches", interval_field)
-	share_field = CheckBox.new()
-	share_field.text = "Allow the model to see Himp’s latest read note"
-	body.add_child(share_field)
-	brook_ambience_field = CheckBox.new()
-	brook_ambience_field.text = "Brook ambience"
-	body.add_child(brook_ambience_field)
-	ambience_volume_field = _audio_slider("Ambience volume", body)
-	sfx_volume_field = _audio_slider("Sound effects volume", body)
-	settings_feedback = _label("", 14, GOLD)
-	settings_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	settings_feedback.max_lines_visible = 5
-	body.add_child(settings_feedback)
-
-func _setting(body: VBoxContainer, title: String, field: Control) -> void:
-	body.add_child(_label(title, 14, MUTED))
-	body.add_child(field)
-
-func _load_cloud_key() -> String:
-	credential_lookup_done = true
-	var session_key := credential_store.load_key()
-	remember_cloud_key = not session_key.is_empty()
-	if not credential_store.last_error.is_empty():
-		credential_feedback = "Could not restore a saved Cloud API key. " + credential_store.last_error
-	return session_key
-
-func _open_settings() -> void:
-	var values := brain.settings
-	mode_field.select(int(values.mode))
-	endpoint_field.text = str(values.url)
-	model_field.text = str(values.model)
-	var fallback: Dictionary = values.get("fallback", GladeBrain.DEFAULTS.fallback)
-	fallback_mode_field.select(int(fallback.get("mode", 0)))
-	fallback_endpoint_field.text = str(fallback.get("url", ""))
-	fallback_model_field.text = str(fallback.get("model", ""))
-	key_field.text = brain.secret
-	remember_key_field.button_pressed = remember_cloud_key
-	interval_field.value = float(values.interval)
-	share_field.button_pressed = bool(values.share_note)
-	brook_ambience_field.button_pressed = brook_ambience_enabled
-	ambience_volume_field.value = ambience_volume
-	sfx_volume_field.value = sfx_volume
-	_update_mode_fields()
-	_show_credential_feedback()
-	settings_dialog.popup_centered(Vector2i(522, 620 if fallback_mode_field.selected == 0 else 720))
-	mode_field.grab_focus()
-	inference_test_button.disabled = inference_test_in_flight
-
-func _change_mode(mode: int) -> void:
-	interval_field.value = DEFAULT_INTERVALS[mode]
-	if mode == 1 and not endpoint_field.text.begins_with("http://"):
-		endpoint_field.text = GladeBrain.DEFAULTS.url
-	if mode == 2 and not endpoint_field.text.begins_with("https://"):
-		endpoint_field.text = "https://api.openai.com/v1/chat/completions"
-	if mode == 2 and not credential_lookup_done:
-		brain.secret = _load_cloud_key()
-		key_field.text = brain.secret
-		remember_key_field.button_pressed = remember_cloud_key
-	_update_mode_fields()
-	_show_credential_feedback()
-
-func _change_fallback_mode(mode: int) -> void:
-	if mode == 1 and fallback_endpoint_field.text.is_empty():
-		fallback_endpoint_field.text = GladeBrain.DEFAULTS.url
-	if mode == 2 and fallback_endpoint_field.text.is_empty():
-		fallback_endpoint_field.text = "https://api.openai.com/v1/chat/completions"
-	if mode == 1 and fallback_model_field.text.is_empty():
-		fallback_model_field.text = GladeBrain.LOCAL_STARTER_MODEL
-	if (mode == 2 or mode_field.selected == 2) and not credential_lookup_done:
-		brain.secret = _load_cloud_key()
-		key_field.text = brain.secret
-		remember_key_field.button_pressed = remember_cloud_key
-	_update_mode_fields()
-	_show_credential_feedback()
-
-func _show_credential_feedback() -> void:
-	settings_feedback.text = credential_feedback
-	if credential_feedback.is_empty() and (mode_field.selected == 2 or fallback_mode_field.selected == 2) \
-			and not credential_store.is_supported():
-		settings_feedback.text = "Cloud API keys last for this session on this platform."
-
-func _update_mode_fields() -> void:
-	var enabled := mode_field.selected != 0
-	endpoint_field.editable = enabled
-	model_field.editable = enabled
-	model_field.placeholder_text = "Default · " + GladeBrain.LOCAL_STARTER_MODEL if mode_field.selected == 1 else "Model ID"
-	var fallback_enabled := enabled and fallback_mode_field.selected != 0
-	fallback_mode_field.disabled = not enabled
-	fallback_mode_field.set_item_disabled(1, mode_field.selected == 1)
-	fallback_mode_field.set_item_disabled(2, mode_field.selected == 2)
-	if mode_field.selected == fallback_mode_field.selected:
-		fallback_mode_field.select(0)
-		fallback_enabled = false
-	fallback_endpoint_label.visible = fallback_enabled
-	fallback_endpoint_field.visible = fallback_enabled
-	fallback_model_label.visible = fallback_enabled
-	fallback_model_field.visible = fallback_enabled
-	fallback_endpoint_field.editable = fallback_enabled
-	fallback_model_field.editable = fallback_enabled
-	fallback_model_field.placeholder_text = "Default · " + GladeBrain.LOCAL_STARTER_MODEL if fallback_mode_field.selected == 1 else "Model ID"
-	var cloud_enabled := mode_field.selected == 2 or (fallback_enabled and fallback_mode_field.selected == 2)
-	key_label.visible = cloud_enabled
-	key_field.visible = cloud_enabled
-	key_field.editable = cloud_enabled
-	remember_key_field.visible = cloud_enabled
-	remember_key_field.disabled = not credential_store.is_supported()
-	interval_field.editable = enabled
-	share_field.disabled = not enabled
-
-func _submit_settings() -> void:
-	if mode_field.selected != 0:
-		interval_field.apply()
-	var model_id := model_field.text.strip_edges()
-	if mode_field.selected == 1 and model_id.is_empty():
-		model_id = GladeBrain.LOCAL_STARTER_MODEL
-	var fallback := {"mode": fallback_mode_field.selected,
-		"url": fallback_endpoint_field.text.strip_edges(),
-		"model": fallback_model_field.text.strip_edges()}
-	if fallback.mode == 1 and fallback.model.is_empty():
-		fallback.model = GladeBrain.LOCAL_STARTER_MODEL
-	if mode_field.selected == 0:
-		fallback.mode = 0
-	var values := {"mode": mode_field.selected, "url": endpoint_field.text.strip_edges(),
-		"model": model_id, "fallback": fallback,
-		"interval": int(brain.settings.interval) if mode_field.selected == 0 else roundi(interval_field.value),
-		"share_note": share_field.button_pressed}
-	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
-		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
-		return
-	if int(values.mode) != 0 and str(values.model).is_empty():
-		settings_feedback.text = "Enter the model ID before enabling inference."
-		return
-	if int(fallback.mode) != 0 and str(fallback.model).is_empty():
-		settings_feedback.text = "Enter the fallback model ID."
-		return
-	_cancel_inference_test()
-	var saved_values := values.duplicate()
-	brook_ambience_enabled = brook_ambience_field.button_pressed
-	ambience_volume = ambience_volume_field.value
-	sfx_volume = sfx_volume_field.value
-	saved_values["brook_ambience"] = brook_ambience_enabled
-	saved_values["ambience_volume"] = ambience_volume
-	saved_values["sfx_volume"] = sfx_volume
-	if not settings_file.write("settings", saved_values):
-		settings_feedback.text = "Settings could not be saved."
-		return
-	var session_key := key_field.text.strip_edges()
-	if int(values.mode) == 2 or int(fallback.mode) == 2:
-		credential_feedback = ""
-		remember_cloud_key = credential_store.is_supported() and remember_key_field.button_pressed and not session_key.is_empty()
-		if remember_cloud_key:
-			if not credential_store.store_key(session_key):
-				credential_feedback = "Could not remember this Cloud API key. It is available for this session. " + credential_store.last_error
-		elif credential_store.is_supported() and not credential_store.clear_key():
-			credential_feedback = "Could not remove the saved Cloud API key. It may still be restored next launch. " + credential_store.last_error
-	brain.configure(values, session_key)
-	world.set_inference_available(false)
-	_set_brook_ambience(brook_ambience_enabled)
-	_apply_bus_volume(&"Ambience", ambience_volume)
-	_apply_bus_volume(&"SFX", sfx_volume)
-	brain_status = "Unavailable"
-	_reset_thought_timer()
-	settings_dialog.hide()
-	if (int(values.mode) == 2 or int(fallback.mode) == 2) and not credential_feedback.is_empty():
-		brain_status = credential_feedback
-	_refresh()
-
-func _test_inference_settings() -> void:
-	var mode := mode_field.selected
-	var endpoint := endpoint_field.text.strip_edges()
-	var model := model_field.text.strip_edges()
-	var values := {"mode": mode, "url": endpoint}
-	if mode == 0:
-		settings_feedback.text = "Choose Local model or Cloud API before testing."
-		return
-	if not brain.valid_endpoint(values):
-		settings_feedback.text = "Enter a valid loopback or HTTPS chat completions URL."
-		return
-	if model.is_empty():
-		settings_feedback.text = "Enter the exact model ID to test."
-		return
-	inference_test_secret = key_field.text.strip_edges() if mode == 2 else ""
-	inference_test_source = "Local" if mode == 1 else "Cloud"
-	inference_test_http.timeout = 60.0 if mode == 1 else 15.0
-	var request := _inference_test_request(mode, model, inference_test_secret)
-	settings_feedback.text = "Testing %s model…" % ("Local" if mode == 1 else "Cloud")
-	inference_test_button.disabled = true
-	inference_test_in_flight = true
-	var error := inference_test_http.request(endpoint, request.headers, HTTPClient.METHOD_POST,
-		request.body)
-	if error != OK:
-		inference_test_in_flight = false
-		inference_test_secret = ""
-		inference_test_source = ""
-		inference_test_button.disabled = false
-		settings_feedback.text = "Could not start request: %s." % error_string(error)
-
-func _inference_test_request(mode: int, model: String, secret: String) -> Dictionary:
-	var headers := PackedStringArray(["Content-Type: application/json"])
-	if mode == 2 and not secret.is_empty():
-		headers.append("Authorization: Bearer " + secret)
-	var request_body := {
-		"model": model,
-		"messages": [
-			{"role": "system", "content": "Return a JSON object with one test entry containing thought and action strings. The action must be empty."},
-			{"role": "user", "content": "Return a short diagnostic thought for a fictional test resident."}
-		],
-		"max_completion_tokens": 256,
-		"stream": false
-	}
-	if mode == 1:
-		request_body["temperature"] = 0.7
-		request_body["response_format"] = {"type": "json_object"}
-	return {"headers": headers, "body": JSON.stringify(request_body)}
-
-func _cancel_inference_test() -> void:
-	if inference_test_in_flight:
-		inference_test_http.cancel_request()
-		inference_test_in_flight = false
-		inference_test_secret = ""
-		inference_test_source = ""
-		inference_test_button.disabled = false
-
-func _on_inference_test_completed(result: int, code: int, _headers: PackedStringArray,
-		body: PackedByteArray) -> void:
-	if not inference_test_in_flight:
-		return
-	inference_test_in_flight = false
-	inference_test_button.disabled = false
-	var response := body.get_string_from_utf8()
-	var diagnostic := _format_inference_test_result(result, code, response, inference_test_secret)
-	if result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300 \
-			and diagnostic.begins_with("HTTP %d · Model replied with valid chat JSON" % code):
-		_on_brain_source_changed(inference_test_source,
-			"Settings test succeeded. The next resident thought request will verify this source.")
-	inference_test_secret = ""
-	inference_test_source = ""
-	if settings_dialog.visible:
-		settings_feedback.text = diagnostic
-
-func _format_inference_test_result(result: int, code: int, response: String, secret: String) -> String:
-	var http_status := "HTTP %d · " % code if code > 0 else "No HTTP response · "
-	if result != HTTPRequest.RESULT_SUCCESS:
-		var category := "Connection failed"
-		match result:
-			HTTPRequest.RESULT_TIMEOUT:
-				category = "Timed out after 15 seconds"
-			HTTPRequest.RESULT_CANT_RESOLVE:
-				category = "Could not resolve the host"
-			HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR:
-				category = "Could not connect to the endpoint"
-			HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
-				category = "TLS handshake failed"
-			HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
-				category = "Response exceeded the 16 KB limit"
-		return http_status + category + _diagnostic_excerpt(response, secret)
-	if code < 200 or code >= 300:
-		return http_status + "Provider rejected the request" + _diagnostic_excerpt(response, secret)
-	var parser := JSON.new()
-	if parser.parse(response) != OK or not parser.data is Dictionary:
-		return http_status + "Malformed chat completions response" + _diagnostic_excerpt(response, secret)
-	var choices: Variant = parser.data.get("choices")
-	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary:
-		return http_status + "Malformed chat completions response: no choices" + _diagnostic_excerpt(response, secret)
-	var message: Variant = choices[0].get("message")
-	if not message is Dictionary or not message.get("content") is String:
-		return http_status + "Malformed chat completions response: no message content" + _diagnostic_excerpt(response, secret)
-	var content: String = message.content
-	parser = JSON.new()
-	if parser.parse(content) != OK or not parser.data is Dictionary:
-		return http_status + "Malformed model JSON" + _diagnostic_excerpt(content, secret)
-	var test_reply: Variant = parser.data.get("test")
-	if not test_reply is Dictionary or not test_reply.get("thought") is String \
-			or not test_reply.get("action") is String:
-		return http_status + "Malformed model JSON: expected test.thought and test.action" \
-			+ _diagnostic_excerpt(content, secret)
-	return http_status + "Model replied with valid chat JSON" + _diagnostic_excerpt(content, secret)
-
-func _diagnostic_excerpt(value: String, secret: String) -> String:
-	var safe := value
-	if not secret.is_empty():
-		safe = safe.replace(secret, "[redacted]")
-	var bearer := RegEx.new()
-	bearer.compile("(?i)bearer\\s+[^\\s\\\"',}]+")
-	safe = bearer.sub(safe, "Bearer [redacted]", true)
-	var authorization := RegEx.new()
-	authorization.compile("(?i)authorization\\s*:\\s*[^\\r\\n]+")
-	safe = authorization.sub(safe, "Authorization: [redacted]", true)
-	if safe.strip_edges().is_empty():
-		return ""
-	return "\n" + (safe.left(400) + "…" if safe.length() > 400 else safe)
-
 func _set_brook_ambience(enabled: bool) -> void:
 	if not is_instance_valid(brook_audio):
 		return
@@ -1914,15 +1455,6 @@ func _set_brook_ambience(enabled: bool) -> void:
 			brook_audio.play()
 	else:
 		brook_audio.stop()
-
-func _audio_slider(title: String, body: VBoxContainer) -> HSlider:
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 1.0
-	slider.step = 0.01
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_setting(body, title, slider)
-	return slider
 
 func _apply_bus_volume(bus_name: StringName, value: float) -> void:
 	var bus_index := AudioServer.get_bus_index(bus_name)
@@ -1938,6 +1470,21 @@ func _reset_thought_timer() -> void:
 	if int(brain.settings.mode) != 0:
 		var seconds := clampf(float(brain.settings.interval), 5, 3600)
 		thought_timer.start(seconds)
+
+func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
+		credential_feedback: String) -> void:
+	brook_ambience_enabled = bool(audio_settings.brook_ambience)
+	ambience_volume = float(audio_settings.ambience_volume)
+	sfx_volume = float(audio_settings.sfx_volume)
+	world.set_inference_available(false)
+	_set_brook_ambience(brook_ambience_enabled)
+	_apply_bus_volume(&"Ambience", ambience_volume)
+	_apply_bus_volume(&"SFX", sfx_volume)
+	brain_status = "Unavailable"
+	_reset_thought_timer()
+	if cloud_enabled and not credential_feedback.is_empty():
+		brain_status = credential_feedback
+	_refresh()
 
 func _request_thoughts() -> void:
 	if is_paused or brain.in_flight:

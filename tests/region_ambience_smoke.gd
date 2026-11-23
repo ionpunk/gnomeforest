@@ -41,11 +41,11 @@ func _check_settings_and_pause() -> void:
 		"brook ambience uses its dedicated EQ and Ambience bus")
 	var ambience_bus := AudioServer.get_bus_index(&"Ambience")
 	var effect_count: int = AudioServer.get_bus_effect_count(ambience_bus)
-	glade._open_settings()
-	glade.brook_ambience_field.button_pressed = true
-	glade.ambience_volume_field.value = 0.42
-	glade.sfx_volume_field.value = 0.0
-	glade.settings_dialog.confirmed.emit()
+	glade.settings_panel.open()
+	glade.settings_panel.brook_ambience_field.button_pressed = true
+	glade.settings_panel.ambience_volume_field.value = 0.42
+	glade.settings_panel.sfx_volume_field.value = 0.0
+	glade.settings_panel.dialog.confirmed.emit()
 	var saved: Dictionary = glade.settings_file.read("settings")
 	check(bool(saved.get("brook_ambience", false)) and is_equal_approx(float(saved.get("ambience_volume", -1)), 0.42)
 		and is_equal_approx(float(saved.get("sfx_volume", -1)), 0.0),
@@ -67,8 +67,9 @@ func _check_settings_and_pause() -> void:
 	reopened.settings_file.directory = directory
 	root.add_child(reopened)
 	await process_frame
-	reopened._open_settings()
-	check(is_equal_approx(reopened.ambience_volume_field.value, 0.42) and is_equal_approx(reopened.sfx_volume_field.value, 0.0)
+	reopened.settings_panel.open()
+	check(is_equal_approx(reopened.settings_panel.ambience_volume_field.value, 0.42)
+		and is_equal_approx(reopened.settings_panel.sfx_volume_field.value, 0.0)
 		and reopened.brook_ambience_enabled, "saved ambience controls restore on reopen")
 	check(AudioServer.get_bus_effect_count(ambience_bus) == effect_count,
 		"reopening reuses the ambience EQ instead of stacking effects")

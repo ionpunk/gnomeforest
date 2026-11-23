@@ -1745,8 +1745,8 @@ func _check_brook_ambience(parent_directory: String) -> void:
 	check(settings_button != null, "the playable scene exposes its Settings entry point")
 	if settings_button != null:
 		settings_button.pressed.emit()
-	glade.brook_ambience_field.button_pressed = true
-	glade.settings_dialog.confirmed.emit()
+	glade.settings_panel.brook_ambience_field.button_pressed = true
+	glade.settings_panel.dialog.confirmed.emit()
 	check(glade.brook_ambience_enabled and glade.brook_audio.playing,
 		"saving Settings enables brook ambience")
 	check(int(glade.brain.settings.mode) == 0, "brook ambience leaves offline model mode unchanged")
@@ -1769,9 +1769,9 @@ func _check_brook_ambience(parent_directory: String) -> void:
 		and int(reopened.brain.settings.mode) == 0,
 		"offline reopen restores the enabled brook preference")
 	await create_timer(0.1).timeout
-	reopened._open_settings()
-	reopened.brook_ambience_field.button_pressed = false
-	reopened.settings_dialog.confirmed.emit()
+	reopened.settings_panel.open()
+	reopened.settings_panel.brook_ambience_field.button_pressed = false
+	reopened.settings_panel.dialog.confirmed.emit()
 	check(not reopened.brook_audio.playing and int(reopened.brain.settings.mode) == 0,
 		"disabling brook ambience stops playback without changing model mode")
 	check(not bool(reopened.settings_file.read("settings").get("brook_ambience", true)),

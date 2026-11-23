@@ -17,11 +17,12 @@ func _run() -> void:
 	check(glade.brain_source_indicator.text == "Inference: Unavailable"
 		and glade.brain_source_indicator.tooltip_text.contains("No inference source"),
 		"new world reports Unavailable before a model responds")
-	glade._open_settings()
-	check(glade.mode_field.get_item_text(0) == "Unavailable"
-		and glade.fallback_mode_field.item_count == 3 and not glade.fallback_endpoint_field.visible,
+	glade.settings_panel.open()
+	check(glade.settings_panel.mode_field.get_item_text(0) == "Unavailable"
+		and glade.settings_panel.fallback_mode_field.item_count == 3
+		and not glade.settings_panel.fallback_endpoint_field.visible,
 		"Settings offers an optional secondary source without exposing credentials")
-	glade.settings_dialog.hide()
+	glade.settings_panel.dialog.hide()
 	check(glade.world.cast.all(func(actor: GladeResident) -> bool: return actor.thought.is_empty()),
 		"new residents start without authored placeholder thoughts")
 	for _minute in 90:

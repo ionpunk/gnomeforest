@@ -121,15 +121,15 @@ func _initialize() -> void:
 		"O does not toggle observation or alter text while the note editor has focus")
 	glade.note_dialog.hide()
 	camera.stop_observing()
-	glade._open_settings()
-	glade.model_field.grab_focus()
-	var model_text_before: String = glade.model_field.text
+	glade.settings_panel.open()
+	glade.settings_panel.model_field.grab_focus()
+	var model_text_before: String = glade.settings_panel.model_field.text
 	glade._toggle_observation()
 	glade._input(observation_shortcut)
 	glade._unhandled_key_input(observation_shortcut)
-	check(camera.observing and glade.model_field.text == model_text_before,
+	check(camera.observing and glade.settings_panel.model_field.text == model_text_before,
 		"O remains available as ordinary model text while settings has focus")
-	glade.settings_dialog.hide()
+	glade.settings_panel.dialog.hide()
 	camera.stop_observing()
 
 	glade.free()

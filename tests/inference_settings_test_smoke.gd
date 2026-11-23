@@ -19,24 +19,26 @@ func _run() -> void:
 		"model": "cloud-test", "fallback": {"mode": 1,
 		"url": "http://127.0.0.1:11434/v1/chat/completions", "model": "local-test"}}, "")
 	glade.get_window().size = Vector2i(1200, 760)
-	glade._open_settings()
+	glade.settings_panel.open()
 	await process_frame
-	check(glade.settings_dialog.size.y <= 760, "Settings with fallback fits a 1200×760 window")
-	glade.settings_dialog.hide()
+	check(glade.settings_panel.dialog.size.y <= 760, "Settings with fallback fits a 1200×760 window")
+	glade.settings_panel.dialog.hide()
 	glade.get_window().size = Vector2i(1600, 900)
-	glade._open_settings()
+	glade.settings_panel.open()
 	await process_frame
-	check(glade.settings_dialog.size.y <= 900, "Settings remains within a 1600×900 window")
-	glade.mode_field.select(1)
-	glade.fallback_mode_field.select(0)
-	glade._update_mode_fields()
-	check(not glade.key_label.visible and not glade.key_field.visible and not glade.remember_key_field.visible,
+	check(glade.settings_panel.dialog.size.y <= 900, "Settings remains within a 1600×900 window")
+	glade.settings_panel.mode_field.select(1)
+	glade.settings_panel.fallback_mode_field.select(0)
+	glade.settings_panel._update_mode_fields()
+	check(not glade.settings_panel.key_label.visible and not glade.settings_panel.key_field.visible
+		and not glade.settings_panel.remember_key_field.visible,
 		"Local settings hide Cloud credentials and Credential Manager controls")
-	glade.mode_field.select(2)
-	glade._update_mode_fields()
-	check(glade.key_label.visible and glade.key_field.visible and glade.remember_key_field.visible,
+	glade.settings_panel.mode_field.select(2)
+	glade.settings_panel._update_mode_fields()
+	check(glade.settings_panel.key_label.visible and glade.settings_panel.key_field.visible
+		and glade.settings_panel.remember_key_field.visible,
 		"Cloud settings expose optional session key and remember control")
-	glade._open_settings()
+	glade.settings_panel.open()
 	check(await _check_request(glade, 200, _valid_response(), "Model replied with valid chat JSON"),
 		"test button sends entered endpoint and model without entering the resident inference loop")
 	check(_check_success_indicator(glade, "Cloud"),
@@ -45,25 +47,26 @@ func _run() -> void:
 		"Provider rejected the request"), "non-2xx details display without leaking the key or header")
 	check(await _check_request(glade, 200, "not json", "Malformed chat completions response"),
 		"malformed provider response is distinguished")
-	check(glade._format_inference_test_result(HTTPRequest.RESULT_TIMEOUT, 0, "", "")
+	check(glade.settings_panel._format_inference_test_result(HTTPRequest.RESULT_TIMEOUT, 0, "", "")
 		.contains("Timed out"), "timeout outcome is distinguished")
-	check(glade._format_inference_test_result(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, "", "")
+	check(glade.settings_panel._format_inference_test_result(HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR, 0, "", "")
 		.contains("TLS handshake failed"), "TLS outcome is distinguished")
-	check(glade._format_inference_test_result(HTTPRequest.RESULT_CANT_RESOLVE, 0, "", "")
+	check(glade.settings_panel._format_inference_test_result(HTTPRequest.RESULT_CANT_RESOLVE, 0, "", "")
 		.contains("Could not resolve"), "host resolution outcome is distinguished")
-	var cloud_request: Dictionary = glade._inference_test_request(2, "exact-cloud-model", TEST_KEY)
+	var cloud_request: Dictionary = glade.settings_panel._inference_test_request(2, "exact-cloud-model", TEST_KEY)
 	check(cloud_request.headers.has("Authorization: Bearer " + TEST_KEY)
 		and cloud_request.body.contains("\"model\":\"exact-cloud-model\"")
 		and cloud_request.body.contains("\"max_completion_tokens\":256")
 		and not cloud_request.body.contains("\"temperature\"")
 		and not cloud_request.body.contains(TEST_KEY),
 		"Cloud test omits temperature, allows a short reasoning reply, and sends the key only in Authorization")
-	var redacted: String = glade._format_inference_test_result(HTTPRequest.RESULT_SUCCESS, 503,
+	var redacted: String = glade.settings_panel._format_inference_test_result(HTTPRequest.RESULT_SUCCESS, 503,
 		"Authorization: Bearer " + TEST_KEY, TEST_KEY)
 	check(not redacted.contains(TEST_KEY) and not redacted.contains("Authorization: Bearer"),
 		"diagnostics redact echoed API keys and authorization headers")
 	var long_body := "x".repeat(1500)
-	var bounded: String = glade._format_inference_test_result(HTTPRequest.RESULT_SUCCESS, 503, long_body, TEST_KEY)
+	var bounded: String = glade.settings_panel._format_inference_test_result(
+		HTTPRequest.RESULT_SUCCESS, 503, long_body, TEST_KEY)
 	check(bounded.length() < 700 and bounded.ends_with("…"), "diagnostic response content is bounded")
 	glade.queue_free()
 	await process_frame
@@ -78,12 +81,12 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var server := TCPServer.new()
 	if server.listen(0, "127.0.0.1") != OK:
 		return false
-	glade.mode_field.select(mode)
-	glade.fallback_mode_field.select(0)
-	glade._update_mode_fields()
-	glade.endpoint_field.text = "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
-	glade.model_field.text = "exact-model-id"
-	glade.key_field.text = TEST_KEY
+	glade.settings_panel.mode_field.select(mode)
+	glade.settings_panel.fallback_mode_field.select(0)
+	glade.settings_panel._update_mode_fields()
+	glade.settings_panel.endpoint_field.text = "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
+	glade.settings_panel.model_field.text = "exact-model-id"
+	glade.settings_panel.key_field.text = TEST_KEY
 	var saved_settings_before := JSON.stringify(glade.settings_file.read("settings"))
 	var saved_world_before := JSON.stringify(glade.settings_file.read("world"))
 	var brain_settings_before := JSON.stringify(glade.brain.settings)
@@ -92,7 +95,7 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var world_inference_available_before: bool = glade.world.inference_available
 	var source_before: String = glade.brain_source_indicator.text
 	var thoughts_before: Array = glade.world.cast.map(func(actor: GladeResident) -> String: return actor.thought)
-	glade._test_inference_settings()
+	glade.settings_panel._test_inference_settings()
 	var peer := await _wait_for_connection(server)
 	if peer == null:
 		server.stop()
@@ -103,7 +106,7 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var valid_request: bool = request.contains("POST /v1/chat/completions ") \
 		and (request.to_lower().contains("authorization: bearer " + TEST_KEY.to_lower()) if mode == 2 \
 			else not request.to_lower().contains("authorization:")) \
-		and glade.inference_test_http.timeout == (15.0 if mode == 2 else 60.0) \
+		and glade.settings_panel.inference_test_http.timeout == (15.0 if mode == 2 else 60.0) \
 		and request_body.contains("\"model\":\"exact-model-id\"") \
 		and request_body.contains("\"max_completion_tokens\":256") \
 		and not request_body.contains("\"max_tokens\"") \
@@ -124,9 +127,9 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 		% [code, response_bytes.size(), response]
 	peer.put_data(raw.to_utf8_buffer())
 	var deadline := Time.get_ticks_msec() + 5000
-	while glade.inference_test_in_flight and Time.get_ticks_msec() < deadline:
+	while glade.settings_panel.inference_test_in_flight and Time.get_ticks_msec() < deadline:
 		await process_frame
-	var diagnosis: String = glade.settings_feedback.text
+	var diagnosis: String = glade.settings_panel.settings_feedback.text
 	var safe_diagnosis := not diagnosis.contains(TEST_KEY) and not diagnosis.contains("Authorization: Bearer")
 	var source_status_correct: bool = glade.brain_source_indicator.text == source_before
 	if expected == "Model replied with valid chat JSON":
@@ -135,7 +138,8 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 			and glade.brain_source_indicator.tooltip_text.contains("Settings test succeeded")
 	peer.disconnect_from_host()
 	server.stop()
-	return valid_request and settings_unchanged and source_status_correct and not glade.inference_test_in_flight \
+	return valid_request and settings_unchanged and source_status_correct \
+		and not glade.settings_panel.inference_test_in_flight \
 		and diagnosis.contains(expected) and safe_diagnosis
 
 func _valid_response() -> String:
@@ -143,9 +147,9 @@ func _valid_response() -> String:
 	return JSON.stringify({"choices": [{"message": {"content": content}}]})
 
 func _check_success_indicator(glade: Control, source: String) -> bool:
-	glade.inference_test_source = source
-	glade.inference_test_in_flight = true
-	glade._on_inference_test_completed(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(),
+	glade.settings_panel.inference_test_source = source
+	glade.settings_panel.inference_test_in_flight = true
+	glade.settings_panel._on_inference_test_completed(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(),
 		_valid_response().to_utf8_buffer())
 	return glade.brain_source_indicator.text == "Inference: " + source \
 		and glade.brain_source_indicator.tooltip_text.contains("Settings test succeeded")

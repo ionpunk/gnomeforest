@@ -53,37 +53,41 @@ func _check_fake_store() -> bool:
 	check(settings.write("settings", {"mode": 2, "url": "https://test.invalid/chat/completions", "model": "fixture"}),
 		"writes disposable cloud settings")
 	var glade := _open_glade(directory, store)
-	glade._open_settings()
-	check(glade.key_field.text == "app-test-key" and glade.remember_key_field.button_pressed,
+	glade.settings_panel.open()
+	check(glade.settings_panel.key_field.text == "app-test-key"
+		and glade.settings_panel.remember_key_field.button_pressed,
 		"saved key restores on cloud startup with Remember checked")
-	glade.remember_key_field.button_pressed = false
-	glade._submit_settings()
-	glade._open_settings()
-	check(glade.key_field.text == "app-test-key" and not glade.remember_key_field.button_pressed
+	glade.settings_panel.remember_key_field.button_pressed = false
+	glade.settings_panel._submit_settings()
+	glade.settings_panel.open()
+	check(glade.settings_panel.key_field.text == "app-test-key"
+		and not glade.settings_panel.remember_key_field.button_pressed
 		and not store.entries.has(default_target), "unchecking Remember keeps only the current session key")
-	glade.ambience_volume_field.value = 0.5
-	glade._submit_settings()
+	glade.settings_panel.ambience_volume_field.value = 0.5
+	glade.settings_panel._submit_settings()
 	check(not store.entries.has(default_target), "saving an unrelated setting leaves the key session-only")
-	glade._open_settings()
-	glade.key_field.text = "new-test-key"
-	glade.remember_key_field.button_pressed = true
-	glade._submit_settings()
+	glade.settings_panel.open()
+	glade.settings_panel.key_field.text = "new-test-key"
+	glade.settings_panel.remember_key_field.button_pressed = true
+	glade.settings_panel._submit_settings()
 	var saved_settings := settings.read("settings")
 	check(store.entries.get(default_target) == "new-test-key" and not JSON.stringify(saved_settings).contains("new-test-key"),
 		"explicit opt-in remembers the new key without writing it to settings")
 	store.fail_operation = "::Clear("
-	glade._open_settings()
-	glade.remember_key_field.button_pressed = false
-	glade._submit_settings()
-	glade._open_settings()
-	check(glade.settings_feedback.text.contains("may still be restored") and store.entries.has(default_target)
-		and not glade.remember_key_field.button_pressed, "clear failure keeps warning and preserves the requested choice")
+	glade.settings_panel.open()
+	glade.settings_panel.remember_key_field.button_pressed = false
+	glade.settings_panel._submit_settings()
+	glade.settings_panel.open()
+	check(glade.settings_panel.settings_feedback.text.contains("may still be restored")
+		and store.entries.has(default_target) and not glade.settings_panel.remember_key_field.button_pressed,
+		"clear failure keeps warning and preserves the requested choice")
 	glade.free()
 	store.fail_operation = "::Load("
 	glade = _open_glade(directory, store)
 	check(glade.brain.secret.is_empty() and glade.brain_status.contains("Could not restore"), "startup reports a credential read failure")
-	glade._open_settings()
-	check(glade.settings_feedback.text.contains("1312") and not glade.remember_key_field.button_pressed,
+	glade.settings_panel.open()
+	check(glade.settings_panel.settings_feedback.text.contains("1312")
+		and not glade.settings_panel.remember_key_field.button_pressed,
 		"read failure stays visible in Settings")
 	glade.free()
 	for filename in DirAccess.get_files_at(directory):
@@ -94,7 +98,7 @@ func _check_fake_store() -> bool:
 func _open_glade(directory: String, store: GladeCredentialStore) -> Control:
 	var glade := GLADE.instantiate() as Control
 	glade.settings_file.directory = directory
-	glade.credential_store = store
+	glade.settings_panel.credential_store = store
 	root.add_child(glade)
 	return glade
 
