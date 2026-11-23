@@ -129,6 +129,9 @@ func follow_resident(resident: GladeResident) -> void:
 	set_process(true)
 	follow_changed.emit(resident)
 
+func followed_resident() -> GladeResident:
+	return _followed_resident if is_instance_valid(_followed_resident) else null
+
 func stop_following() -> void:
 	if not is_processing():
 		return
