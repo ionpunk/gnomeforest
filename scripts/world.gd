@@ -599,28 +599,37 @@ func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 		return ""
 	var peer_id: String = str(requested).strip_edges()
 	var peer := _known_social_peer(actor, peer_id)
-	if peer == null or not _can_do(peer, "social"):
+	if peer == null or _bond_score(actor, peer) <= 0 or not _can_do(peer, "social") \
+			or not _model_schedule_allows(peer, "social") or not _has_action_route(peer, "social"):
 		return ""
 	return peer.id
 
 func _choose(actor: GladeResident, action: String) -> void:
 	if actor is POND_FISH:
 		return
-	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
-	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
-	if actor is OWL_RESIDENT and action == "den":
-		destination = actor.nest
-	elif action == "social" or action == "den":
-		destination += Vector2(8 * cast.find(actor), 0)
-	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
-	if action == "read" and route.is_empty():
+	var route := _route_for_action(actor, action)
+	if route.is_empty():
 		return
+	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
 	actor.intent = action
 	actor.goal_activity = goal.activity
 	actor.goal_target = goal.target
 	actor.trail.assign(Array(route).slice(1))
 	if actor.trail.is_empty():
 		_arrive(actor)
+
+func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
+	if not ACTIONS.has(action):
+		return PackedVector2Array()
+	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
+	if actor is OWL_RESIDENT and action == "den":
+		destination = actor.nest
+	elif action == "social" or action == "den":
+		destination += Vector2(8 * cast.find(actor), 0)
+	return map_grid.get_point_path(_cell(actor.spot), _cell(destination))
+
+func _has_action_route(actor: GladeResident, action: String) -> bool:
+	return not _route_for_action(actor, action).is_empty()
 
 func _cell(point: Vector2) -> Vector2i:
 	return Vector2i((point / 8.0).round())
@@ -1214,7 +1223,8 @@ func perception(share_note: bool) -> Array[Dictionary]:
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
 		for action in ACTIONS:
-			if _can_do(actor, action) and _model_schedule_allows(actor, action):
+			if _can_do(actor, action) and _model_schedule_allows(actor, action) \
+					and _has_action_route(actor, action):
 				actions.append(action)
 				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
 		var character := {
@@ -1378,7 +1388,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
 		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
 				and (_unread_note() < 0 or action == "read") \
-				and action in allowed and _can_do(actor, action):
+				and action in allowed and _can_do(actor, action) \
+				and _has_action_route(actor, action):
 			var scheduled_walk := action == "western_walk" or (action == "lookout" and actor.id == "pip")
 			if scheduled_walk and _routine(actor) != action:
 				continue

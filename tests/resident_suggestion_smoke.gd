@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_check_resolver()
 	await _check_schedule_policy_and_boundaries()
 	await _check_revalidation_and_diurnal_compatibility()
+	_check_unreachable_goals()
 	_check_world_application_and_save()
 	_check_companion_preference()
 	print("Resident suggestion checks: %d passed, %d failed" % [checks - failed, failed])
@@ -75,6 +76,8 @@ func _check_companion_preference() -> void:
 	world.open_world(directory, false)
 	var himp: GladeResident = world.cast[0]
 	world.minute = 12 * 60
+	himp.relationships["pip"] = 1
+	world.cast[1].relationships["himp"] = 1
 	var offered := _offered_actions(world, "himp")
 	check(offered.has("social"), "the daytime resident is offered an eligible social goal")
 	var bond_before := world._bond_score(himp, world.cast[1])
@@ -86,7 +89,7 @@ func _check_companion_preference() -> void:
 		"a valid offered social goal accepts a known eligible companion preference")
 	check(world._bond_score(himp, world.cast[1]) == bond_before and world.events.size() == event_count,
 		"a preference proposal alone changes neither bonds nor events")
-	for peer_id: String in ["himp", "unknown", "ripple"]:
+	for peer_id: String in ["himp", "unknown", "ripple", "bramble"]:
 		var invalid_goal := {"thought": "A quiet visit.",
 			"goal": {"activity": "social", "target": "stump", "preferred_companion": peer_id}}
 		world.apply_thoughts({"himp": invalid_goal}, {"himp": offered})
@@ -220,6 +223,28 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 		"ordinary diurnal model actions remain blocked outside their allowed window")
 	world.free()
 	await process_frame
+
+func _check_unreachable_goals() -> void:
+	var world := _open_world("unreachable-goal")
+	world.minute = 14 * 60
+	var moss: GladeResident = world.cast[3]
+	moss.hunger = 20.0
+	moss.intent = "marsh"
+	moss.trail.clear()
+	var pond_cell: Vector2i = world._cell(WORLD.LANDMARKS.pond_shore)
+	check(_offered_actions(world, "moss").has("pond_play"),
+		"a reachable pond recreation goal is offered")
+	world.map_grid.set_point_solid(pond_cell, true)
+	check(not _offered_actions(world, "moss").has("pond_play"),
+		"an unreachable pond recreation goal is omitted")
+	world.apply_thoughts({"moss": {"thought": "The pond looks inviting.",
+		"goal": {"activity": "play", "target": "pond_shore"}}}, {"moss": ["pond_play"]})
+	check(moss.intent == "marsh" and moss.goal_target.is_empty() and moss.trail.is_empty(),
+		"a forged unreachable goal cannot replace the resident's current route")
+	world._choose(moss, "pond_play")
+	check(moss.intent == "marsh", "an unreachable destination cannot complete an action in place")
+	world.map_grid.set_point_solid(pond_cell, false)
+	world.free()
 
 func _open_world(label: String) -> GladeWorld:
 	var directory := "user://resident-policy-%s-%d" % [label, Time.get_ticks_usec()]
