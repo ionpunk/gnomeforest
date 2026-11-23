@@ -71,13 +71,19 @@ func _run_clue_checks() -> void:
 		and clues[0].get("type") == "stone cairn"
 		and clues[0].get("region") == "Rocky Ridge"
 		and clues[0].get("fact") == WORLD.RIDGE_CAIRN_FACT
-		and near_context.get("nearby", []).has("ridge_cairn"),
+		and near_context.get("nearby", {}).get("places", []).has("Rocky Ridge cairn"),
 		"nearby inference context identifies only the factual Rocky Ridge cairn clue")
+	var brain: GladeBrain = BRAIN.new()
+	var prompt_batch: Array[Dictionary] = brain._prompt_context([near_context], 0)
+	var prompt_context: Dictionary = prompt_batch[0].get("world_context", {})
+	var prompt_clues: Array = prompt_context.get("ground_clues", [])
 	_check(offered.has("inspect_cairn")
 		and near_context.get("offered_goals", []).has(
 			{"activity": "inspect_cairn", "target": "ridge_cairn"})
-		and BRAIN.SYSTEM.contains("ground_clues"),
+		and prompt_clues.size() == 1 and prompt_clues[0].get("fact") == WORLD.RIDGE_CAIRN_FACT
+		and BRAIN.SYSTEM.contains("world_context.ground_clues"),
 		"configured inference receives the visible clue and its matching offered goal")
+	brain.free()
 
 	var stale_offered: Array = offered.duplicate()
 	var stale_request := near_context.duplicate(true)
@@ -89,6 +95,12 @@ func _run_clue_checks() -> void:
 		"action": "inspect_cairn"}}, {"himp": stale_offered}, {"himp": stale_request})
 	_check(himp.intent == "brook" and himp.trail.is_empty(),
 		"a previously offered inspection is rejected after the resident leaves the clue's range")
+	var current_far_context := _context_for(world, "himp")
+	world.apply_thoughts({"himp": {"thought": "I will inspect the trail stones.",
+		"action": "inspect_cairn"}}, {"himp": ["inspect_cairn"]},
+		{"himp": current_far_context})
+	_check(himp.intent == "brook" and himp.trail.is_empty(),
+		"a forged current offer cannot make an out-of-range inspection valid")
 
 	himp.spot = near_position
 	himp.position = near_position

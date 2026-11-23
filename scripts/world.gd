@@ -28,6 +28,14 @@ const LANDMARKS := {
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
 	"ridge_cairn": RIDGE_CAIRN_POSITION
 }
+const THOUGHT_LANDMARK_NAMES := {
+	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
+	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
+	"brook": "brook", "den": "root den", "fern": "fern trail",
+	"western_pines": "western pines", "lookout": "far-bank lookout",
+	"pond_shore": "pond shore", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
+	"flower_opening": "Flower Opening"
+}
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
 	"garden": ["garden", "Tending the garden", "The carrots have put on another leaf.", 23],
@@ -1130,21 +1138,6 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 func perception(share_note: bool) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
 	for actor in cast:
-		var nearby: Array[String] = []
-		var relationships: Array[Dictionary] = []
-		for landmark in LANDMARKS:
-			if actor.position.distance_to(LANDMARKS[landmark]) <= 74.0:
-				nearby.append(landmark)
-		if actor is OWL_RESIDENT and actor.position.distance_to(actor.nest) <= 74.0:
-			nearby.append(OWL_GOAL_TARGETS.den)
-		for peer in cast:
-			if peer == actor:
-				continue
-			if actor.position.distance_to(peer.position) <= 74.0:
-				nearby.append(peer.label)
-			var bond := _bond_score(actor, peer)
-			if bond > 0:
-				relationships.append({"resident": peer.label, "familiarity": bond})
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
@@ -1152,23 +1145,22 @@ func perception(share_note: bool) -> Array[Dictionary]:
 			if _can_do(actor, action) and _model_schedule_allows(actor, action):
 				actions.append(action)
 				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
-		var context := {"id": actor.id, "name": actor.label, "species": actor.species,
-			"character": {"voice": actor.thought_voice(), "usual_activities": actor.profile_abilities()},
-			"time": clock_text(), "hunger": roundi(actor.hunger),
-			"activity": activity(actor), "mood": actor.mood_cue(),
-			"relationships": relationships, "recent_thoughts": actor.recent_thoughts(),
-			"nearby": nearby, "offered_actions": actions,
-			"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
-			"offered_goals": offered_goals}
-		var ground_clues: Array[Dictionary] = []
-		if actor.position.distance_to(RIDGE_CAIRN_POSITION) <= RIDGE_CAIRN_SIGHT_RADIUS:
-			ground_clues.append({"id": "ridge_cairn", "type": "stone cairn",
-				"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
-		context["ground_clues"] = ground_clues
-		context.merge(_thought_surroundings(actor))
-		var memories := recent_memories(actor)
-		if not memories.is_empty():
-			context["memories"] = memories
+		var character := {
+			"voice": actor.thought_voice(),
+			"personality": actor.profile_personality(),
+			"usual_activities": actor.profile_abilities()
+		}
+		if actor is OWL_RESIDENT:
+			character["home"] = "deep forest nest"
+		var context := {
+			"id": actor.id,
+			"name": actor.label,
+			"species": actor.species,
+			"character": character,
+			"offered_actions": actions,
+			"offered_goals": offered_goals
+		}
+		context.merge(_thought_situation(actor), true)
 		if share_note and actor.id == "himp":
 			for i in range(notes.size() - 1, -1, -1):
 				if notes[i].get("read", false):
@@ -1180,15 +1172,98 @@ func perception(share_note: bool) -> Array[Dictionary]:
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	return OWL_GOAL_TARGETS if actor is OWL_RESIDENT else {}
 
-func _thought_surroundings(actor: GladeResident) -> Dictionary:
-	return {"region": terrain.region_name_at(actor.position),
-		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type), "day": int(minute / DAY) + 1}
+func _thought_hunger_level(hunger: float) -> String:
+	if hunger >= 65.0:
+		return "very hungry"
+	if hunger >= 45.0:
+		return "hungry"
+	if hunger >= 25.0:
+		return "peckish"
+	return "satisfied"
+
+func _thought_time_period() -> String:
+	var hour := int(posmod(minute, DAY) / 60)
+	if hour < 6:
+		return "night"
+	if hour < 12:
+		return "morning"
+	if hour < 18:
+		return "afternoon"
+	return "evening"
+
+func _thought_nearby(actor: GladeResident) -> Dictionary:
+	var places: Array[String] = []
+	var residents: Array[String] = []
+	for landmark: String in LANDMARKS:
+		if actor.spot.distance_to(LANDMARKS[landmark]) <= 74.0:
+			places.append(str(THOUGHT_LANDMARK_NAMES.get(landmark, landmark)))
+	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+		places.append("deep forest nest")
+	for peer in cast:
+		if peer != actor and actor.spot.distance_to(peer.spot) <= 74.0:
+			residents.append(peer.label)
+	return {"places": places, "residents": residents}
+
+func _thought_ground_clues(actor: GladeResident) -> Array[Dictionary]:
+	var clues: Array[Dictionary] = []
+	if actor.spot.distance_to(RIDGE_CAIRN_POSITION) <= RIDGE_CAIRN_SIGHT_RADIUS:
+		clues.append({"id": "ridge_cairn", "type": "stone cairn",
+			"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
+	return clues
+
+func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
+	var relationships: Array[Dictionary] = []
+	for peer in cast:
+		if peer == actor:
+			continue
+		var bond := _bond_score(actor, peer)
+		if bond > 0:
+			relationships.append({"resident": peer.label, "familiarity": bond})
+	return relationships
+
+func _thought_location(actor: GladeResident) -> Dictionary:
+	var region := terrain.region_name_at(actor.spot)
+	var place := region
+	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+		place = "deep forest nest"
+	elif actor is OWL_RESIDENT and actor.goal_target == OWL_GOAL_TARGETS.den:
+		place = "trail toward the deep forest nest"
+	return {"region": region, "place": place}
+
+func _thought_situation(actor: GladeResident) -> Dictionary:
+	return {
+		"time": clock_text(),
+		"time_period": _thought_time_period(),
+		"needs": {
+			"hunger": roundi(actor.hunger),
+			"hunger_level": _thought_hunger_level(actor.hunger)
+		},
+		"hunger": roundi(actor.hunger),
+		"activity": activity(actor),
+		"mood": actor.mood_cue(),
+		"relationships": _thought_relationships(actor),
+		"nearby": _thought_nearby(actor),
+		"ground_clues": _thought_ground_clues(actor),
+		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
+		"location": _thought_location(actor),
+		"region": terrain.region_name_at(actor.spot),
+		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type),
+		"day": int(minute / DAY) + 1,
+		"recent_thoughts": actor.recent_thoughts(),
+		"recent_events": recent_memories(actor)
+	}
 
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
-	var surroundings := _thought_surroundings(actor)
-	for fact: String in surroundings:
-		if surroundings[fact] != request.get(fact):
+	var current := _thought_situation(actor)
+	for fact: String in ["activity", "mood", "time_period", "relationships",
+			"nearby", "ground_clues", "goal", "location", "region", "weather",
+			"day", "recent_thoughts"]:
+		if current.get(fact) != request.get(fact):
 			return false
+	var current_needs: Dictionary = current.needs
+	var request_needs: Dictionary = request.get("needs", {})
+	if current_needs.get("hunger_level") != request_needs.get("hunger_level"):
+		return false
 	return true
 
 func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {}) -> int:
