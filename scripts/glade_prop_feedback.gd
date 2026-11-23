@@ -147,9 +147,14 @@ func _extract_trees(layer: TileMapLayer) -> void:
 				layer.erase_cell(cell + Vector2i(x, y))
 		var key := "tree:%d:%d" % [cell.x, cell.y]
 		var position := Vector2(cell * TILE_SIZE) + Vector2(48.0, 80.0)
-		_add_prop(&"tree", key, source.texture, Rect2(atlas_cell * TILE_SIZE, Vector2i.ONE * (TILE_SIZE * 3)), position)
+		var navigation_footprint := Rect2(Vector2(cell * TILE_SIZE),
+			Vector2.ONE * (TILE_SIZE * 3))
+		_add_prop(&"tree", key, source.texture,
+			Rect2(atlas_cell * TILE_SIZE, Vector2i.ONE * (TILE_SIZE * 3)),
+			position, navigation_footprint)
 
-func _add_prop(kind: StringName, key: String, atlas: Texture2D, region: Rect2, position: Vector2) -> void:
+func _add_prop(kind: StringName, key: String, atlas: Texture2D, region: Rect2,
+		position: Vector2, navigation_footprint: Rect2 = Rect2()) -> void:
 	var pivot := Node2D.new()
 	pivot.name = key.replace(":", "_")
 	pivot.position = position
@@ -179,7 +184,8 @@ func _add_prop(kind: StringName, key: String, atlas: Texture2D, region: Rect2, p
 		pivot.add_child(glow)
 		pivot.move_child(glow, 0)
 	props.append({"key": key, "kind": kind, "pivot": pivot, "sprite": sprite, "glow": glow,
-		"rest_position": pivot.position, "cooldown": 0.0, "sway": 1.0})
+		"rest_position": pivot.position, "cooldown": 0.0, "sway": 1.0,
+		"navigation_footprint": navigation_footprint})
 
 func _make_glow_texture() -> GradientTexture2D:
 	var gradient := Gradient.new()

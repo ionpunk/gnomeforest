@@ -4,7 +4,7 @@ extends Node2D
 signal changed
 signal character_sound_requested(cue: StringName, world_position: Vector2)
 
-const STEP := 0.55
+const STEP := GladeResident.VISUAL_STEP_SECONDS
 const DAY := 1440
 const START := 7 * 60 + 20
 const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
@@ -297,7 +297,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	else:
 		record("You returned to the glade.%s" % recap)
 	for resident in cast:
-		resident.position = resident.spot
+		resident.reset_visual_position()
 	_refresh_decor()
 	if _interactive:
 		var action_audio := ACTION_AUDIO.new()
@@ -372,6 +372,7 @@ func _build_grid() -> void:
 	map_grid.cell_size = Vector2(8, 8)
 	map_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	map_grid.update()
+	var scenery_obstacles := terrain.resident_navigation_obstacles()
 	var route_tiles: Dictionary = {}
 	var routes: Array = GLADE_TERRAIN.TRAILS.duplicate()
 	routes.append(GLADE_TERRAIN.EAST_TRAIL)
@@ -389,9 +390,20 @@ func _build_grid() -> void:
 			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
 			var pond_water := GLADE_TERRAIN.POND.contains_water(point)
 			var blocked := (clearing > 1.0 and not open_trail) or (water < 1.1 and not bridge_approach) or pond_water
-			blocked = blocked or Rect2(105, 48, 76, 65).has_point(point)
-			blocked = blocked or Rect2(215, 75, 91, 39).has_point(point)
 			map_grid.set_point_solid(Vector2i(x, y), blocked)
+	_apply_navigation_obstacles(map_grid, scenery_obstacles)
+
+func _apply_navigation_obstacles(grid: AStarGrid2D, obstacles: Array[Rect2]) -> void:
+	for obstacle: Rect2 in obstacles:
+		var first_x := ceili(obstacle.position.x / 8.0)
+		var first_y := ceili(obstacle.position.y / 8.0)
+		var end_x := ceili(obstacle.end.x / 8.0)
+		var end_y := ceili(obstacle.end.y / 8.0)
+		for y in range(first_y, end_y):
+			for x in range(first_x, end_x):
+				var cell := Vector2i(x, y)
+				if grid.region.has_point(cell) and obstacle.has_point(Vector2(x * 8.0, y * 8.0)):
+					grid.set_point_solid(cell, true)
 
 func _add_resident(id: String, title: String, kind: String, sheet: Texture2D, start: Vector2,
 		nocturnal_schedule: bool = false) -> void:
@@ -419,7 +431,7 @@ func _process(delta: float) -> void:
 			persist()
 		changed.emit()
 	for resident in cast:
-		resident.step_visual(delta)
+		resident.step_visual(delta, accumulator)
 	ambient_wildlife.step(delta, cast)
 
 func advance() -> void:
@@ -435,7 +447,7 @@ func advance() -> void:
 		if inference_available and actor.trail.is_empty() and actor.until <= minute:
 			_choose(actor, _routine(actor))
 		if not actor.trail.is_empty():
-			actor.spot = actor.trail.pop_front()
+			actor.begin_visual_step(actor.trail.pop_front())
 			if actor.trail.is_empty():
 				_arrive(actor)
 	if inference_available:
@@ -1553,7 +1565,30 @@ func _restore(saved: Dictionary) -> void:
 							actor.relationships[peer_id] = score
 		for point: Array in state.get("trail", []):
 			actor.trail.append(Vector2(point[0], point[1]))
+	_reroute_restored_trails()
 	_normalize_relationships()
+
+func _reroute_restored_trails() -> void:
+	for actor: GladeResident in cast:
+		if actor is POND_FISH or actor.trail.is_empty():
+			continue
+		var crosses_scenery := false
+		for point: Vector2 in actor.trail:
+			var cell := _cell(point)
+			if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
+				crosses_scenery = true
+				break
+		if not crosses_scenery:
+			continue
+		var start_cell := _cell(actor.spot)
+		var destination_cell := _cell(actor.trail.back())
+		if not map_grid.region.has_point(start_cell) or map_grid.is_point_solid(start_cell) \
+				or not map_grid.region.has_point(destination_cell) \
+				or map_grid.is_point_solid(destination_cell):
+			continue
+		var route := map_grid.get_point_path(start_cell, destination_cell)
+		if not route.is_empty():
+			actor.trail.assign(Array(route).slice(1))
 
 func _restore_owl_nest(raw: Variant) -> Vector2:
 	if raw is Array and raw.size() == 2 \
