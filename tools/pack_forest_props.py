@@ -1,4 +1,4 @@
-"""Pack and color-match selected local pixelart-50m forest sprites for Godot."""
+"""Legacy packer for existing forest art; do not use it to generate new sprites."""
 
 import argparse
 from pathlib import Path

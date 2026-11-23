@@ -1,4 +1,4 @@
-"""Normalize selected SpriteDiffusion candidates into Gnome World's atlases."""
+"""Legacy packer for existing assets; new sprite generation uses ComfyUI only."""
 
 from pathlib import Path
 
