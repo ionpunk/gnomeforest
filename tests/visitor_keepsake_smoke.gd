@@ -102,11 +102,14 @@ func _initialize() -> void:
 	check(world.notes.size() == 1 and not bool(world.notes[0].read),
 		"leaving the keepsake preserves the existing unread-note flow")
 	var himp: GladeResident = world.cast[0]
-	check(world._can_do(himp, "read") and world._routine(himp) == "read",
-		"offline Himp can make his ordinary post visit for the unobserved acorn")
+	check(world._can_do(himp, "read") and world._routine(himp) != "read",
+		"the post remains available to inference without an authored read routine")
 	himp.spot = GladeWorld.LANDMARKS.post
 	himp.position = himp.spot
 	himp.until = world.minute - 1
+	var post_request: Dictionary = world.perception(false)[0]
+	world.apply_thoughts({"himp": {"thought": "The mailbox has a little surprise.", "action": "read"}},
+		{}, {"himp": post_request})
 	glade.call("_open_resident", 0)
 	(glade.get("resident_tabs") as TabContainer).current_tab = 2
 	world._process(GladeWorld.STEP)

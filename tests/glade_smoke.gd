@@ -37,10 +37,17 @@ func _run() -> void:
 	check(world.notes[0].text == "The ferns look lovely today.", "note is normalized")
 	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(5, 6)) == Vector2i(11, 7),
 		"leaving a note updates the mailbox tile immediately")
-	check(not world.perception(false)[0].has("visitor_note"), "notes are private by default")
+	var mailbox_context: Dictionary = world.perception(false)[0]
+	check(not mailbox_context.has("visitor_note"), "notes are private by default")
+	check(mailbox_context.mailbox.unread_count == 1 and mailbox_context.offered_actions.has("read"),
+		"Himp's inference sees unread-mail facts and a mailbox option")
+	world.apply_thoughts({"himp": {"thought": "I should see if a note is waiting.", "action": "read"}},
+		{}, {"himp": mailbox_context})
+	check(not world.notes[0].read and world.cast[0].intent == "read",
+		"the inference proposal starts a post visit without marking the message read")
 	for tick in 420:
 		world.advance()
-	check(world.notes[0].read, "Himp walked to the post and read the note")
+	check(world.notes[0].read, "Himp reads the note after reaching the post")
 	check(world.perception(true)[0].get("visitor_note") == world.notes[0].text, "opt-in supplies the read note to Himp")
 	check(not world.perception(true)[1].has("visitor_note"), "animal context does not contain notes")
 	check(world.garden > 0, "Himp tended the garden")
@@ -114,15 +121,14 @@ func _run() -> void:
 	after_absence.open_world(directory, false)
 	check(after_absence.minute == prior_minute + GladeWorld.DAY, "offline catch-up advances up to one day")
 	check(after_absence.notes[0].read, "catch-up preserves note memory")
-	check(after_absence.notes[1].read, "Himp read the new note while the visitor was away")
-	var catch_up_reply: String = after_absence.notes[1].get("reply", "")
-	check(not catch_up_reply.is_empty(), "Himp replies to a note he reads during catch-up")
-	check(after_absence.persist() and journal.read("world").notes[1].get("reply", "") == catch_up_reply,
-		"the reply from catch-up persists on that note")
+	check(not after_absence.notes[1].read and after_absence.notes[1].get("reply", "").is_empty(),
+		"offline catch-up leaves new mail unread without an inference proposal")
+	check(after_absence.persist() and not journal.read("world").notes[1].read,
+		"unread state survives a safe save")
 	var recap: String = after_absence.events[0].text
 	check(recap.contains("1440 glade minutes away"), "the journal recap gives the simulated absence duration")
-	check(recap.contains("Himp read") and recap.contains("garden") and recap.contains("stump"),
-		"the journal recap describes reading, gardening, and meeting during catch-up")
+	check(not recap.contains("Himp read") and recap.contains("garden") and recap.contains("stump"),
+		"the journal recap describes gardening and meetings without inventing a mail decision")
 	check(not recap.contains(away_note), "the recap does not quote the note")
 	after_absence.free()
 	_check_meal_recaps(directory)
@@ -890,11 +896,21 @@ func _check_note_history(parent_directory: String) -> void:
 	var first := "The ferns are lovely now.\nSee you tomorrow, Himp."
 	glade.note_entry.text = first
 	glade.note_dialog.confirmed.emit()
-	while glade.world.minute < GladeWorld.DAY:
-		glade.world.advance()
-	check(glade.world.notes.size() == 1 and glade.world.notes[0].read, "an inference-ready resident reads the first note")
+	var first_request: Dictionary = glade.world.perception(false)[0]
+	check(first_request.mailbox.unread_count == 1 and first_request.offered_actions.has("read"),
+		"the first note becomes a fact and offered inference action")
+	glade.world.apply_thoughts({"himp": {"thought": "A visitor left a kind note.", "action": "read"}},
+		{}, {"himp": first_request})
+	for tick in 200:
+		if glade.world.notes[0].read:
+			break
+		glade.world._process(GladeWorld.STEP)
+	check(glade.world.notes.size() == 1 and glade.world.notes[0].read,
+		"a current inference proposal reads the first note after reaching the post")
 	var reply: String = glade.world.notes[0].get("reply", "")
 	check(not reply.is_empty(), "reading a note records its reply")
+	while glade.world.minute < GladeWorld.DAY:
+		glade.world._process(GladeWorld.STEP)
 	var second := "I followed the brook today.\n" + "A pebble\n".repeat(17) + "[Alder shade]"
 	glade._open_note()
 	glade.note_entry.text = second
@@ -935,6 +951,21 @@ func _check_note_history(parent_directory: String) -> void:
 	for tick in GladeWorld.DAY:
 		if reopened.world.notes[1].read:
 			break
+		if tick == 0:
+			var himp: GladeResident = reopened.world.cast[0]
+			himp.spot = GladeWorld.LANDMARKS.home
+			himp.position = himp.spot
+			himp.trail.clear()
+			himp.intent = "rest"
+			himp.goal_activity = "rest"
+			himp.goal_target = "home"
+			himp.hunger = 24.0
+			var second_request: Dictionary = reopened.world.perception(false)[0]
+			check(second_request.mailbox.unread_count == 1 and second_request.offered_actions.has("read"),
+				"reopened unread mail still offers a post visit")
+			reopened.world.apply_thoughts(
+				{"himp": {"thought": "Another message is waiting at the post.", "action": "read"}},
+				{}, {"himp": second_request})
 		reopened.world._process(GladeWorld.STEP)
 	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Himp",
 		"the open history updates when Himp reads a note")
