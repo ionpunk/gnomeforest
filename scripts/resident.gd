@@ -2,7 +2,8 @@ class_name GladeResident
 extends AnimatedSprite2D
 
 const ROWS := ["down", "left", "right", "up"]
-const WALK_PIXELS_PER_SECOND := 29.0
+const VISUAL_STEP_SECONDS := 0.55
+const PATH_NODE_SPACING := 8.0
 const THOUGHT_HISTORY_LIMIT := 10
 # Native-pixel contact shadow: 26 x 11 world pixels, drawn crisp under the feet.
 const SHADOW_SIZE := Vector2i(26, 11)
@@ -60,6 +61,9 @@ var preferred_companion_id := ""
 var relationships: Dictionary = {}
 var last_item_action := ""
 var facing := "down"
+var _visual_target := Vector2.ZERO
+var _visual_step_start := Vector2.ZERO
+var _visual_step_elapsed := VISUAL_STEP_SECONDS
 
 func configure(identity: String, display_name: String, kind: String, sheet: Texture2D) -> void:
 	id = identity
@@ -204,18 +208,47 @@ func _build_thought_bubble() -> void:
 	add_child(thought_bubble)
 	thought_bubble.hide()
 
-func movement_speed() -> float:
-	return WALK_PIXELS_PER_SECOND
+func begin_visual_step(next_spot: Vector2) -> void:
+	_visual_step_start = position
+	spot = next_spot
+	_visual_target = next_spot
+	_visual_step_elapsed = 0.0
 
-func step_visual(delta: float) -> void:
-	var movement := spot - position
-	if movement.length_squared() < 0.25:
+func reset_visual_position() -> void:
+	position = spot
+	_visual_target = spot
+	_visual_step_start = spot
+	_visual_step_elapsed = VISUAL_STEP_SECONDS
+	play("idle_" + facing)
+
+func movement_speed() -> float:
+	# A* can advance diagonally, so this is the fastest per-step pace shown in Attributes.
+	return PATH_NODE_SPACING * sqrt(2.0) / VISUAL_STEP_SECONDS
+
+func step_visual(delta: float, elapsed_in_step := -1.0) -> void:
+	# Keep direct spot updates (including the pond fish) on the same smooth cadence.
+	if spot != _visual_target:
+		_visual_target = spot
+		_visual_step_start = position
+		_visual_step_elapsed = 0.0
+	if position.distance_squared_to(spot) < 0.25:
 		position = spot
+		_visual_step_start = spot
+		_visual_step_elapsed = VISUAL_STEP_SECONDS
 		play("idle_" + facing)
 		return
-	position = position.move_toward(spot, movement_speed() * delta)
-	if absf(movement.x) > absf(movement.y):
-		facing = "left" if movement.x < 0 else "right"
+	var step_movement := spot - _visual_step_start
+	if elapsed_in_step >= 0.0:
+		_visual_step_elapsed = clampf(elapsed_in_step, 0.0, VISUAL_STEP_SECONDS)
 	else:
-		facing = "up" if movement.y < 0 else "down"
-	play("walk_" + facing)
+		_visual_step_elapsed = minf(VISUAL_STEP_SECONDS, _visual_step_elapsed + delta)
+	position = _visual_step_start.lerp(spot, _visual_step_elapsed / VISUAL_STEP_SECONDS)
+	if absf(step_movement.x) > absf(step_movement.y):
+		facing = "left" if step_movement.x < 0 else "right"
+	else:
+		facing = "up" if step_movement.y < 0 else "down"
+	if _visual_step_elapsed >= VISUAL_STEP_SECONDS:
+		position = spot
+		play("idle_" + facing)
+	else:
+		play("walk_" + facing)
