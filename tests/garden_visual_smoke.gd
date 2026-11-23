@@ -58,6 +58,19 @@ func _run() -> void:
 				_check(world.journal.revision == save_revision,
 					"%s bed %d stage %d visual refresh writes no save" % [crop_id, plot_index, stage])
 
+	world.garden_lifecycle.reset()
+	world.garden_plot_growth = [0, 0, 0]
+	_check(world.garden_lifecycle.sort_seeds("bed_0", "carrot"),
+		"sorting seeds produces a pending garden-bed state")
+	world._refresh_decor()
+	_check(state_layer.get_cell_source_id(PLOT_CELLS[0]) == 1
+		and state_layer.get_cell_atlas_coords(PLOT_CELLS[0])
+			== TERRAIN.GARDEN_SEED_TRAY_ATLAS,
+		"sorted seeds appear as a tray on the selected empty bed")
+	_check(world.map_grid.get_point_path(start, destination) == baseline_path
+		and _route_solidity(world, baseline_path) == baseline_route_solids,
+		"the seed tray leaves garden navigation and collision unchanged")
+
 	world.garden_plot_growth = [0, 3, 3]
 	world.garden_lifecycle.sync_growth_stages(world.garden_plot_growth)
 	var himp: GladeResident = world.cast[0]

@@ -803,7 +803,7 @@ func _history_record_category(kind: String) -> String:
 	if kind in ["visitor_note_submission", "visitor_acorn_placed", "visitor_acorn_moved"]:
 		return "Visitor moments"
 	if kind in ["rain_memory", "shared_path_stage", "shared_path_completion", "resident_milestone",
-			"garden_harvest", "stump_meeting", "flower_stewardship_stage"]:
+			"garden_harvest", "garden_seed_sorting", "stump_meeting", "flower_stewardship_stage"]:
 		return "Resident events"
 	return "World moments"
 
@@ -870,6 +870,12 @@ func _history_record_title(kind: String, record: Dictionary) -> String:
 		"flower_stewardship_stage": return "Flower Opening stewardship · stage %d" % int(record.get("value", -1))
 		"resident_milestone": return "A resident reached a milestone"
 		"garden_harvest": return "A garden crop was harvested"
+		"garden_seed_sorting":
+			var crop_id := str(record.get("subject_id", ""))
+			var bed_number := int(record.get("value", -1))
+			if crop_id in ["carrot", "turnip"] and bed_number in [1, 2, 3]:
+				return "%s seeds sorted for garden bed %d" % [crop_id.capitalize(), bed_number]
+			return "Garden seeds sorted"
 		"stump_meeting": return "Residents met at the stump"
 		"seasonal_change": return "The season changed"
 		"visitor_note_submission": return "A note was left at the letter post"
@@ -912,6 +918,13 @@ func _history_record_detail(kind: String, record: Dictionary) -> String:
 			return "Season transition recorded"
 		"garden_harvest":
 			return "Harvest recorded from the garden"
+		"garden_seed_sorting":
+			var crop_id := str(record.get("subject_id", ""))
+			var bed_number := int(record.get("value", -1))
+			if crop_id in ["carrot", "turnip"] and bed_number in [1, 2, 3]:
+				return "%s seed packet · Bed %d is ready for tending" % [
+					crop_id.capitalize(), bed_number]
+			return "Garden seed sorting recorded"
 		"resident_milestone":
 			return "Resident milestone recorded"
 		"rain_memory":
