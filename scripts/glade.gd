@@ -1186,6 +1186,7 @@ func _refresh_portraits() -> void:
 			button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.pressed.connect(_open_resident.bind(index))
+			button.gui_input.connect(_on_portrait_gui_input.bind(index))
 			portrait_row.add_child(button)
 			portrait_buttons.append(button)
 		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 112.0 * portrait_buttons.size())
@@ -1217,7 +1218,7 @@ func _refresh_sleep_cues() -> void:
 	for resident: GladeResident in world.cast:
 		var cue := resident.get_node_or_null("SleepCue") as GladeSleepCue
 		if cue == null:
-			cue = SLEEP_CUE.new()
+			cue = GladeSleepCue.new()
 			cue.name = "SleepCue"
 			resident.add_child(cue)
 		cue.visible = resident.trail.is_empty() and resident.intent in [
