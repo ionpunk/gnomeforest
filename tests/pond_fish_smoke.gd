@@ -25,13 +25,15 @@ func _check_offline_routines() -> void:
 	var fish := world.get_node("Ripple") as FISH
 	check(fish in world.cast and fish.species == "fish" and fish.spot == FISH.DEFAULT_HABITAT,
 		"Ripple joins the selectable cast at his pond habitat")
-	var down_size := _fish_pose_size(fish, "idle_down")
-	var up_size := _fish_pose_size(fish, "idle_up")
-	var left_size := _fish_pose_size(fish, "idle_left")
-	var right_size := _fish_pose_size(fish, "idle_right")
+	var down_size := _fish_pose_size(fish, "walk_down")
+	var up_size := _fish_pose_size(fish, "walk_up")
+	var left_size := _fish_pose_size(fish, "walk_left")
+	var right_size := _fish_pose_size(fish, "walk_right")
 	check(down_size.y > down_size.x and up_size.y > up_size.x
 		and left_size.x > left_size.y and right_size.x > right_size.y,
 		"vertical fish use overhead north/south artwork while horizontal poses retain their direction")
+	check(down_size.x <= 17 and up_size.x <= 17,
+		"all north/south swim poses keep their narrower native-pixel silhouette")
 	var safe_area := Rect2i(FISH.SWIM_BOUNDS.grow(13))
 	var area_is_water := true
 	for y in range(safe_area.position.y, safe_area.end.y + 1):
@@ -166,11 +168,15 @@ func _open_world() -> GladeWorld:
 	return world
 
 func _fish_pose_size(fish: GladeResident, animation: StringName) -> Vector2i:
-	var texture := fish.sprite_frames.get_frame_texture(animation, 0) as AtlasTexture
-	var source := texture.atlas.get_image()
-	var frame := source.get_region(Rect2i(texture.region.position, texture.region.size))
-	var bounds := frame.get_used_rect()
-	return bounds.size
+	var maximum := Vector2i.ZERO
+	for frame_index in fish.sprite_frames.get_frame_count(animation):
+		var texture := fish.sprite_frames.get_frame_texture(animation, frame_index) as AtlasTexture
+		var source := texture.atlas.get_image()
+		var frame := source.get_region(Rect2i(texture.region.position, texture.region.size))
+		var bounds := frame.get_used_rect()
+		maximum.x = maxi(maximum.x, bounds.size.x)
+		maximum.y = maxi(maximum.y, bounds.size.y)
+	return maximum
 
 func check(condition: bool, label: String) -> void:
 	if condition:
