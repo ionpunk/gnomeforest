@@ -61,11 +61,11 @@ def profile(draw: ImageDraw.ImageDraw, stride: int) -> None:
     draw.ellipse((5, 13, 26, 27), fill=BODY_DARK, outline=EDGE)
     draw.polygon([(5, 17), (7, 9), (13, 5), (17, 7), (21, 5), (26, 9),
                   (28, 14), (27, 20), (22, 25), (12, 26), (7, 23)], fill=BODY, outline=EDGE)
-    draw.polygon([(8, 15), (11, 10), (18, 9), (23, 12), (25, 16), (23, 21),
-                  (18, 24), (12, 23), (8, 20)], fill=FACE, outline=EDGE)
-    eye(draw, 17, 15)
+    draw.polygon([(10, 15), (12, 10), (18, 9), (23, 12), (25, 16), (23, 21),
+                  (18, 24), (12, 23), (10, 20)], fill=FACE, outline=EDGE)
+    eye(draw, 18, 15)
     draw.polygon([(23, 16), (29, 18), (23, 20)], fill=BEAK, outline=EDGE)
-    draw.line((10, 13, 13, 10), fill=FACE_SHADE)
+    draw.line((12, 13, 14, 10), fill=FACE_SHADE)
     draw.polygon([(8, 19), (11, 20), (16, 24), (12, 24)], fill=BODY_LIGHT)
     draw.polygon([(17, 10), (20, 7), (23, 10)], fill=BODY_LIGHT)
     talon(draw, 12 - stride, 27, stride < 0)
