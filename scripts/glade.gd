@@ -1810,11 +1810,11 @@ func _inference_test_request(mode: int, model: String, secret: String) -> Dictio
 			{"role": "system", "content": "Return a JSON object with one test entry containing thought and action strings. The action must be empty."},
 			{"role": "user", "content": "Return a short diagnostic thought for a fictional test resident."}
 		],
-		"temperature": 0.7,
-		"max_completion_tokens": 64,
+		"max_completion_tokens": 256,
 		"stream": false
 	}
 	if mode == 1:
+		request_body["temperature"] = 0.7
 		request_body["response_format"] = {"type": "json_object"}
 	return {"headers": headers, "body": JSON.stringify(request_body)}
 

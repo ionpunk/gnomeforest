@@ -43,8 +43,10 @@ func _run() -> void:
 	var cloud_request: Dictionary = glade._inference_test_request(2, "exact-cloud-model", TEST_KEY)
 	check(cloud_request.headers.has("Authorization: Bearer " + TEST_KEY)
 		and cloud_request.body.contains("\"model\":\"exact-cloud-model\"")
+		and cloud_request.body.contains("\"max_completion_tokens\":256")
+		and not cloud_request.body.contains("\"temperature\"")
 		and not cloud_request.body.contains(TEST_KEY),
-		"Cloud test uses the exact entered model and sends the key only in Authorization")
+		"Cloud test omits temperature, allows a short reasoning reply, and sends the key only in Authorization")
 	var redacted: String = glade._format_inference_test_result(HTTPRequest.RESULT_SUCCESS, 503,
 		"Authorization: Bearer " + TEST_KEY, TEST_KEY)
 	check(not redacted.contains(TEST_KEY) and not redacted.contains("Authorization: Bearer"),
@@ -83,8 +85,9 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var valid_request := request.contains("POST /v1/chat/completions ") \
 		and not request.to_lower().contains("authorization:") \
 		and request_body.contains("\"model\":\"exact-model-id\"") \
-		and request_body.contains("\"max_completion_tokens\":64") \
+		and request_body.contains("\"max_completion_tokens\":256") \
 		and not request_body.contains("\"max_tokens\"") \
+		and request_body.contains("\"temperature\":0.7") \
 		and request_body.contains("\"stream\":false") \
 		and request_body.contains("\"response_format\":{\"type\":\"json_object\"}")
 	var settings_unchanged: bool = JSON.stringify(glade.settings_file.read("settings")) == saved_settings_before \
