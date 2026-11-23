@@ -8,7 +8,8 @@ const MAX_PARTICIPANTS := 6
 const ALLOWED_KEY_CHARS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:_-"
 const ALLOWED_KINDS := ["rain_memory", "shared_path_stage", "shared_path_completion",
 	"flower_stewardship_stage", "resident_milestone", "garden_harvest", "stump_meeting",
-	"seasonal_change", "visitor_note_submission", "visitor_acorn_placed", "visitor_acorn_moved"]
+	"garden_seed_sorting", "seasonal_change", "visitor_note_submission", "visitor_acorn_placed",
+	"visitor_acorn_moved"]
 const KNOWN_RESIDENTS := ["himp", "pip", "bramble", "moss", "ripple", "owl"]
 
 var records: Array[Dictionary] = []

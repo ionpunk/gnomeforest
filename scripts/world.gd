@@ -39,6 +39,7 @@ const THOUGHT_LANDMARK_NAMES := {
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
 	"garden": ["garden", "Tending the garden", "The carrots have put on another leaf.", 23],
+	"sort_seeds": ["garden", "Sorting garden seeds", "The seeds are ready for the next bed.", 20],
 	"harvest": ["garden", "Harvesting a carrot", "A carrot would make a good little meal.", 17],
 	"read": ["post", "Checking the letter post", "A letter makes the grove feel a little less far away.", 13],
 	"forage": ["berries", "Foraging for berries", "The darkest berries are always the sweetest.", 17],
@@ -313,6 +314,7 @@ func _catch_up(saved_at: float) -> String:
 		return ""
 	var notes_read_before := _read_note_count()
 	var garden_before := garden
+	var seed_sorts_before := _world_history_kind_count("garden_seed_sorting")
 	var social_before := last_social
 	var western_visit_before := last_western_visit_day
 	var meals_before: Dictionary = meals_eaten.duplicate()
@@ -343,6 +345,11 @@ func _catch_up(saved_at: float) -> String:
 		highlights.append("Himp tended the garden.")
 	elif garden_tendings > 1:
 		highlights.append("Himp tended the garden %d times." % garden_tendings)
+	var seed_sorts := _world_history_kind_count("garden_seed_sorting") - seed_sorts_before
+	if seed_sorts == 1:
+		highlights.append("Himp sorted seeds for a garden bed.")
+	elif seed_sorts > 1:
+		highlights.append("Himp sorted seeds for %d garden beds." % seed_sorts)
 	if last_social != social_before:
 		highlights.append("Residents met at the stump.")
 	if last_western_visit_day != western_visit_before:
@@ -528,6 +535,11 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		var day := int(minute / DAY)
 		return actor.id == "himp" and hour >= 16 and hour < 17 and day % 3 == 1 \
 			and last_flute_day != day and actor.hunger < 40.0
+	if action == "sort_seeds":
+		var hour := minute % DAY / 60.0
+		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
+			and actor.trail.is_empty() and actor.spot.distance_to(LANDMARKS.garden) <= 48.0 \
+			and garden_lifecycle.next_empty_bed() >= 0
 	if action in ["forage_insects", "marsh", "marsh_rest"]:
 		return actor.id == "moss"
 	if FOOD.has(action):
@@ -672,6 +684,16 @@ func _arrive(actor: GladeResident) -> void:
 			if newly_ripe:
 				final_thought = "A bit of orange is showing through the soil."
 			record("Himp tended the carrot patch.")
+		"sort_seeds":
+			var sorted_bed := _sort_garden_seeds(actor)
+			if sorted_bed >= 0:
+				var bed_crop: String = str(garden_lifecycle.beds[
+					GardenLifecycle.BED_IDS[sorted_bed]].get("crop_id", "carrot"))
+				final_thought = "The %s seeds are sorted for garden bed %d, ready for tending." % [
+					bed_crop, sorted_bed + 1]
+			else:
+				actor.until = minute + 4
+				final_thought = "That garden bed is not ready for seed sorting."
 		"harvest":
 			var ripe_plot := _first_ripe_garden_plot()
 			if _can_do(actor, action) and ripe_plot >= 0:
@@ -765,6 +787,27 @@ func _remember_item(actor: GladeResident, action: String) -> String:
 		memory = ITEM_RECOLLECTIONS[action]
 	actor.last_item_action = action
 	return memory
+
+func _sort_garden_seeds(actor: GladeResident) -> int:
+	if not _can_do(actor, "sort_seeds"):
+		return -1
+	var bed_index := garden_lifecycle.next_empty_bed()
+	if bed_index < 0:
+		return -1
+	var bed_id: String = GardenLifecycle.BED_IDS[bed_index]
+	var crop_id := GardenLifecycle.crop_for_season(current_season())
+	var day := int(minute / DAY)
+	var previous_history := world_history_ledger.capture_state()
+	var idempotency_key := "garden_seed_sort:%s:%d:%d" % [actor.id, minute, bed_index]
+	if not world_history_ledger.append_record(idempotency_key, "garden_seed_sorting",
+			day, ["himp"], terrain.region_name_at(actor.spot), crop_id, bed_index + 1):
+		return -1
+	if not garden_lifecycle.sort_seeds(bed_id, crop_id):
+		world_history_ledger.restore_state(previous_history)
+		return -1
+	record("%s sorted %s seeds for garden bed %d." % [actor.label, crop_id, bed_index + 1])
+	_refresh_decor()
+	return bed_index
 
 func _set_thought(actor: GladeResident, value: String) -> void:
 	actor.add_thought(value, _interactive and not _catching_up)
@@ -1190,6 +1233,14 @@ func perception(share_note: bool) -> Array[Dictionary]:
 			"offered_goals": offered_goals
 		}
 		context.merge(_thought_situation(actor), true)
+		if actions.has("sort_seeds"):
+			var seed_bed_index := garden_lifecycle.next_empty_bed()
+			if seed_bed_index >= 0:
+				context["garden_seed_sorting"] = {
+					"bed": GardenLifecycle.BED_IDS[seed_bed_index],
+					"crop": GardenLifecycle.crop_for_season(current_season()),
+					"state": "empty; seeds unsorted",
+				}
 		if actor.id == "himp":
 			var unread_index := _unread_note()
 			var mailbox := {"unread_count": _unread_note_count()}
@@ -1346,6 +1397,13 @@ func record(message: String) -> void:
 	events.push_front({"minute": minute, "text": message})
 	if events.size() > MAX_EVENTS:
 		events.pop_back()
+
+func _world_history_kind_count(kind: String) -> int:
+	var count := 0
+	for history_record: Dictionary in world_history_ledger.records:
+		if str(history_record.get("kind", "")) == kind:
+			count += 1
+	return count
 
 func clock_text(at := -1) -> String:
 	var time := minute if at < 0 else at

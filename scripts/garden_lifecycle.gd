@@ -27,11 +27,18 @@ func sync_growth_stages(growth_stages: Array[int]) -> void:
 			0, MAX_GROWTH_STAGE)
 		var previous: Dictionary = previous_beds.get(BED_IDS[bed_index], {})
 		var crop_id := str(previous.get("crop_id", ""))
+		var state := "empty"
 		if stage > 0 and not CROP_IDS.has(crop_id):
 			crop_id = "carrot"
 		if stage == 0:
-			crop_id = ""
-		beds[BED_IDS[bed_index]] = _bed_from_growth(stage, crop_id)
+			if str(previous.get("state", "")) == "seed_sorted" and CROP_IDS.has(crop_id):
+				state = "seed_sorted"
+			else:
+				crop_id = ""
+		if state == "seed_sorted":
+			beds[BED_IDS[bed_index]] = {"state": state, "growth_stage": 0, "crop_id": crop_id}
+		else:
+			beds[BED_IDS[bed_index]] = _bed_from_growth(stage, crop_id)
 
 func growth_stages() -> Array[int]:
 	var result: Array[int] = []
@@ -47,6 +54,24 @@ func next_bed_to_tend(start_index: int) -> int:
 		if stages[bed_index] < MAX_GROWTH_STAGE:
 			return bed_index
 	return -1
+
+func next_empty_bed() -> int:
+	for bed_index in BED_IDS.size():
+		var bed: Dictionary = beds.get(BED_IDS[bed_index], _empty_bed())
+		if str(bed.get("state", "")) == "empty" and int(bed.get("growth_stage", 0)) == 0:
+			return bed_index
+	return -1
+
+func sort_seeds(bed_id: String, crop_id: String) -> bool:
+	if not BED_IDS.has(bed_id) or not CROP_IDS.has(crop_id):
+		return false
+	var bed: Dictionary = beds.get(bed_id, _empty_bed()).duplicate(true)
+	if str(bed.get("state", "")) != "empty" or int(bed.get("growth_stage", -1)) != 0:
+		return false
+	bed["state"] = "seed_sorted"
+	bed["crop_id"] = crop_id
+	beds[bed_id] = bed
+	return true
 
 func first_ripe_bed() -> int:
 	var stages := growth_stages()
@@ -144,7 +169,7 @@ func _restore_growth_array(values: Array) -> void:
 
 func _valid_state_for_stage(state: String, stage: int) -> bool:
 	match state:
-		"empty", "weeded", "tilled", "planted": return stage == 0
+		"empty", "weeded", "tilled", "planted", "seed_sorted": return stage == 0
 		"watered": return stage < MAX_GROWTH_STAGE
 		"growing": return stage >= 1 and stage < MAX_GROWTH_STAGE
 		"ripe": return stage == MAX_GROWTH_STAGE

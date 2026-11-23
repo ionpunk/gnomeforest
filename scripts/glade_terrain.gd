@@ -242,6 +242,7 @@ const LOCAL_TREES := {
 const LOCAL_PROPS_ROW := 6
 const LOCAL_PROP_COUNT := 12
 const GARDEN_PLOT_CELLS: Array[Vector2i] = [Vector2i(7, 2), Vector2i(7, 3), Vector2i(8, 3)]
+const GARDEN_SEED_TRAY_ATLAS := Vector2i(4, LOCAL_PROPS_ROW)
 const BANK_PROPS := {
 	Vector2i(13, 3): 12, Vector2i(10, 3): 13, Vector2i(12, 4): 14,
 	Vector2i(10, 8): 14, Vector2i(12, 9): 13, Vector2i(13, 10): 14,
@@ -787,7 +788,11 @@ func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) ->
 		var stage := clampi(plot_growth[plot_index] if plot_index < plot_growth.size() else 0, 0, 3)
 		var cell: Vector2i = GARDEN_PLOT_CELLS[plot_index]
 		if stage == 0:
-			state_tiles.erase_cell(cell)
+			var bed: Dictionary = crop_beds.get("bed_%d" % plot_index, {})
+			if str(bed.get("state", "")) == "seed_sorted":
+				state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
+			else:
+				state_tiles.erase_cell(cell)
 		elif str(crop_beds.get("bed_%d" % plot_index, {}).get("crop_id", "carrot")) == "turnip":
 			var atlas_column := plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
 			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 11))

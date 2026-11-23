@@ -20,6 +20,8 @@ func _initialize() -> void:
 			"resident_ids": [], "region": "Birch Grove", "subject_id": "visitor_acorn", "value": -1},
 		{"key": "shared_path:complete:himp:pip:8", "kind": "shared_path_completion", "day": 8,
 			"resident_ids": ["himp", "pip"], "region": "", "subject_id": "forest_path", "value": 3},
+		{"key": "garden_seed_sort:himp:9:0", "kind": "garden_seed_sorting", "day": 8,
+			"resident_ids": ["himp"], "region": "Glade", "subject_id": "carrot", "value": 1},
 		{"key": "visitor_acorn:moved:1", "kind": "visitor_acorn_moved", "day": 8,
 			"resident_ids": [], "region": "Birch Grove", "subject_id": "visitor_acorn_10_12", "value": -1},
 		{"key": "visitor_note:8:1", "kind": "visitor_note_submission", "day": 8,
@@ -38,25 +40,30 @@ func _initialize() -> void:
 	glade.journal_tabs.current_tab = 1
 	glade.call("_refresh_scrapbook")
 	var list: VBoxContainer = glade.get("scrapbook_list") as VBoxContainer
-	_check(list.get_child_count() == 5,
+	_check(list.get_child_count() == 6,
 		"Scrapbook renders canonical region discovery alongside saved history records")
 	_check(_title(list, 0) == "Glade" and _date(list, 0) == "First sighting · Day 10",
 		"newest region discovery appears first with its original day label")
-	_check(_title(list, 1) == "Shared Path Project completed"
-		and _date(list, 1) == "Glade day 9",
+	_check(_title(list, 1) == "Carrot seeds sorted for garden bed 1"
+		and _date(list, 1) == "Glade day 9" and _source(list, 1).contains("Himp")
+		and _detail(list, 1).contains("Carrot seed packet")
+		and _detail(list, 1).contains("Bed 1"),
+		"seed sorting appears as a factual, resident-sourced garden milestone")
+	_check(_title(list, 2) == "Shared Path Project completed"
+		and _date(list, 2) == "Glade day 9",
 		"same-day history sorts stably by key and names the factual milestone")
-	_check(_source(list, 1).contains("Himp") and _source(list, 1).contains("Pip"),
+	_check(_source(list, 2).contains("Himp") and _source(list, 2).contains("Fluffy"),
 		"resident source metadata is rendered from canonical participant IDs")
-	_check(_title(list, 2) == "The visitor moved the acorn"
-		and _source(list, 2).contains("Visitor") and _source(list, 2).contains("Birch Grove"),
-		"same-day visitor move sorts by its canonical source key and keeps provenance")
-	_check(_title(list, 3) == "An acorn was left by the visitor"
+	_check(_title(list, 3) == "The visitor moved the acorn"
 		and _source(list, 3).contains("Visitor") and _source(list, 3).contains("Birch Grove"),
+		"same-day visitor move sorts by its canonical source key and keeps provenance")
+	_check(_title(list, 4) == "An acorn was left by the visitor"
+		and _source(list, 4).contains("Visitor") and _source(list, 4).contains("Birch Grove"),
 		"same-day acorn placement follows the stable key order and names its region")
-	_check(_title(list, 4) == "A note was left at the letter post"
-		and _source(list, 4).contains("Letter post")
-		and _detail(list, 4).contains("Submission metadata only")
-		and _detail(list, 4).contains("Letter text stays private"),
+	_check(_title(list, 5) == "A note was left at the letter post"
+		and _source(list, 5).contains("Letter post")
+		and _detail(list, 5).contains("Submission metadata only")
+		and _detail(list, 5).contains("Letter text stays private"),
 		"note provenance and privacy-safe submission detail use saved metadata only")
 	_check(glade.get("scrapbook_entry_buttons").size() == 1,
 		"only canonical region sightings retain map-navigation controls")
@@ -76,7 +83,7 @@ func _initialize() -> void:
 		await process_frame
 		_check(focus_buttons[3].has_focus(), "Down moves keyboard focus to the next chronological row")
 	glade.call("_refresh_scrapbook")
-	_check(list.get_child_count() == 5, "repeated refresh does not duplicate history rows")
+	_check(list.get_child_count() == 6, "repeated refresh does not duplicate history rows")
 	var rendered_text := _rendered_text(list)
 	_check(not rendered_text.contains(PRIVATE_NOTE),
 		"private note body is excluded from every atlas label")

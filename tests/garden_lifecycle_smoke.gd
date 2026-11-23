@@ -35,6 +35,18 @@ func _check_helper_transitions() -> void:
 	_check(lifecycle.growth_stages() == [0, 0, 0], "harvest resets only the selected bed")
 	_check(not lifecycle.transition("unknown", "weed"), "unknown beds are rejected")
 	_check(not lifecycle.transition("bed_1", "unknown"), "unknown lifecycle actions are rejected")
+	var seed_sorting: GardenLifecycle = LIFECYCLE.new()
+	_check(seed_sorting.next_empty_bed() == 0, "seed sorting selects the first empty bed deterministically")
+	_check(not seed_sorting.sort_seeds("bed_0", "unknown"),
+		"seed sorting rejects an unknown crop")
+	_check(seed_sorting.sort_seeds("bed_0", "carrot")
+		and seed_sorting.next_empty_bed() == 1,
+		"sorting marks only the selected empty bed and advances to the next one")
+	_check(not seed_sorting.sort_seeds("bed_0", "turnip"),
+		"a sorted bed cannot be sorted a second time")
+	_check(seed_sorting.tend_existing_crop("bed_0", "turnip")
+		and seed_sorting.beds.bed_0.crop_id == "carrot",
+		"ordinary tending grows the sorted crop without replacing its selected variety")
 
 func _check_helper_persistence() -> void:
 	var lifecycle: GardenLifecycle = LIFECYCLE.new()
@@ -61,6 +73,17 @@ func _check_helper_persistence() -> void:
 	var malformed := {"version": 1, "beds": {"bed_0": {"state": "ripe", "growth_stage": 1}, "bed_1": "bad"}}
 	_check(reopened.restore_state(malformed) == [0, 0, 0], "malformed lifecycle beds safely restore empty")
 	_check(reopened.restore_state(null, [9, -4, "bad"]) == [3, 0, 0], "malformed legacy bed values are bounded")
+	var seed_sorted: GardenLifecycle = LIFECYCLE.new()
+	seed_sorted.sort_seeds("bed_1", "turnip")
+	var seed_sorted_reopen: GardenLifecycle = LIFECYCLE.new()
+	seed_sorted_reopen.restore_state(seed_sorted.capture_state())
+	_check(seed_sorted_reopen.beds.bed_1.state == "seed_sorted"
+		and seed_sorted_reopen.beds.bed_1.crop_id == "turnip"
+		and seed_sorted_reopen.growth_stages() == [0, 0, 0],
+		"a sorted but not yet growing seed bed survives the existing garden save schema")
+	seed_sorted_reopen.sync_growth_stages([0, 0, 0])
+	_check(seed_sorted_reopen.beds.bed_1.state == "seed_sorted",
+		"growth synchronization preserves sorted seeds in an otherwise empty bed")
 
 func _check_world_state() -> void:
 	await process_frame
