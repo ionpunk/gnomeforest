@@ -2,6 +2,7 @@
 .art-drafts/
 *.tmp
 .development/
+/ght.txt
 .impeccable/
 __pycache__/
 # Local project guidance and documentation are intentionally not synced with GitHub.
