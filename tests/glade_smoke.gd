@@ -726,6 +726,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 	viewport.add_child(glade)
 	glade.world._interactive = false
 	await process_frame
+	glade.world.set_inference_available(true)
 	var bramble: GladeResident = glade.world.cast[2]
 	for step in GladeWorld.DAY:
 		glade.world.advance()
@@ -873,6 +874,7 @@ func _check_note_history(parent_directory: String) -> void:
 	glade.settings_file.directory = directory
 	glade.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(glade)
+	glade.world.set_inference_available(true)
 
 	_click_world_point(glade, Vector2(175, 211))
 	check(glade.note_history.visible, "clicking the letter post opens its history")
@@ -889,9 +891,9 @@ func _check_note_history(parent_directory: String) -> void:
 	glade.note_dialog.confirmed.emit()
 	while glade.world.minute < GladeWorld.DAY:
 		glade.world.advance()
-	check(glade.world.notes.size() == 1 and glade.world.notes[0].read, "offline Himp reads the first note")
+	check(glade.world.notes.size() == 1 and glade.world.notes[0].read, "an inference-ready resident reads the first note")
 	var reply: String = glade.world.notes[0].get("reply", "")
-	check(not reply.is_empty(), "Himp leaves an authored thank-you on the note he read")
+	check(not reply.is_empty(), "reading a note records its reply")
 	var second := "I followed the brook today.\n" + "A pebble\n".repeat(17) + "[Alder shade]"
 	glade._open_note()
 	glade.note_entry.text = second
@@ -910,6 +912,7 @@ func _check_note_history(parent_directory: String) -> void:
 	reopened.note_history_button.pressed.emit()
 	await process_frame
 	await process_frame
+	reopened.world.set_inference_available(true)
 	var rows: Array[Node] = reopened.note_history_list.get_children()
 	check(rows.size() == 2, "history displays both notes after reopening")
 	if rows.size() == 2:
@@ -933,7 +936,7 @@ func _check_note_history(parent_directory: String) -> void:
 			break
 		reopened.world._process(GladeWorld.STEP)
 	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Himp",
-		"the open history updates when offline Himp reads a note")
+		"the open history updates when Himp reads a note")
 	check(reopened.note_history_list.get_child(0).find_children("*", "Label", false, false).size() == 3,
 		"the open history shows the new reply when Himp reads the second note")
 	reopened.note_history.hide()

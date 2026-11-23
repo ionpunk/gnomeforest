@@ -186,6 +186,7 @@ var shade := CanvasModulate.new()
 var lantern_light := PointLight2D.new()
 var moonlight_light := PointLight2D.new()
 var save_ok := true
+var inference_available := true
 var _interactive := true
 var _catching_up := false
 
@@ -257,7 +258,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	owl.nest = OWL_NEST
 	owl.spot = OWL_START
 	owl.position = OWL_START
-	owl.restore_thought("It feels good to be out in the glade.", [])
+	owl.restore_thought("", [])
 	add_child(owl)
 	cast.append(owl)
 	var saved := journal.read("world")
@@ -372,9 +373,12 @@ func _add_resident(id: String, title: String, kind: String, sheet: Texture2D, st
 	resident.set_meta("nocturnal_schedule", nocturnal_schedule)
 	resident.spot = start
 	resident.position = start
-	resident.restore_thought("It feels good to be out in the glade.", [])
+	resident.restore_thought("", [])
 	add_child(resident)
 	cast.append(resident)
+
+func set_inference_available(available: bool) -> void:
+	inference_available = available
 
 func _process(delta: float) -> void:
 	if not _interactive or cast.is_empty():
@@ -397,17 +401,18 @@ func advance() -> void:
 	forage_ecology.advance_to(minute, foods)
 	for actor in cast:
 		if actor is POND_FISH:
-			if actor.advance_in_pond(minute, minute % DAY, _interactive and not _catching_up):
+			if inference_available and actor.advance_in_pond(minute, minute % DAY, _interactive and not _catching_up):
 				record("Ripple caught a midge in the pond shallows.")
 			continue
 		actor.hunger = minf(100.0, actor.hunger + 0.56)
-		if actor.trail.is_empty() and actor.until <= minute:
+		if inference_available and actor.trail.is_empty() and actor.until <= minute:
 			_choose(actor, _routine(actor))
 		if not actor.trail.is_empty():
 			actor.spot = actor.trail.pop_front()
 			if actor.trail.is_empty():
 				_arrive(actor)
-	_check_social()
+	if inference_available:
+		_check_social()
 	_observe_weather_memories()
 
 func _observe_weather_memories() -> void:

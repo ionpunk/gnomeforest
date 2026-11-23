@@ -2,12 +2,14 @@ class_name GladeBrain
 extends Node
 
 signal finished(result: Dictionary, status: String)
+signal source_changed(source: String, detail: String)
 
 const LOCAL_STARTER_MODEL := "qwen3:4b-instruct-2507-q4_K_M"
 const LOCAL_HISTORY_EXCERPT_LENGTH := 96
 const DEFAULTS := {
 	"mode": 0, "url": "http://127.0.0.1:11434/v1/chat/completions",
-	"model": "", "interval": 30, "share_note": false
+	"model": "", "fallback": {"mode": 0, "url": "", "model": ""},
+	"interval": 30, "share_note": false
 }
 const SYSTEM := """Write one natural, first-person inner thought for each resident of a cozy forest.
 Use the resident's character and voice. A plain observation or intention is enough. Let the length
@@ -25,6 +27,11 @@ var http := HTTPRequest.new()
 var settings := DEFAULTS.duplicate()
 var secret := ""
 var in_flight := false
+var active_source := "Unavailable"
+var available := false
+var _sources: Array[Dictionary] = []
+var _source_index := 0
+var _request_context: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_child(http)
@@ -48,35 +55,61 @@ func valid_endpoint(values: Dictionary) -> bool:
 func configure(values: Dictionary, session_key: String) -> void:
 	in_flight = false
 	http.cancel_request()
-	settings = values.duplicate()
+	settings = DEFAULTS.duplicate(true)
+	settings.merge(values, true)
+	if not settings.get("fallback") is Dictionary:
+		settings["fallback"] = DEFAULTS.fallback.duplicate()
 	secret = session_key
+	available = false
+	active_source = "Unavailable"
+	source_changed.emit(active_source, "No inference source has produced a response yet.")
 
 func request_thoughts(context: Array[Dictionary]) -> bool:
-	var mode: int = settings.mode
-	if mode == 0 or in_flight:
+	if in_flight:
 		return false
-	if str(settings.model).strip_edges().is_empty() or not valid_endpoint(settings):
+	_sources.clear()
+	var configured_sources: Array[Dictionary] = [settings]
+	if int(settings.get("mode", 0)) in [1, 2]:
+		configured_sources.append(settings.fallback)
+	for source: Dictionary in configured_sources:
+		var mode := int(source.get("mode", 0))
+		if mode in [1, 2] and not str(source.get("model", "")).strip_edges().is_empty() \
+				and valid_endpoint(source):
+			_sources.append(source.duplicate())
+	if _sources.is_empty():
+		available = false
+		active_source = "Unavailable"
+		source_changed.emit(active_source, "Configure a valid Local or Cloud model in Settings.")
 		finished.emit({}, "Set an endpoint and model in Settings")
 		return false
+	_request_context = context
+	_source_index = 0
+	available = false
+	in_flight = true
+	_request_current_source()
+	return true
+
+func _request_current_source() -> void:
+	var source := _sources[_source_index]
+	var mode := int(source.mode)
+	active_source = "Local" if mode == 1 else "Cloud"
+	source_changed.emit(active_source, "%s model request in progress." % active_source)
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if mode == 2 and not secret.is_empty():
 		headers.append("Authorization: Bearer " + secret)
 	var body := {
-		"model": settings.model,
+		"model": source.model,
 		"messages": [
 			{"role": "system", "content": SYSTEM},
-			{"role": "user", "content": JSON.stringify(_prompt_context(context, mode))}
+			{"role": "user", "content": JSON.stringify(_prompt_context(_request_context, mode))}
 		],
-		"temperature": 0.7, "max_tokens": 160 * context.size(), "stream": false
+		"temperature": 0.7, "max_tokens": 160 * _request_context.size(), "stream": false
 	}
 	if mode == 1:
 		body["response_format"] = {"type": "json_object"}
-	var error := http.request(settings.url, headers, HTTPClient.METHOD_POST, JSON.stringify(body))
+	var error := http.request(str(source.url), headers, HTTPClient.METHOD_POST, JSON.stringify(body))
 	if error != OK:
-		finished.emit({}, "Model request failed to start")
-		return false
-	in_flight = true
-	return true
+		_try_next_source("Model request failed to start")
 
 func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]:
 	if mode != 1:
@@ -92,23 +125,22 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 	return compact
 
 func _complete(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	in_flight = false
 	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
-		finished.emit({}, "Model unavailable" if code == 0 else "Model returned HTTP %d" % code)
+		_try_next_source("Model unavailable" if code == 0 else "Model returned HTTP %d" % code)
 		return
 	var parser := JSON.new()
 	parser.parse(body.get_string_from_utf8())
 	var response: Variant = parser.data
 	if not response is Dictionary:
-		finished.emit({}, "Unreadable model response")
+		_try_next_source("Unreadable model response")
 		return
 	var choices: Variant = response.get("choices")
 	if not choices is Array or choices.is_empty() or not choices[0] is Dictionary:
-		finished.emit({}, "Model returned no choices")
+		_try_next_source("Model returned no choices")
 		return
 	var message: Variant = choices[0].get("message")
 	if not message is Dictionary or not message.get("content") is String:
-		finished.emit({}, "Model returned no thought text")
+		_try_next_source("Model returned no thought text")
 		return
 	var raw: String = message.content.strip_edges()
 	if raw.begins_with("```") and raw.ends_with("```") and raw.contains("\n"):
@@ -117,6 +149,21 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 	parser.parse(raw)
 	var thoughts: Variant = parser.data
 	if not thoughts is Dictionary:
-		finished.emit({}, "Model returned invalid thought JSON")
+		_try_next_source("Model returned invalid thought JSON")
 		return
+	in_flight = false
+	available = true
+	active_source = "Local" if int(_sources[_source_index].mode) == 1 else "Cloud"
+	source_changed.emit(active_source, "%s model responded successfully." % active_source)
 	finished.emit(thoughts, "Model connected")
+
+func _try_next_source(reason: String) -> void:
+	if _source_index + 1 < _sources.size():
+		_source_index += 1
+		_request_current_source()
+		return
+	in_flight = false
+	available = false
+	active_source = "Unavailable"
+	source_changed.emit(active_source, "All configured inference sources failed. Last error: %s." % reason)
+	finished.emit({}, "Model unavailable: " + reason)

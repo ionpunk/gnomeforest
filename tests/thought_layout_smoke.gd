@@ -47,7 +47,8 @@ func _initialize() -> void:
 	var pip: GladeResident = glade.world.cast[1]
 	check(pip.thought != resident.thought, "fixture gives residents distinct thoughts")
 	glade.portrait_buttons[1].pressed.emit()
-	check(glade.selected == 1 and glade.thought.text == "“%s”" % pip.thought
+	var pip_display := "“%s”" % pip.thought if not pip.thought.is_empty() else "No model thought yet."
+	check(glade.selected == 1 and glade.thought.text == pip_display
 		and glade.thought_scroll.scroll_vertical == 0,
 		"resident selection restores the selected thought at the top of its history")
 	glade.portrait_buttons[0].pressed.emit()

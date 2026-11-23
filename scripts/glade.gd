@@ -22,6 +22,7 @@ var info_button: Button
 var pause_button: Button
 var observation_button: Button
 var dev_tools_button: Button
+var brain_source_indicator: Label
 var dev_tools_panel: PanelContainer
 var dev_weather_option: OptionButton
 var dev_sun_angle_slider: HSlider
@@ -73,10 +74,11 @@ var credential_feedback := ""
 var thought_timer := Timer.new()
 var selected := 0
 var thought_requests := {}
-var brain_status := "Offline routines"
+var brain_status := "Unavailable"
 var last_render := ""
 var last_scrapbook_render := ""
 var thought_scroll: ScrollContainer
+var thought_content: VBoxContainer
 var thought: Label
 var thought_history_label: Label
 var memory_text: Label
@@ -105,6 +107,11 @@ var settings_dialog: AcceptDialog
 var mode_field: OptionButton
 var endpoint_field: LineEdit
 var model_field: LineEdit
+var fallback_mode_field: OptionButton
+var fallback_endpoint_field: LineEdit
+var fallback_endpoint_label: Label
+var fallback_model_field: LineEdit
+var fallback_model_label: Label
 var key_field: LineEdit
 var remember_key_field: CheckBox
 var interval_field: SpinBox
@@ -143,9 +150,13 @@ func _ready() -> void:
 	_set_brook_ambience(brook_ambience_enabled)
 	add_child(brain)
 	brain.finished.connect(_on_thoughts)
-	var session_key := _load_cloud_key() if int(config.mode) == 2 else ""
+	brain.source_changed.connect(_on_brain_source_changed)
+	var fallback: Dictionary = config.fallback
+	var has_cloud_source := int(config.mode) == 2 or int(fallback.get("mode", 0)) == 2
+	var session_key := _load_cloud_key() if has_cloud_source else ""
 	brain.configure(config, session_key)
-	brain_status = "Offline routines" if int(config.mode) == 0 else "Waiting for model"
+	world.set_inference_available(brain.available)
+	brain_status = "Unavailable"
 	if not credential_feedback.is_empty():
 		brain_status = credential_feedback
 	add_child(thought_timer)
@@ -267,6 +278,11 @@ func _build_ui() -> void:
 	dev_tools_button.toggle_mode = true
 	dev_tools_button.toggled.connect(_set_dev_tools_visible)
 	left_actions.add_child(dev_tools_button)
+	brain_source_indicator = _label("Inference: Unavailable", 14, MUTED)
+	brain_source_indicator.name = "BrainSourceStatus"
+	brain_source_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	brain_source_indicator.tooltip_text = "No inference source has produced a response yet."
+	left_actions.add_child(brain_source_indicator)
 
 	var actions := HBoxContainer.new()
 	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -602,23 +618,28 @@ func _build_resident_ui(hud: Control) -> void:
 
 	thought_scroll = ScrollContainer.new()
 	thought_scroll.name = "Thoughts"
+	thought_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thought_scroll.custom_minimum_size = Vector2(300, 174)
 	thought_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	thought_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
 	var thought_bar := thought_scroll.get_v_scroll_bar()
 	thought_bar.gui_input.connect(_scroll_history.bind(thought_bar))
 	resident_tabs.add_child(thought_scroll)
-	var thought_content := VBoxContainer.new()
+	thought_content = VBoxContainer.new()
 	thought_content.name = "ThoughtContent"
 	thought_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thought_content.custom_minimum_size.x = 300
 	thought_content.add_theme_constant_override("separation", 8)
 	thought_scroll.add_child(thought_content)
 	thought = _label("", 18, CREAM)
 	thought.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	thought.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thought.custom_minimum_size.x = 280
 	thought_content.add_child(thought)
 	thought_history_label = _label("No earlier thoughts yet.", 14, MUTED)
 	thought_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	thought_history_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thought_history_label.custom_minimum_size.x = 280
 	thought_content.add_child(thought_history_label)
 
 	var memories := ScrollContainer.new()
@@ -1289,12 +1310,18 @@ func _refresh() -> void:
 	if resident.id == "pip" and world.has_pocket_clover_sprig:
 		carried_items.append("Clover sprig   ×1")
 	inventory_item.text = "\n".join(carried_items) if not carried_items.is_empty() else "Nothing carried."
-	var current_thought := "“%s”" % resident.thought
+	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."
 	if thought.text != current_thought:
 		thought.text = current_thought
 		thought_scroll.scroll_vertical = 0
 	var older_thoughts: Array[String] = resident.thought_history.slice(1)
 	thought_history_label.text = "Recent thoughts\n" + "\n".join(older_thoughts) if not older_thoughts.is_empty() else "No earlier thoughts yet."
+	var thought_height := thought.get_combined_minimum_size().y
+	thought.custom_minimum_size.y = thought_height
+	var history_height := thought_history_label.get_combined_minimum_size().y
+	thought_history_label.custom_minimum_size.y = history_height
+	thought_history_label.position.y = thought_height + 8
+	thought_content.custom_minimum_size.y = thought_height + history_height + 8
 	var memories := world.recent_memories(resident)
 	memory_text.text = "No memories yet." if memories.is_empty() else "\n".join(memories)
 	_refresh_conversation_topics()
@@ -1533,15 +1560,29 @@ func _build_settings_dialog() -> void:
 	body.custom_minimum_size.x = 490
 	settings_dialog.add_child(body)
 	mode_field = OptionButton.new()
-	for name_text in ["Offline routines", "Local model", "Cloud API"]:
+	for name_text in ["Unavailable", "Local model", "Cloud API"]:
 		mode_field.add_item(name_text)
 	mode_field.item_selected.connect(_change_mode)
-	_setting(body, "Resident thoughts", mode_field)
+	_setting(body, "Preferred inference source", mode_field)
 	endpoint_field = LineEdit.new()
 	endpoint_field.placeholder_text = "https://…/v1/chat/completions"
 	_setting(body, "Chat completions URL", endpoint_field)
 	model_field = LineEdit.new()
 	_setting(body, "Model", model_field)
+	fallback_mode_field = OptionButton.new()
+	for name_text in ["No fallback", "Local model", "Cloud API"]:
+		fallback_mode_field.add_item(name_text)
+	fallback_mode_field.item_selected.connect(_change_fallback_mode)
+	_setting(body, "If that source fails, try", fallback_mode_field)
+	fallback_endpoint_label = _label("Fallback chat completions URL", 14, MUTED)
+	body.add_child(fallback_endpoint_label)
+	fallback_endpoint_field = LineEdit.new()
+	fallback_endpoint_field.placeholder_text = "Local loopback or Cloud HTTPS URL"
+	body.add_child(fallback_endpoint_field)
+	fallback_model_label = _label("Fallback model", 14, MUTED)
+	body.add_child(fallback_model_label)
+	fallback_model_field = LineEdit.new()
+	body.add_child(fallback_model_field)
 	key_field = LineEdit.new()
 	key_field.secret = true
 	key_field.placeholder_text = "Optional for endpoints without authentication"
@@ -1582,6 +1623,10 @@ func _open_settings() -> void:
 	mode_field.select(int(values.mode))
 	endpoint_field.text = str(values.url)
 	model_field.text = str(values.model)
+	var fallback: Dictionary = values.get("fallback", GladeBrain.DEFAULTS.fallback)
+	fallback_mode_field.select(int(fallback.get("mode", 0)))
+	fallback_endpoint_field.text = str(fallback.get("url", ""))
+	fallback_model_field.text = str(fallback.get("model", ""))
 	key_field.text = brain.secret
 	remember_key_field.button_pressed = remember_cloud_key
 	interval_field.value = float(values.interval)
@@ -1591,7 +1636,7 @@ func _open_settings() -> void:
 	sfx_volume_field.value = sfx_volume
 	_update_mode_fields()
 	_show_credential_feedback()
-	settings_dialog.popup_centered(Vector2i(522, 620))
+	settings_dialog.popup_centered(Vector2i(522, 620 if fallback_mode_field.selected == 0 else 720))
 	mode_field.grab_focus()
 
 func _change_mode(mode: int) -> void:
@@ -1607,9 +1652,24 @@ func _change_mode(mode: int) -> void:
 	_update_mode_fields()
 	_show_credential_feedback()
 
+func _change_fallback_mode(mode: int) -> void:
+	if mode == 1 and fallback_endpoint_field.text.is_empty():
+		fallback_endpoint_field.text = GladeBrain.DEFAULTS.url
+	if mode == 2 and fallback_endpoint_field.text.is_empty():
+		fallback_endpoint_field.text = "https://api.openai.com/v1/chat/completions"
+	if mode == 1 and fallback_model_field.text.is_empty():
+		fallback_model_field.text = GladeBrain.LOCAL_STARTER_MODEL
+	if (mode == 2 or mode_field.selected == 2) and not credential_lookup_done:
+		brain.secret = _load_cloud_key()
+		key_field.text = brain.secret
+		remember_key_field.button_pressed = remember_cloud_key
+	_update_mode_fields()
+	_show_credential_feedback()
+
 func _show_credential_feedback() -> void:
 	settings_feedback.text = credential_feedback
-	if credential_feedback.is_empty() and mode_field.selected == 2 and not credential_store.is_supported():
+	if credential_feedback.is_empty() and (mode_field.selected == 2 or fallback_mode_field.selected == 2) \
+			and not credential_store.is_supported():
 		settings_feedback.text = "Cloud API keys last for this session on this platform."
 
 func _update_mode_fields() -> void:
@@ -1617,8 +1677,22 @@ func _update_mode_fields() -> void:
 	endpoint_field.editable = enabled
 	model_field.editable = enabled
 	model_field.placeholder_text = "Default · " + GladeBrain.LOCAL_STARTER_MODEL if mode_field.selected == 1 else "Model ID"
-	key_field.editable = mode_field.selected == 2
-	remember_key_field.disabled = mode_field.selected != 2 or not credential_store.is_supported()
+	var fallback_enabled := enabled and fallback_mode_field.selected != 0
+	fallback_mode_field.disabled = not enabled
+	fallback_mode_field.set_item_disabled(1, mode_field.selected == 1)
+	fallback_mode_field.set_item_disabled(2, mode_field.selected == 2)
+	if mode_field.selected == fallback_mode_field.selected:
+		fallback_mode_field.select(0)
+		fallback_enabled = false
+	fallback_endpoint_label.visible = fallback_enabled
+	fallback_endpoint_field.visible = fallback_enabled
+	fallback_model_label.visible = fallback_enabled
+	fallback_model_field.visible = fallback_enabled
+	fallback_endpoint_field.editable = fallback_enabled
+	fallback_model_field.editable = fallback_enabled
+	fallback_model_field.placeholder_text = "Default · " + GladeBrain.LOCAL_STARTER_MODEL if fallback_mode_field.selected == 1 else "Model ID"
+	key_field.editable = mode_field.selected == 2 or (fallback_enabled and fallback_mode_field.selected == 2)
+	remember_key_field.disabled = not key_field.editable or not credential_store.is_supported()
 	interval_field.editable = enabled
 	share_field.disabled = not enabled
 
@@ -1628,15 +1702,25 @@ func _submit_settings() -> void:
 	var model_id := model_field.text.strip_edges()
 	if mode_field.selected == 1 and model_id.is_empty():
 		model_id = GladeBrain.LOCAL_STARTER_MODEL
+	var fallback := {"mode": fallback_mode_field.selected,
+		"url": fallback_endpoint_field.text.strip_edges(),
+		"model": fallback_model_field.text.strip_edges()}
+	if fallback.mode == 1 and fallback.model.is_empty():
+		fallback.model = GladeBrain.LOCAL_STARTER_MODEL
+	if mode_field.selected == 0:
+		fallback.mode = 0
 	var values := {"mode": mode_field.selected, "url": endpoint_field.text.strip_edges(),
-		"model": model_id,
+		"model": model_id, "fallback": fallback,
 		"interval": int(brain.settings.interval) if mode_field.selected == 0 else roundi(interval_field.value),
 		"share_note": share_field.button_pressed}
-	if not brain.valid_endpoint(values):
+	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
 		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
 		return
 	if int(values.mode) != 0 and str(values.model).is_empty():
 		settings_feedback.text = "Enter the model ID before enabling inference."
+		return
+	if int(fallback.mode) != 0 and str(fallback.model).is_empty():
+		settings_feedback.text = "Enter the fallback model ID."
 		return
 	var saved_values := values.duplicate()
 	brook_ambience_enabled = brook_ambience_field.button_pressed
@@ -1649,7 +1733,7 @@ func _submit_settings() -> void:
 		settings_feedback.text = "Settings could not be saved."
 		return
 	var session_key := key_field.text.strip_edges()
-	if int(values.mode) == 2:
+	if int(values.mode) == 2 or int(fallback.mode) == 2:
 		credential_feedback = ""
 		remember_cloud_key = credential_store.is_supported() and remember_key_field.button_pressed and not session_key.is_empty()
 		if remember_cloud_key:
@@ -1658,13 +1742,14 @@ func _submit_settings() -> void:
 		elif credential_store.is_supported() and not credential_store.clear_key():
 			credential_feedback = "Could not remove the saved Cloud API key. It may still be restored next launch. " + credential_store.last_error
 	brain.configure(values, session_key)
+	world.set_inference_available(false)
 	_set_brook_ambience(brook_ambience_enabled)
 	_apply_bus_volume(&"Ambience", ambience_volume)
 	_apply_bus_volume(&"SFX", sfx_volume)
-	brain_status = "Offline routines" if int(values.mode) == 0 else "Waiting for model"
+	brain_status = "Unavailable"
 	_reset_thought_timer()
 	settings_dialog.hide()
-	if int(values.mode) == 2 and not credential_feedback.is_empty():
+	if (int(values.mode) == 2 or int(fallback.mode) == 2) and not credential_feedback.is_empty():
 		brain_status = credential_feedback
 	_refresh()
 
@@ -1712,9 +1797,15 @@ func _request_thoughts() -> void:
 		brain_status = "Residents are thinking…"
 		_refresh()
 
+func _on_brain_source_changed(source: String, detail: String) -> void:
+	brain_source_indicator.text = "Inference: " + source
+	brain_source_indicator.tooltip_text = detail
+	brain_source_indicator.add_theme_color_override("font_color", GOLD if source != "Unavailable" else MUTED)
+
 func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var requests := thought_requests
 	thought_requests = {}
+	world.set_inference_available(brain.available)
 	if is_paused:
 		return
 	brain_status = outcome

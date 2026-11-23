@@ -24,7 +24,7 @@ func start_in_pond() -> void:
 	spot = habitat
 	position = spot
 	goal_target = "pond_water"
-	restore_thought("The pool is cool beneath the lilies.", [])
+	restore_thought("", [])
 
 func movement_speed() -> float:
 	return 24.0
