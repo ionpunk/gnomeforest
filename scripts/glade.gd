@@ -108,6 +108,7 @@ var inference_test_http := HTTPRequest.new()
 var inference_test_button: Button
 var inference_test_in_flight := false
 var inference_test_secret := ""
+var inference_test_source := ""
 var mode_field: OptionButton
 var endpoint_field: LineEdit
 var model_field: LineEdit
@@ -1795,6 +1796,7 @@ func _test_inference_settings() -> void:
 		settings_feedback.text = "Enter the exact model ID to test."
 		return
 	inference_test_secret = key_field.text.strip_edges() if mode == 2 else ""
+	inference_test_source = "Local" if mode == 1 else "Cloud"
 	inference_test_http.timeout = 60.0 if mode == 1 else 15.0
 	var request := _inference_test_request(mode, model, inference_test_secret)
 	settings_feedback.text = "Testing %s model…" % ("Local" if mode == 1 else "Cloud")
@@ -1805,6 +1807,7 @@ func _test_inference_settings() -> void:
 	if error != OK:
 		inference_test_in_flight = false
 		inference_test_secret = ""
+		inference_test_source = ""
 		inference_test_button.disabled = false
 		settings_feedback.text = "Could not start request: %s." % error_string(error)
 
@@ -1831,6 +1834,7 @@ func _cancel_inference_test() -> void:
 		inference_test_http.cancel_request()
 		inference_test_in_flight = false
 		inference_test_secret = ""
+		inference_test_source = ""
 		inference_test_button.disabled = false
 
 func _on_inference_test_completed(result: int, code: int, _headers: PackedStringArray,
@@ -1841,7 +1845,12 @@ func _on_inference_test_completed(result: int, code: int, _headers: PackedString
 	inference_test_button.disabled = false
 	var response := body.get_string_from_utf8()
 	var diagnostic := _format_inference_test_result(result, code, response, inference_test_secret)
+	if result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300 \
+			and diagnostic.begins_with("HTTP %d · Model replied with valid chat JSON" % code):
+		_on_brain_source_changed(inference_test_source,
+			"Settings test succeeded. The next resident thought request will verify this source.")
 	inference_test_secret = ""
+	inference_test_source = ""
 	if settings_dialog.visible:
 		settings_feedback.text = diagnostic
 

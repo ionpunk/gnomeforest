@@ -39,6 +39,8 @@ func _run() -> void:
 	glade._open_settings()
 	check(await _check_request(glade, 200, _valid_response(), "Model replied with valid chat JSON"),
 		"test button sends entered endpoint and model without entering the resident inference loop")
+	check(_check_success_indicator(glade, "Cloud"),
+		"successful Cloud test results show Cloud in the inference indicator")
 	check(await _check_request(glade, 503, "{\"error\":\"Authorization: Bearer " + TEST_KEY + " rejected\"}",
 		"Provider rejected the request"), "non-2xx details display without leaking the key or header")
 	check(await _check_request(glade, 200, "not json", "Malformed chat completions response"),
@@ -71,11 +73,12 @@ func _run() -> void:
 	print("Inference Settings test smoke: %d failed" % failures)
 	quit(1 if failures > 0 else 0)
 
-func _check_request(glade: Control, code: int, response: String, expected: String) -> bool:
+func _check_request(glade: Control, code: int, response: String, expected: String,
+		mode: int = 1) -> bool:
 	var server := TCPServer.new()
 	if server.listen(0, "127.0.0.1") != OK:
 		return false
-	glade.mode_field.select(1)
+	glade.mode_field.select(mode)
 	glade.fallback_mode_field.select(0)
 	glade._update_mode_fields()
 	glade.endpoint_field.text = "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
@@ -84,6 +87,10 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var saved_settings_before := JSON.stringify(glade.settings_file.read("settings"))
 	var saved_world_before := JSON.stringify(glade.settings_file.read("world"))
 	var brain_settings_before := JSON.stringify(glade.brain.settings)
+	var brain_source_before: String = glade.brain.active_source
+	var brain_available_before: bool = glade.brain.available
+	var world_inference_available_before: bool = glade.world.inference_available
+	var source_before: String = glade.brain_source_indicator.text
 	var thoughts_before: Array = glade.world.cast.map(func(actor: GladeResident) -> String: return actor.thought)
 	glade._test_inference_settings()
 	var peer := await _wait_for_connection(server)
@@ -94,17 +101,22 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 	var body_start := request.find("\r\n\r\n")
 	var request_body := request.substr(body_start + 4) if body_start >= 0 else ""
 	var valid_request: bool = request.contains("POST /v1/chat/completions ") \
-		and not request.to_lower().contains("authorization:") \
-		and glade.inference_test_http.timeout == 60.0 \
+		and (request.to_lower().contains("authorization: bearer " + TEST_KEY.to_lower()) if mode == 2 \
+			else not request.to_lower().contains("authorization:")) \
+		and glade.inference_test_http.timeout == (15.0 if mode == 2 else 60.0) \
 		and request_body.contains("\"model\":\"exact-model-id\"") \
 		and request_body.contains("\"max_completion_tokens\":256") \
 		and not request_body.contains("\"max_tokens\"") \
-		and request_body.contains("\"temperature\":0.7") \
+		and (request_body.contains("\"temperature\":0.7") if mode == 1 \
+			else not request_body.contains("\"temperature\"")) \
 		and request_body.contains("\"stream\":false") \
 		and request_body.contains("\"response_format\":{\"type\":\"json_object\"}")
 	var settings_unchanged: bool = JSON.stringify(glade.settings_file.read("settings")) == saved_settings_before \
 		and JSON.stringify(glade.settings_file.read("world")) == saved_world_before \
 		and JSON.stringify(glade.brain.settings) == brain_settings_before \
+		and glade.brain.active_source == brain_source_before \
+		and glade.brain.available == brain_available_before \
+		and glade.world.inference_available == world_inference_available_before \
 		and glade.world.cast.map(func(actor: GladeResident) -> String: return actor.thought) == thoughts_before \
 		and not glade.brain.in_flight
 	var response_bytes := response.to_utf8_buffer()
@@ -116,14 +128,27 @@ func _check_request(glade: Control, code: int, response: String, expected: Strin
 		await process_frame
 	var diagnosis: String = glade.settings_feedback.text
 	var safe_diagnosis := not diagnosis.contains(TEST_KEY) and not diagnosis.contains("Authorization: Bearer")
+	var source_status_correct: bool = glade.brain_source_indicator.text == source_before
+	if expected == "Model replied with valid chat JSON":
+		var expected_source := "Cloud" if mode == 2 else "Local"
+		source_status_correct = glade.brain_source_indicator.text == "Inference: " + expected_source \
+			and glade.brain_source_indicator.tooltip_text.contains("Settings test succeeded")
 	peer.disconnect_from_host()
 	server.stop()
-	return valid_request and settings_unchanged and not glade.inference_test_in_flight \
+	return valid_request and settings_unchanged and source_status_correct and not glade.inference_test_in_flight \
 		and diagnosis.contains(expected) and safe_diagnosis
 
 func _valid_response() -> String:
 	var content := JSON.stringify({"test": {"thought": "A little test thought.", "action": ""}})
 	return JSON.stringify({"choices": [{"message": {"content": content}}]})
+
+func _check_success_indicator(glade: Control, source: String) -> bool:
+	glade.inference_test_source = source
+	glade.inference_test_in_flight = true
+	glade._on_inference_test_completed(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(),
+		_valid_response().to_utf8_buffer())
+	return glade.brain_source_indicator.text == "Inference: " + source \
+		and glade.brain_source_indicator.tooltip_text.contains("Settings test succeeded")
 
 func _wait_for_connection(server: TCPServer) -> StreamPeerTCP:
 	var deadline := Time.get_ticks_msec() + 5000
