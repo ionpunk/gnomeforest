@@ -7,6 +7,10 @@ signal character_sound_requested(cue: StringName, world_position: Vector2)
 const STEP := 0.55
 const DAY := 1440
 const START := 7 * 60 + 20
+const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
+const RIDGE_CAIRN_SIGHT_RADIUS := 96.0
+const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
+const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
 const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
 const VISITOR_ACORN_MOVE_RADIUS := 192.0
 const OWL_START := Vector2(-208, 240)
@@ -21,7 +25,8 @@ const LANDMARKS := {
 	"brook": Vector2(328, 152), "den": Vector2(88, 160),
 	"fern": Vector2(208, 248), "western_pines": Vector2(-112, 240),
 	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
-	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496)
+	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
+	"ridge_cairn": RIDGE_CAIRN_POSITION
 }
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
@@ -37,6 +42,8 @@ const ACTIONS := {
 	"fern": ["fern", "Exploring the fern trail", "There is always something moving under the ferns.", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", "The pines keep the afternoon quiet.", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", "The brook winds quietly below the trees.", 28],
+	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn",
+		"", 12],
 	"forage_insects": ["marsh", "Catching insects in the reeds", "A bright wing darted over the water.", 13],
 	"marsh": ["marsh", "Exploring the fern marsh", "The reeds whisper against the water.", 24],
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
@@ -486,6 +493,10 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		var day := int(minute / DAY)
 		return actor.id == "pip" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
 			and flower_stewardship.can_advance_on_day(day)
+	if action == "inspect_cairn":
+		if actor.position.distance_to(RIDGE_CAIRN_POSITION) > RIDGE_CAIRN_INSPECT_RADIUS:
+			return false
+		return not map_grid.get_point_path(_cell(actor.position), _cell(RIDGE_CAIRN_POSITION)).is_empty()
 	if action == "pond_play":
 		var hour := minute % DAY / 60.0
 		return hour >= 10 and hour < 19 and actor.hunger < 45.0
@@ -701,6 +712,11 @@ func _arrive(actor: GladeResident) -> void:
 			trace_action = "nest" if actor is OWL_RESIDENT else "den"
 			if actor is OWL_RESIDENT:
 				final_thought = "My nest is a quiet place to rest."
+		"inspect_cairn":
+			if actor.spot.distance_to(RIDGE_CAIRN_POSITION) > 4.0:
+				actor.until = minute + 4
+				return
+			record("%s inspected the Rocky Ridge trail cairn." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
 		"flute":
@@ -709,7 +725,8 @@ func _arrive(actor: GladeResident) -> void:
 			request_character_sound(&"flute", to_global(actor.spot))
 	if not trace_action.is_empty():
 		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
-	_set_thought(actor, final_thought)
+	if not final_thought.is_empty():
+		_set_thought(actor, final_thought)
 
 
 func _remember_item(actor: GladeResident, action: String) -> String:
@@ -1049,7 +1066,7 @@ func activity(actor: GladeResident) -> String:
 			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
 			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
 			"western_pines":"the western pines", "lookout":"the far-bank lookout",
-			"pond_shore":"the pond", "marsh":"the fern marsh",
+			"pond_shore":"the pond", "marsh":"the fern marsh", "ridge_cairn":"the Rocky Ridge cairn",
 			"flower_opening":"the Flower Opening"}
 		if actor is OWL_RESIDENT and actor.intent == "den":
 			return "Walking to the deep forest nest"
@@ -1143,6 +1160,11 @@ func perception(share_note: bool) -> Array[Dictionary]:
 			"nearby": nearby, "offered_actions": actions,
 			"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
 			"offered_goals": offered_goals}
+		var ground_clues: Array[Dictionary] = []
+		if actor.position.distance_to(RIDGE_CAIRN_POSITION) <= RIDGE_CAIRN_SIGHT_RADIUS:
+			ground_clues.append({"id": "ridge_cairn", "type": "stone cairn",
+				"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
+		context["ground_clues"] = ground_clues
 		context.merge(_thought_surroundings(actor))
 		var memories := recent_memories(actor)
 		if not memories.is_empty():
