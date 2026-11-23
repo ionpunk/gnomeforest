@@ -41,6 +41,8 @@ func _check_contact_shadows(world: GladeWorld) -> void:
 			"%s contact shadow stays pixel-crisp at the native zoom" % actor.id)
 		check(shadow.show_behind_parent and shadow.z_index == 0,
 			"%s contact shadow draws beneath the resident art" % actor.id)
+		check(shadow.position == GladeResident.SHADOW_OFFSET and is_zero_approx(shadow.rotation),
+			"%s contact shadow stays centered and unrotated" % actor.id)
 		var size: Vector2 = shadow.texture.get_size()
 		check(size == Vector2(26, 11), "%s contact shadow is a small ground patch" % actor.id)
 		if ground_resident:
@@ -91,17 +93,49 @@ func _check_daylight_cast(world: GladeWorld) -> void:
 	check(shadow.texture != null, "a static prop carries an authored daylight silhouette")
 	check(shadow.get_index() < world.terrain.get_node("OldGrowth").get_index(),
 		"the daylight cast draws under the tree layer")
+	if shadow.texture != null:
+		var silhouette := shadow.texture.get_image()
+		check(silhouette.get_size() == Vector2i(96, 96),
+			"the cast uses the native 3 x 3 tree silhouette")
+		var ground_mark_pixels := 0
+		for y in range(86, 92):
+			for x in silhouette.get_width():
+				if silhouette.get_pixel(x, y).a > 0.0:
+					ground_mark_pixels += 1
+		check(ground_mark_pixels == 0,
+			"the broad baked ground mark is removed without losing the upper tree silhouette")
+		var upper_silhouette_pixels := 0
+		for y in range(10, 86):
+			for x in silhouette.get_width():
+				if silhouette.get_pixel(x, y).a > 0.0:
+					upper_silhouette_pixels += 1
+		check(upper_silhouette_pixels > 1000,
+			"the retained canopy and trunk remain a recognizable cast silhouette")
+	var contact_transforms: Dictionary = {}
+	for actor: Node in world.cast:
+		if actor is GladeResident:
+			var resident := actor as GladeResident
+			contact_transforms[resident.id] = resident.ground_shadow.transform
 	var casts: Array[Vector2] = []
 	for minute: int in [480, 720, 1050, 1320]:
 		world.minute = minute
 		world._refresh_decor()
 		casts.append(shadow.transform * Vector2(0, -80) - shadow.position)
-		check(shadow.visible == (minute < 1320), "daylight cast visibility at %d" % minute)
+		check(shadow.visible, "tree cast remains visible at %d" % minute)
+		var expected_alpha := 0.20 if minute == 1320 else 0.30
+		check(absf(shadow.self_modulate.a - expected_alpha) < 0.01,
+			"tree cast alpha is %.0f%% at %d" % [expected_alpha * 100.0, minute])
+		for actor: Node in world.cast:
+			if actor is GladeResident:
+				var resident := actor as GladeResident
+				check(resident.ground_shadow.transform == contact_transforms[resident.id],
+					"%s contact shadow is unchanged as the sun moves at %d"
+						% [resident.id, minute])
 	check(casts[0].x > 35.0 and absf(casts[1].x) < 0.1 and casts[2].x < -35.0,
 		"the cast sweeps opposite the left-to-right sun")
-	check(is_equal_approx(casts[1].y, 25.6), "the projected cast keeps a finite length")
-	check(not shadow.visible and is_zero_approx(shadow.self_modulate.a),
-		"the cast hides with the sun instead of lingering")
+	check(casts[0].y < 0.0 and casts[1].y < 0.0 and casts[2].y < 0.0,
+		"the projected cast extends behind the tree, away from the camera")
+	check(is_equal_approx(casts[1].y, -25.6), "the projected cast keeps a finite length")
 
 func _check_lantern(world: GladeWorld) -> void:
 	var occluder := world.get_node_or_null("HutLanternOccluder") as LightOccluder2D

@@ -97,8 +97,9 @@ func _build_ground_shadow() -> void:
 	ground_shadow.show_behind_parent = true
 	add_child(ground_shadow)
 
-func set_sun_angle(angle_degrees: float) -> void:
-	ground_shadow.rotation = deg_to_rad(angle_degrees) * 0.35
+func set_sun_angle(_angle_degrees: float) -> void:
+	# Resident contact shadows stay centered; only the tree's cast responds to the sun.
+	ground_shadow.rotation = 0.0
 
 static func _author_ground_shadow() -> ImageTexture:
 	var image := Image.create_empty(SHADOW_SIZE.x, SHADOW_SIZE.y, false, Image.FORMAT_RGBA8)

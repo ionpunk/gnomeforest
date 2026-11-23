@@ -9,6 +9,8 @@ const LANTERN_CELL := Vector2i(5, 3)
 const HUT_FOOTPRINT := Rect2i(3, 1, 3, 3)
 const SHADOW_PILOT_TREE := Vector2i(-6, -4)
 const SHADOW_PILOT_FOOT := Vector2(48, 84)
+const SHADOW_PILOT_GROUND_MARK_TOP := 86
+const SHADOW_PILOT_GROUND_MARK_HEIGHT := 6
 const TILE_SET := preload("res://art/glade_terrain.tres")
 const FOREST_PROPS_ATLAS := preload("res://art/forest_props.png")
 const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
@@ -328,6 +330,7 @@ func _ready() -> void:
 	var floor_details := _add_layer("ForestFloor")
 	var forest := _add_layer("Forest")
 	var old_growth := _add_layer("OldGrowth")
+	old_growth.tile_set = _tile_set_without_pilot_ground_mark()
 	_paint_old_growth(old_growth, trails, brook)
 	_paint_deep_forest_props(floor_details, trails, brook, old_growth)
 	_paint_mushroom_hollow(floor_details, trails, brook, old_growth)
@@ -508,12 +511,26 @@ func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMap
 		if _scenery_fits(area, trails, brook, layer):
 			_stamp(layer, cell, Vector2i(14, 8), area.size)
 
+func _tile_set_without_pilot_ground_mark() -> TileSet:
+	var shadowless_tile_set := TILE_SET.duplicate(true) as TileSet
+	var local_tree_source := shadowless_tile_set.get_source(1) as TileSetAtlasSource
+	var tree_image := local_tree_source.texture.get_image()
+	var tree_atlas_cell: Vector2i = LOCAL_TREES[SHADOW_PILOT_TREE]
+	# The atlas ellipse under this tree is a contact mark, not part of its cast.
+	var mark_rect := Rect2i(tree_atlas_cell * TILE_SIZE
+		+ Vector2i(0, SHADOW_PILOT_GROUND_MARK_TOP),
+		Vector2i(3 * TILE_SIZE, SHADOW_PILOT_GROUND_MARK_HEIGHT))
+	tree_image.fill_rect(mark_rect, Color.TRANSPARENT)
+	local_tree_source.texture = ImageTexture.create_from_image(tree_image)
+	return shadowless_tile_set
+
 func set_daylight_shadow(sun_angle_degrees: float, sunlight: float) -> void:
-	daylight_shadow.visible = sunlight > 0.0 and daylight_shadow.texture != null
-	daylight_shadow.self_modulate = Color(0.10, 0.16, 0.13, 0.30 * sunlight)
-	# Project height above the trunk foot toward the ground, away from the sun.
+	daylight_shadow.visible = daylight_shadow.texture != null
+	var cast_alpha := lerpf(0.20, 0.30, clampf(sunlight, 0.0, 1.0))
+	daylight_shadow.self_modulate = Color(0.10, 0.16, 0.13, cast_alpha)
+	# Project the upper silhouette behind the trunk and away from the sun.
 	var sweep := sin(deg_to_rad(sun_angle_degrees))
-	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, -0.32),
+	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, 0.32),
 		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + SHADOW_PILOT_FOOT)
 
 func _scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer, layer: TileMapLayer) -> bool:
