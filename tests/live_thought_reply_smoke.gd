@@ -17,12 +17,17 @@ func _check_live_reply() -> bool:
 	if server.listen(0, "127.0.0.1") != OK:
 		push_error("Could not start the loopback reply fixture.")
 		return false
+	var directory := "user://live-thought-reply-%d" % Time.get_ticks_usec()
+	var absolute_directory := ProjectSettings.globalize_path(directory)
+	DirAccess.make_dir_recursive_absolute(absolute_directory)
 	var glade := GLADE.instantiate()
+	glade.settings_file.directory = absolute_directory
 	root.add_child(glade)
 	var world: GladeWorld = glade.world
 	world.set_process(false)
 	world.minute = 500
 	var himp := world.cast[0] as GladeResident
+	world._set_thought(himp, "I was already thinking about the garden.")
 	world._choose(himp, "garden")
 	world.set_manual_weather(0)
 	var brain: GladeBrain = glade.brain
@@ -33,28 +38,49 @@ func _check_live_reply() -> bool:
 		himp.add_thought("Earlier thought %d. " % i + "I should give that some more thought. ".repeat(6), false)
 	var source_context := world.perception(false)
 	var history := himp.recent_thoughts()
-	var local_history: Array = brain._prompt_context(source_context, 1)[0].recent_thoughts
+	var local_entry: Dictionary = brain._prompt_context(source_context, 1)[0]
+	var local_history: Array = local_entry.world_context.recent_thoughts.items
+	var cloud_entry: Dictionary = brain._prompt_context(source_context, 2)[0]
 	check(local_history.size() == 10 and local_history.front().begins_with("Earlier thought 0.")
 		and local_history.back().begins_with("Earlier thought 9.") and local_history.back().length() <= 97,
 		"local prompt fits ten chronological history excerpts")
-	check(brain._prompt_context(source_context, 2)[0].recent_thoughts == history
+	check(cloud_entry.world_context.recent_thoughts.items == history
+		and cloud_entry.world_context.recent_thoughts.order == "oldest_to_newest"
+		and cloud_entry.character.name == himp.label
+		and cloud_entry.character.species == himp.species
+		and cloud_entry.character.personality == himp.profile_personality()
+		and cloud_entry.world_context.needs.hunger_level == "satisfied"
 		and himp.recent_thoughts() == history, "cloud context and resident history keep full text")
 	var first_line := "The glade feels like a good place to slow down."
+	var arrival_state := {"thought": ""}
 	var outcome := await _reply(glade, server, {"himp": {"thought": first_line, "action": "brook"}},
 		func() -> void:
 			check(glade.thought_requests.himp.activity.begins_with("Walking"), "timer captures the live traveling resident")
 			check("brook" in glade.thought_requests.himp.offered_actions, "the pending reply includes an offered action")
 			world._process(GladeWorld.STEP * 22 + 0.01)
 			check(himp.trail.is_empty() and world.activity(himp) == "Tending the garden", "the resident arrives during inference")
-			check(world.leave_note("A new letter"), "an unread letter arrives during inference"))
-	check(outcome and himp.thought == first_line, "a grounded reply survives arrival under the same surroundings")
-	check(himp.intent == "garden", "the unread letter blocks the newly ineligible action")
+			arrival_state.thought = himp.thought)
+	check(outcome, "the deterministic delayed inference fixture receives its response")
+	check(himp.thought == arrival_state.thought and himp.thought != first_line,
+		"a slow reply is discarded when the resident's activity and thought history have changed")
+	check(glade.brain_status == "No new current thoughts",
+		"discarding a stale batch is reported without replacing the last thought")
+	check(himp.intent == "garden", "a stale proposal cannot redirect the resident after arrival")
+	var current_line := "I can tend this patch a little longer."
+	outcome = await _reply(glade, server, {"himp": {"thought": current_line, "action": "brook"}},
+		func() -> void: check(world.leave_note("A new letter"), "an unread letter arrives during inference"))
+	check(outcome and himp.thought == current_line and himp.intent == "garden",
+		"the thought is delivered while the simulation independently rejects an action blocked by a new note")
+	var last_delivered := himp.thought
 	outcome = await _reply(glade, server, {"himp": {"thought": "The skies are clear."}},
 		func() -> void: world.set_manual_weather(1))
-	check(outcome and himp.thought == first_line and glade.brain_status == "No new current thoughts",
-		"a weather change rejects a stale reply and reports that nothing applied")
+	check(outcome and himp.thought == last_delivered and glade.brain_status == "No new current thoughts",
+		"a weather change rejects a stale reply and preserves the last delivered thought")
 	glade.queue_free()
 	await process_frame
+	for file in DirAccess.get_files_at(absolute_directory):
+		DirAccess.remove_absolute(absolute_directory.path_join(file))
+	DirAccess.remove_absolute(absolute_directory)
 	return true
 
 func _reply(glade, server: TCPServer, entries: Dictionary, advance: Callable) -> bool:

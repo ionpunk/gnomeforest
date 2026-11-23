@@ -72,7 +72,7 @@ func _run() -> void:
 	var himp := reopened.cast[0]
 	var social_resident := reopened.cast[memory_index]
 	var context := reopened.perception(false)
-	check(("Sat with %s at the meeting stump." % companion) in context[memory_index].get("memories", []),
+	check(("Sat with %s at the meeting stump." % companion) in context[memory_index].get("recent_events", []),
 		"the returning resident can share their companion memory in model context")
 	check(himp.last_item_action == item_action, "the item interaction survives reopening")
 	social_resident.spot = GladeWorld.LANDMARKS.stump + Vector2(8 * memory_index, 0)
@@ -140,7 +140,8 @@ func _run() -> void:
 		"an older save still restores its clock and visits")
 	check(legacy_world.events[0].text == "You returned to the glade.", "an immediate return has no recap")
 	for actor_context in legacy_world.perception(false):
-		check(not actor_context.has("memories"), "older save starts without memories for " + str(actor_context.id))
+		check(actor_context.get("recent_events", []).is_empty(),
+			"older save starts without recent memories for " + str(actor_context.id))
 	legacy_world.free()
 	await _check_resident_panel(directory, legacy)
 	await _check_fluffy_rename(directory)
@@ -1675,12 +1676,52 @@ func _check_thought_history(parent_directory: String) -> void:
 	for i in range(12):
 		legacy._set_thought(himp, "Observation %d." % i)
 	himp.relationships["pip"] = 2
+	himp.last_companion_id = legacy.cast[1].id
+	himp.last_item_action = "forage"
 	var context: Dictionary = legacy.perception(false)[0]
 	check(context.recent_thoughts.size() == 10 and context.recent_thoughts.front() == "Observation 2."
 		and context.recent_thoughts.back() == "Observation 11.", "prompt context has the ten most recent thoughts in order")
 	check(context.character.voice != legacy.cast[1].thought_voice() and context.mood == himp.mood_cue()
 		and context.relationships == [{"resident": "Fluffy", "familiarity": 2}]
-		and not str(context.region).is_empty(), "prompt context includes character voice, state and real bonds")
+		and context.character.personality.Chattiness == 4
+		and context.needs.hunger == roundi(himp.hunger)
+		and not str(context.region).is_empty(),
+		"prompt context includes identity, personality, needs, location and real bonds")
+	check(context.recent_events.has("Sat with %s at the meeting stump." % legacy.cast[1].label)
+		and context.recent_events.has("I remember how sweet the berries were last time."),
+		"recent event context contains factual companion and food memories")
+	var owl: OwlResident
+	for actor: GladeResident in legacy.cast:
+		if actor is OwlResident:
+			owl = actor as OwlResident
+			break
+	owl.spot = owl.nest
+	owl.position = owl.nest
+	owl.intent = "den"
+	owl.goal_activity = "den"
+	owl.goal_target = "deep_forest_nest"
+	owl.trail.clear()
+	var owl_context: Dictionary = legacy.perception(false).filter(
+		func(entry: Dictionary) -> bool: return entry.id == "owl")[0]
+	check(owl_context.character.home == "deep forest nest"
+		and owl_context.location.place == "deep forest nest"
+		and owl_context.activity == "Resting in the deep forest nest"
+		and "deep forest nest" in owl_context.nearby.places
+		and owl_context.offered_goals == [{"activity": "den", "target": "deep_forest_nest"}],
+		"owl canon, current location and offered target agree on the deep forest nest")
+	var thought_brain := GladeBrain.new()
+	var thought_entries: Array[Dictionary] = [context]
+	var prompt: Array[Dictionary] = thought_brain._prompt_context(thought_entries, 2)
+	var prompt_world: Dictionary = prompt[0].world_context
+	check(prompt[0].character.personality.Chattiness == 4
+		and prompt[0].character.voice == context.character.voice
+		and prompt_world.recent_thoughts.order == "oldest_to_newest"
+		and prompt_world.recent_thoughts.timestamps_available == false
+		and prompt_world.recent_thoughts.items == context.recent_thoughts
+		and prompt_world.recent_events == context.recent_events
+		and prompt_world.needs == context.needs,
+		"model prompt separates stable canon from dynamic context and labels truthful chronology")
+	thought_brain.free()
 	var requests := {"himp": context}
 	legacy.apply_thoughts({"himp": {"thought": "OBSERVATION 2!"}}, {}, requests)
 	check(himp.thought == "Observation 11.", "an older repeated thought does not replace the current thought")
@@ -1689,8 +1730,21 @@ func _check_thought_history(parent_directory: String) -> void:
 	legacy.apply_thoughts(response, {}, requests)
 	check(himp.thought == "Observation 11.", "a proposal from before the weather changed is discarded")
 	legacy.apply_thoughts(response, {}, {"himp": legacy.perception(false)[0]})
-	check(himp.thought == response.himp.thought and himp.thought.length() > 150,
-		"a current thought can be longer than the old limit")
+	check(himp.thought == response.himp.thought and himp.thought.length() > 150
+		and himp.thought.length() <= 320, "a current thought varies naturally within the broad storage limit")
+	himp.hunger = 24.0
+	var needs_request := {"himp": legacy.perception(false)[0]}
+	var thought_before_needs_change := himp.thought
+	himp.hunger = 25.0
+	legacy.apply_thoughts({"himp": {"thought": "I am getting peckish."}}, {}, needs_request)
+	check(himp.thought == thought_before_needs_change,
+		"a reply is rejected when the resident crosses into a new need level")
+	var relationship_request := {"himp": legacy.perception(false)[0]}
+	var thought_before_relationship_change := himp.thought
+	himp.relationships["pip"] = 3
+	legacy.apply_thoughts({"himp": {"thought": "Pip and I are close."}}, {}, relationship_request)
+	check(himp.thought == thought_before_relationship_change,
+		"a reply is rejected when a supplied relationship changes during inference")
 	check(legacy.persist(), "save the full ten-thought history")
 	var history := himp.thought_history.duplicate()
 	legacy.free()
