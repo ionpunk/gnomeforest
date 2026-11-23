@@ -7,6 +7,10 @@ signal character_sound_requested(cue: StringName, world_position: Vector2)
 const STEP := 0.55
 const DAY := 1440
 const START := 7 * 60 + 20
+const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
+const RIDGE_CAIRN_SIGHT_RADIUS := 96.0
+const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
+const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
 const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
 const VISITOR_ACORN_MOVE_RADIUS := 192.0
 const OWL_START := Vector2(-208, 240)
@@ -21,7 +25,16 @@ const LANDMARKS := {
 	"brook": Vector2(328, 152), "den": Vector2(88, 160),
 	"fern": Vector2(208, 248), "western_pines": Vector2(-112, 240),
 	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
-	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496)
+	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
+	"ridge_cairn": RIDGE_CAIRN_POSITION
+}
+const THOUGHT_LANDMARK_NAMES := {
+	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
+	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
+	"brook": "brook", "den": "root den", "fern": "fern trail",
+	"western_pines": "western pines", "lookout": "far-bank lookout",
+	"pond_shore": "pond shore", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
+	"flower_opening": "Flower Opening"
 }
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
@@ -38,6 +51,8 @@ const ACTIONS := {
 	"fern": ["fern", "Exploring the fern trail", "There is always something moving under the ferns.", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", "The pines keep the afternoon quiet.", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", "The brook winds quietly below the trees.", 28],
+	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn",
+		"", 12],
 	"forage_insects": ["marsh", "Catching insects in the reeds", "A bright wing darted over the water.", 13],
 	"marsh": ["marsh", "Exploring the fern marsh", "The reeds whisper against the water.", 24],
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
@@ -461,8 +476,6 @@ func _routine(actor: GladeResident) -> String:
 		var meal := "graze" if actor.id == "pip" else "forage"
 		if _can_do(actor, meal):
 			return meal
-	if actor.id == "himp" and _can_do(actor, "read"):
-		return "read"
 	if hour >= 10 and hour < 14 and minute - last_social > 65:
 		return "social"
 	if actor.id == "himp" and _can_do(actor, "flute"):
@@ -493,6 +506,10 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		var day := int(minute / DAY)
 		return actor.id == "pip" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
 			and flower_stewardship.can_advance_on_day(day)
+	if action == "inspect_cairn":
+		if actor.position.distance_to(RIDGE_CAIRN_POSITION) > RIDGE_CAIRN_INSPECT_RADIUS:
+			return false
+		return not map_grid.get_point_path(_cell(actor.position), _cell(RIDGE_CAIRN_POSITION)).is_empty()
 	if action == "pond_play":
 		var hour := minute % DAY / 60.0
 		return hour >= 10 and hour < 19 and actor.hunger < 45.0
@@ -521,7 +538,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			return actor.id != "himp"
 		"read":
 			return actor.id == "himp" and (_unread_note() >= 0
-				or (has_visitor_acorn and not himp_noticed_visitor_acorn))
+				or (has_visitor_acorn and not himp_noticed_visitor_acorn)) \
+				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
 		"social":
 			return minute - last_social > 45
 	return true
@@ -529,6 +547,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
 	if action == "spread_seeds":
 		return false
+	if action == "read" and _unread_note() >= 0:
+		return _can_do(actor, action)
 	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
 	var windows: Array = MODEL_SCHEDULE_POLICY[schedule_kind]
 	var minute_of_day: int = posmod(minute, DAY)
@@ -575,10 +595,12 @@ func _choose(actor: GladeResident, action: String) -> void:
 		destination = actor.nest
 	elif action == "social" or action == "den":
 		destination += Vector2(8 * cast.find(actor), 0)
+	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
+	if action == "read" and route.is_empty():
+		return
 	actor.intent = action
 	actor.goal_activity = goal.activity
 	actor.goal_target = goal.target
-	var route := map_grid.get_point_path(_cell(actor.spot), _cell(destination))
 	actor.trail.assign(Array(route).slice(1))
 	if actor.trail.is_empty():
 		_arrive(actor)
@@ -588,6 +610,8 @@ func _cell(point: Vector2) -> Vector2i:
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
+		return
 	var details: Array = ACTIONS[action]
 	actor.until = minute + int(details[3])
 	var final_thought: String = details[2]
@@ -723,6 +747,11 @@ func _arrive(actor: GladeResident) -> void:
 			trace_action = "nest" if actor is OWL_RESIDENT else "den"
 			if actor is OWL_RESIDENT:
 				final_thought = "My nest is a quiet place to rest."
+		"inspect_cairn":
+			if actor.spot.distance_to(RIDGE_CAIRN_POSITION) > 4.0:
+				actor.until = minute + 4
+				return
+			record("%s inspected the Rocky Ridge trail cairn." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
 		"flute":
@@ -731,7 +760,8 @@ func _arrive(actor: GladeResident) -> void:
 			request_character_sound(&"flute", to_global(actor.spot))
 	if not trace_action.is_empty():
 		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
-	_set_thought(actor, final_thought)
+	if not final_thought.is_empty():
+		_set_thought(actor, final_thought)
 
 
 func _remember_item(actor: GladeResident, action: String) -> String:
@@ -984,6 +1014,13 @@ func _unread_note() -> int:
 			return i
 	return -1
 
+func _unread_note_count() -> int:
+	var count := 0
+	for note: Dictionary in notes:
+		if not note.get("read", false):
+			count += 1
+	return count
+
 func leave_note(raw: String) -> bool:
 	var message := raw.strip_edges().left(220)
 	if message.is_empty():
@@ -1092,7 +1129,7 @@ func activity(actor: GladeResident) -> String:
 			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
 			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
 			"western_pines":"the western pines", "lookout":"the far-bank lookout",
-			"pond_shore":"the pond", "marsh":"the fern marsh",
+			"pond_shore":"the pond", "marsh":"the fern marsh", "ridge_cairn":"the Rocky Ridge cairn",
 			"flower_opening":"the Flower Opening"}
 		if actor is OWL_RESIDENT and actor.intent == "den":
 			return "Walking to the deep forest nest"
@@ -1156,21 +1193,6 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 func perception(share_note: bool) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
 	for actor in cast:
-		var nearby: Array[String] = []
-		var relationships: Array[Dictionary] = []
-		for landmark in LANDMARKS:
-			if actor.position.distance_to(LANDMARKS[landmark]) <= 74.0:
-				nearby.append(landmark)
-		if actor is OWL_RESIDENT and actor.position.distance_to(actor.nest) <= 74.0:
-			nearby.append(OWL_GOAL_TARGETS.den)
-		for peer in cast:
-			if peer == actor:
-				continue
-			if actor.position.distance_to(peer.position) <= 74.0:
-				nearby.append(peer.label)
-			var bond := _bond_score(actor, peer)
-			if bond > 0:
-				relationships.append({"resident": peer.label, "familiarity": bond})
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
@@ -1178,14 +1200,22 @@ func perception(share_note: bool) -> Array[Dictionary]:
 			if _can_do(actor, action) and _model_schedule_allows(actor, action):
 				actions.append(action)
 				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
-		var context := {"id": actor.id, "name": actor.label, "species": actor.species,
-			"character": {"voice": actor.thought_voice(), "usual_activities": actor.profile_abilities()},
-			"time": clock_text(), "hunger": roundi(actor.hunger),
-			"activity": activity(actor), "mood": actor.mood_cue(),
-			"relationships": relationships, "recent_thoughts": actor.recent_thoughts(),
-			"nearby": nearby, "offered_actions": actions,
-			"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
-			"offered_goals": offered_goals}
+		var character := {
+			"voice": actor.thought_voice(),
+			"personality": actor.profile_personality(),
+			"usual_activities": actor.profile_abilities()
+		}
+		if actor is OWL_RESIDENT:
+			character["home"] = "deep forest nest"
+		var context := {
+			"id": actor.id,
+			"name": actor.label,
+			"species": actor.species,
+			"character": character,
+			"offered_actions": actions,
+			"offered_goals": offered_goals
+		}
+		context.merge(_thought_situation(actor), true)
 		if actions.has("sort_seeds"):
 			var seed_bed_index := garden_lifecycle.next_empty_bed()
 			if seed_bed_index >= 0:
@@ -1194,10 +1224,13 @@ func perception(share_note: bool) -> Array[Dictionary]:
 					"crop": GardenLifecycle.crop_for_season(current_season()),
 					"state": "empty; seeds unsorted",
 				}
-		context.merge(_thought_surroundings(actor))
-		var memories := recent_memories(actor)
-		if not memories.is_empty():
-			context["memories"] = memories
+		if actor.id == "himp":
+			var unread_index := _unread_note()
+			var mailbox := {"unread_count": _unread_note_count()}
+			if unread_index >= 0:
+				var note_minute := int(notes[unread_index].get("minute", minute))
+				mailbox["oldest_unread_day"] = maxi(1, int(note_minute / DAY) + 1)
+			context["mailbox"] = mailbox
 		if share_note and actor.id == "himp":
 			for i in range(notes.size() - 1, -1, -1):
 				if notes[i].get("read", false):
@@ -1209,15 +1242,98 @@ func perception(share_note: bool) -> Array[Dictionary]:
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	return OWL_GOAL_TARGETS if actor is OWL_RESIDENT else {}
 
-func _thought_surroundings(actor: GladeResident) -> Dictionary:
-	return {"region": terrain.region_name_at(actor.position),
-		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type), "day": int(minute / DAY) + 1}
+func _thought_hunger_level(hunger: float) -> String:
+	if hunger >= 65.0:
+		return "very hungry"
+	if hunger >= 45.0:
+		return "hungry"
+	if hunger >= 25.0:
+		return "peckish"
+	return "satisfied"
+
+func _thought_time_period() -> String:
+	var hour := int(posmod(minute, DAY) / 60)
+	if hour < 6:
+		return "night"
+	if hour < 12:
+		return "morning"
+	if hour < 18:
+		return "afternoon"
+	return "evening"
+
+func _thought_nearby(actor: GladeResident) -> Dictionary:
+	var places: Array[String] = []
+	var residents: Array[String] = []
+	for landmark: String in LANDMARKS:
+		if actor.spot.distance_to(LANDMARKS[landmark]) <= 74.0:
+			places.append(str(THOUGHT_LANDMARK_NAMES.get(landmark, landmark)))
+	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+		places.append("deep forest nest")
+	for peer in cast:
+		if peer != actor and actor.spot.distance_to(peer.spot) <= 74.0:
+			residents.append(peer.label)
+	return {"places": places, "residents": residents}
+
+func _thought_ground_clues(actor: GladeResident) -> Array[Dictionary]:
+	var clues: Array[Dictionary] = []
+	if actor.spot.distance_to(RIDGE_CAIRN_POSITION) <= RIDGE_CAIRN_SIGHT_RADIUS:
+		clues.append({"id": "ridge_cairn", "type": "stone cairn",
+			"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
+	return clues
+
+func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
+	var relationships: Array[Dictionary] = []
+	for peer in cast:
+		if peer == actor:
+			continue
+		var bond := _bond_score(actor, peer)
+		if bond > 0:
+			relationships.append({"resident": peer.label, "familiarity": bond})
+	return relationships
+
+func _thought_location(actor: GladeResident) -> Dictionary:
+	var region := terrain.region_name_at(actor.spot)
+	var place := region
+	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+		place = "deep forest nest"
+	elif actor is OWL_RESIDENT and actor.goal_target == OWL_GOAL_TARGETS.den:
+		place = "trail toward the deep forest nest"
+	return {"region": region, "place": place}
+
+func _thought_situation(actor: GladeResident) -> Dictionary:
+	return {
+		"time": clock_text(),
+		"time_period": _thought_time_period(),
+		"needs": {
+			"hunger": roundi(actor.hunger),
+			"hunger_level": _thought_hunger_level(actor.hunger)
+		},
+		"hunger": roundi(actor.hunger),
+		"activity": activity(actor),
+		"mood": actor.mood_cue(),
+		"relationships": _thought_relationships(actor),
+		"nearby": _thought_nearby(actor),
+		"ground_clues": _thought_ground_clues(actor),
+		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
+		"location": _thought_location(actor),
+		"region": terrain.region_name_at(actor.spot),
+		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type),
+		"day": int(minute / DAY) + 1,
+		"recent_thoughts": actor.recent_thoughts(),
+		"recent_events": recent_memories(actor)
+	}
 
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
-	var surroundings := _thought_surroundings(actor)
-	for fact: String in surroundings:
-		if surroundings[fact] != request.get(fact):
+	var current := _thought_situation(actor)
+	for fact: String in ["activity", "mood", "time_period", "relationships",
+			"nearby", "ground_clues", "goal", "location", "region", "weather",
+			"day", "recent_thoughts"]:
+		if current.get(fact) != request.get(fact):
 			return false
+	var current_needs: Dictionary = current.needs
+	var request_needs: Dictionary = request.get("needs", {})
+	if current_needs.get("hunger_level") != request_needs.get("hunger_level"):
+		return false
 	return true
 
 func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {}) -> int:
@@ -1244,7 +1360,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
 		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
-				and _unread_note() < 0 and action in allowed and _can_do(actor, action):
+				and (_unread_note() < 0 or action == "read") \
+				and action in allowed and _can_do(actor, action):
 			var scheduled_walk := action == "western_walk" or (action == "lookout" and actor.id == "pip")
 			if scheduled_walk and _routine(actor) != action:
 				continue
@@ -1253,7 +1370,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 					actor, entry, action, allowed)
 			elif actor.trail.is_empty():
 				actor.preferred_companion_id = ""
-			if actor.trail.is_empty() and actor.intent != action:
+			if actor.trail.is_empty() and (actor.intent != action \
+					or (action == "read" and actor.until <= minute)):
 				_choose(actor, action)
 	changed.emit()
 	return applied
