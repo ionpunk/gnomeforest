@@ -31,7 +31,8 @@ including its exact activity and target. Let resident identity, personality, kno
 current time, and needs guide which offered goal fits. For a social goal, preferred_companion may
 use only the ID of a resident named in world_context.relationships and in the keyed resident list.
 Omit a goal when none fits. Never invent an activity, target, relationship, or action. The optional
-world_context.ground_clues list describes
+world_context.movable_items list describes visible nearby items with their current owners; a push goal
+moves one item by one clear map cell and keeps that owner. The world_context.ground_clues list describes
 visible nearby features. Use only its stated facts; do not invent hidden meanings, resources, or
 effects. When visitor_disturbance is present, a nearby tree rustled after the visitor touched it;
 consider only the offered notice_rustle goal if a calm pause feels right. This is a brief sound, not
@@ -185,6 +186,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"day": resident.get("day", 0),
 			"nearby": nearby.duplicate(true),
 			"inventory": resident.get("inventory", {}).duplicate(true),
+			"movable_items": resident.get("movable_items", []).duplicate(true),
 			"ground_clues": ground_clues,
 			"relationships": resident.get("relationships", []).duplicate(true),
 			"recent_events": resident.get("recent_events", []).duplicate(true),

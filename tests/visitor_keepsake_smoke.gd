@@ -149,6 +149,7 @@ func _initialize() -> void:
 	var journal := GladeJournal.new()
 	journal.directory = directory
 	var legacy_save: Dictionary = journal.read("world")
+	legacy_save.erase("world_items")
 	legacy_save["has_visitor_acorn"] = true
 	legacy_save["himp_noticed_visitor_acorn"] = false
 	legacy_save.erase("visitor_acorn_x")
@@ -165,6 +166,7 @@ func _initialize() -> void:
 		and legacy.terrain.visitor_acorn.visible,
 		"legacy placed acorns default to their original mailbox-adjacent position")
 	var no_keepsake_legacy := legacy.journal.read("world")
+	no_keepsake_legacy.erase("world_items")
 	no_keepsake_legacy.erase("has_visitor_acorn")
 	no_keepsake_legacy.erase("himp_noticed_visitor_acorn")
 	no_keepsake_legacy.erase("visitor_acorn_x")
