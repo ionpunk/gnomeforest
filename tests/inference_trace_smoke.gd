@@ -14,6 +14,8 @@ func _run() -> void:
 	glade.settings_file.directory = directory
 	root.add_child(glade)
 	await process_frame
+	glade.brain.finished.disconnect(glade._on_thoughts)
+	glade.brain.source_changed.disconnect(glade._on_brain_source_changed)
 	var tools: GladeDevTools = glade.dev_tools
 	tools.sync_inference(61.2, true, false, "Unavailable", "")
 	check(tools.inference_schedule_label.text.ends_with("01:02"),
@@ -42,7 +44,9 @@ func _run() -> void:
 		"species": "gnome",
 		"character": {"voice": "Plain and observant.", "personality": {},
 			"usual_activities": "Watches the forest."},
-		"recent_events": ["TRACE_PROMPT_102"]
+		"recent_events": ["TRACE_PROMPT_102"],
+		"recent_thoughts": ["SyntheticPrivateThought-102"],
+		"visitor_note": "TRACE_PRIVATE_NOTE_102"
 	}]
 	check(glade.brain.request_thoughts(prompt), "synthetic inference request starts")
 	tools.sync_inference(30.0, true, false, glade.brain.trace_status, glade.brain.trace_path)
@@ -52,17 +56,27 @@ func _run() -> void:
 		"pending loops do not link a stale or incomplete trace")
 	var request_body := await _read_request(server)
 	var response_content := JSON.stringify({"synthetic-resident": {
-		"thought": "TRACE_RESPONSE_102 SyntheticSecret-102 Authorization: Bearer unlisted-token-102",
+		"thought": "TRACE_RESPONSE_102 SyntheticPrivateThought-102 TRACE_PRIVATE_NOTE_102 SyntheticSecret-102 Authorization: Bearer unlisted-token-102",
 		"action": ""}})
 	var success_reply := JSON.stringify({"choices": [{"message": {"content": response_content}}]})
 	_send_reply(request_body["peer"], 200, success_reply)
 	var completed: Array = await glade.brain.finished
-	check(completed[1] == "Model connected" and glade.brain.trace_status == "Ready",
-		"a successful synthetic response completes and traces the request")
+	check(completed[1] == "Model connected" and glade.brain.trace_path.is_empty(),
+		"a parsed response waits for resident validation before marking the trace complete")
+	var outcomes: Array[Dictionary] = [{"resident": "synthetic-resident", "applied": true,
+		"result": "applied", "reason": "Current thought and history updated; bubble visible"}]
+	glade.brain.report_resident_update(outcomes)
+	check(glade.brain.available and glade.brain.trace_status == "Ready",
+		"a validated resident update completes and traces the request")
 	var trace := _read_file(glade.brain.trace_path)
 	check(request_body["body"].contains("TRACE_PROMPT_102")
+		and request_body["body"].contains("SyntheticPrivateThought-102")
+		and request_body["body"].contains("TRACE_PRIVATE_NOTE_102")
 		and trace.contains("TRACE_PROMPT_102") and trace.contains("TRACE_RESPONSE_102")
+		and trace.contains("Resident update") and trace.contains("synthetic-resident: applied")
 		and trace.contains("Status: Ready") and not trace.contains(secret)
+		and not trace.contains("SyntheticPrivateThought-102")
+		and not trace.contains("TRACE_PRIVATE_NOTE_102")
 		and not trace.contains("unlisted-token-102") and trace.contains("Bearer [REDACTED]"),
 		"trace matches the transmitted synthetic prompt and response without credentials")
 	tools.sync_inference(30.0, true, false, glade.brain.trace_status, glade.brain.trace_path)
@@ -97,6 +111,14 @@ func _run() -> void:
 	check(tools.inference_trace_button.disabled
 		and tools.inference_trace_label.text == "Trace: unavailable",
 		"a missing trace clears the open link safely")
+	check(glade.brain.request_thoughts(failed_prompt), "malformed-response fixture starts")
+	var malformed_request := await _read_request(server)
+	_send_reply(malformed_request.peer, 200, "not-json")
+	completed = await glade.brain.finished
+	trace = _read_file(glade.brain.trace_path)
+	check(str(completed[1]).contains("Malformed chat response JSON at line")
+		and trace.contains("Malformed chat response JSON at line") and trace.contains("Status: Failed"),
+		"malformed provider JSON leaves a useful, privacy-filtered trace")
 	server.stop()
 	glade.queue_free()
 	await process_frame

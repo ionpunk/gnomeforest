@@ -35,7 +35,9 @@ func _run() -> void:
 	check(glade.world.leave_note("A note while no model is available."),
 		"visitor notes remain usable without a model")
 	var fallback := await _check_cloud_to_local_fallback(glade)
-	check(fallback, "failed Cloud inference falls back to Local and updates the source indicator")
+	check(fallback, "failed Cloud inference falls back to Local and applies a thought visibly")
+	var stale_rejected := await _check_stale_thought_rejection(glade)
+	check(stale_rejected, "a connected source with no valid resident thought preserves stale state and reports why")
 	var failure := await _check_unavailable(glade)
 	check(failure, "failure of every configured source reports Unavailable and pauses routines")
 	glade.brain.configure({"mode": 1, "url": "http://127.0.0.1:11434/v1/chat/completions",
@@ -94,12 +96,45 @@ func _check_cloud_to_local_fallback(glade: Control) -> bool:
 	var message := "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s" % [body.to_utf8_buffer().size(), body]
 	local_peer.put_data(message.to_utf8_buffer())
 	var result: Array = await glade.brain.finished
+	var actor: GladeResident = glade.world.cast[0]
 	var ok: bool = result[1] == "Model connected" and glade.brain.available \
 		and glade.brain.active_source == "Local" and glade.world.inference_available \
 		and glade.brain_source_indicator.text == "Inference: Local" \
-		and glade.brain_source_indicator.tooltip_text.contains("responded successfully")
+		and glade.brain_source_indicator.tooltip_text.contains("1/%d thoughts applied" % glade.world.cast.size()) \
+		and glade.brain_source_indicator.tooltip_text.contains("bubble visible") \
+		and actor.thought == "The local stream is quiet." \
+		and actor.thought_history.front() == actor.thought \
+		and actor.thought_bubble.visible and glade.thought.text == "“The local stream is quiet.”"
 	cloud.stop()
 	local.stop()
+	return ok
+
+func _check_stale_thought_rejection(glade: Control) -> bool:
+	var server := TCPServer.new()
+	if server.listen(0, "127.0.0.1") != OK:
+		return false
+	var url := "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
+	glade.brain.configure({"mode": 1, "url": url, "model": "local-test"}, "")
+	var actor: GladeResident = glade.world.cast[0]
+	var stale := actor.thought
+	glade._request_thoughts()
+	var peer := await _wait_for_connection(server)
+	if peer == null:
+		server.stop()
+		return false
+	var content := JSON.stringify({"himp": {"thought": "", "action": ""}})
+	var body := JSON.stringify({"choices": [{"message": {"content": content}}]})
+	var message := "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s" % [body.to_utf8_buffer().size(), body]
+	peer.put_data(message.to_utf8_buffer())
+	await glade.brain.finished
+	var trace := FileAccess.get_file_as_string(glade.brain.trace_path)
+	var ok: bool = glade.brain.active_source == "Local" and not glade.brain.available \
+		and not glade.world.inference_available and actor.thought == stale \
+		and glade.brain_source_indicator.tooltip_text.contains("no resident thought was applied") \
+		and glade.brain_source_indicator.tooltip_text.contains("Thought was empty") \
+		and glade.brain.trace_status == "Failed" and trace.contains("Resident update") \
+		and trace.contains("empty or repeated recent sentences")
+	server.stop()
 	return ok
 
 func _check_unavailable(glade: Control) -> bool:

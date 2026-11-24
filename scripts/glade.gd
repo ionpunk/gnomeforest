@@ -123,7 +123,6 @@ func _ready() -> void:
 			config[field] = stored[field]
 	settings_panel.setup(self, brain, settings_file, stored)
 	settings_panel.applied.connect(_on_settings_applied)
-	settings_panel.source_verified.connect(_on_brain_source_changed)
 	_build_ui()
 	brook_audio = AudioStreamPlayer.new()
 	brook_audio.name = "BrookAmbience"
@@ -1666,11 +1665,36 @@ func _on_brain_source_changed(source: String, detail: String) -> void:
 func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var requests := thought_requests
 	thought_requests = {}
-	world.set_inference_available(brain.available)
 	if is_paused:
+		if outcome != "Model connected":
+			world.set_inference_available(false)
+			return
+		var paused_outcomes: Array[Dictionary] = []
+		for resident_id: String in requests:
+			paused_outcomes.append({"resident": resident_id, "applied": false,
+				"result": "rejected", "reason": "World was paused before application"})
+		brain.report_resident_update(paused_outcomes)
+		world.set_inference_available(brain.available)
 		return
 	brain_status = outcome
-	if not result.is_empty() and (requests.is_empty() or world.apply_thoughts(result, {}, requests) == 0):
+	var resident_outcomes: Array[Dictionary] = []
+	if outcome == "Model connected":
+		world.apply_thoughts(result, {}, requests, resident_outcomes)
+		for resident_outcome: Dictionary in resident_outcomes:
+			if not bool(resident_outcome.get("applied", false)):
+				continue
+			var resident_id := str(resident_outcome.get("resident", ""))
+			var resident_index := world.cast.find_custom(
+				func(actor: GladeResident) -> bool: return actor.id == resident_id)
+			if resident_index == selected and thought.text == "“%s”" % world.cast[resident_index].thought:
+				resident_outcome.reason += "; selected thought panel updated"
+			else:
+				resident_outcome.reason += "; available in resident thought panel"
+		brain.report_resident_update(resident_outcomes)
+		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied)):
+			brain_status = "No new current thoughts"
+	world.set_inference_available(brain.available)
+	if outcome == "Model connected" and resident_outcomes.is_empty():
 		brain_status = "No new current thoughts"
 	_refresh()
 

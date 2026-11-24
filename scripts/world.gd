@@ -1596,14 +1596,24 @@ func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> b
 		return false
 	return true
 
-func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {}) -> int:
+func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {},
+		outcomes: Array[Dictionary] = []) -> int:
+	outcomes.clear()
 	var applied := 0
 	for actor in cast:
+		var outcome := {"resident": actor.id, "applied": false, "result": "rejected", "reason": ""}
+		outcomes.append(outcome)
+		if not batch.has(actor.id):
+			outcome.result = "missing"
+			outcome.reason = "No response entry for this resident"
+			continue
 		var entry: Variant = batch.get(actor.id)
 		if not entry is Dictionary or not entry.get("thought") is String:
+			outcome.reason = "Expected an object with a string thought"
 			continue
 		var request: Dictionary = requests.get(actor.id, {})
 		if not requests.is_empty() and not _thought_request_is_current(actor, request):
+			outcome.reason = "Resident state changed while inference was running"
 			continue
 		var thought_text: String = entry.thought.strip_edges().replace("\r\n", " ") \
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
@@ -1611,6 +1621,12 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		if not thought_text.is_empty():
 			_set_thought(actor, thought_text)
 			applied += 1
+			outcome.applied = true
+			outcome.result = "applied"
+			outcome.reason = "Current thought and history updated%s" % \
+				("; bubble visible" if actor.thought_bubble.visible else "; bubble not shown")
+		else:
+			outcome.reason = "Thought was empty or repeated recent sentences"
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
 		if action == "notice_rustle" and requests.is_empty():
