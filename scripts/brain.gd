@@ -217,8 +217,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 func _complete(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var response_text := body.get_string_from_utf8()
 	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
-		_try_next_source("Model unavailable" if code == 0 else "Model returned HTTP %d" % code,
-			response_text)
+		var reason := "Provider returned HTTP %d" % code if code > 0 else _transport_failure_reason(result)
+		_try_next_source(reason, response_text)
 		return
 	var parser := JSON.new()
 	var parse_error := parser.parse(response_text)
@@ -256,6 +256,21 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 	available = false
 	active_source = "Local" if int(_sources[_source_index].mode) == 1 else "Cloud"
 	finished.emit(thoughts, "Model connected")
+
+func _transport_failure_reason(result: int) -> String:
+	match result:
+		HTTPRequest.RESULT_TIMEOUT:
+			return "Request timed out after %d seconds" % roundi(http.timeout)
+		HTTPRequest.RESULT_CANT_RESOLVE:
+			return "Could not resolve the provider host"
+		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR:
+			return "Could not connect to the provider"
+		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+			return "TLS or certificate validation failed for the provider"
+		HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
+			return "Provider response exceeded the 128 KB limit"
+		_:
+			return "Provider transport failed (error %d)" % result
 
 func report_resident_update(outcomes: Array[Dictionary]) -> void:
 	var applied := 0
