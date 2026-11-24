@@ -78,6 +78,26 @@ def prop_canvas(size=(32, 32)):
     return Image.new("RGBA", size)
 
 
+def edible_icon(directory, name):
+    path = directory / "edible_items" / f"{name}.png"
+    with Image.open(path) as source:
+        sprite = source.convert("RGBA")
+    if sprite.size != (16, 16):
+        raise ValueError(f"{path} must be a normalized 16x16 sprite")
+    alpha_values = set(sprite.getchannel("A").tobytes())
+    if 255 not in alpha_values or alpha_values - {0, 255}:
+        raise ValueError(f"{path} must have a hard alpha edge and opaque pixels")
+    return sprite
+
+
+def food_cue(icon, placements):
+    tile = prop_canvas()
+    for x, y, flipped in placements:
+        sprite = icon.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flipped else icon
+        tile.alpha_composite(sprite, (x, y))
+    return tile
+
+
 def stump_prop():
     """Meeting stump with a bright cut face, bark rim, roots and blue-green moss."""
     tile = prop_canvas()
@@ -362,6 +382,8 @@ def canopy_light():
 
 def write_terrain(directory):
     atlas = Image.new("RGBA", (16 * TILE_SIZE, 12 * TILE_SIZE))
+    berry_icon = edible_icon(directory, "berry")
+    clover_icon = edible_icon(directory, "clover")
     tiles = [(x, 0, grass_tile(x)) for x in range(4)]
     for mask in range(1, 16):
         tiles.extend([
@@ -406,10 +428,7 @@ def write_terrain(directory):
     md.line((6,9,12,5,21,8), fill="#a45c45", width=2)
     atlas.alpha_composite(mailbox, (32, 6*32))
 
-    clover = prop_canvas()
-    cd = ImageDraw.Draw(clover)
-    cd.ellipse((7,10,14,17), fill="#8fa45b"); cd.ellipse((16,8,23,15), fill="#a2b968")
-    cd.ellipse((11,17,18,24), fill="#789650"); cd.line((15,18,16,28), fill="#587447", width=2)
+    clover = food_cue(clover_icon, [(8, 8, False)])
     atlas.alpha_composite(clover, (64, 6*32))
 
     # Split original three-bush patch over two adjacent world cells; shift boundary bush 2px west.
@@ -544,23 +563,24 @@ def write_terrain(directory):
             turnip_growth_cue(tile, growth_x, y, stage)
             atlas.alpha_composite(tile, (atlas_column * TILE_SIZE, 11 * TILE_SIZE))
 
-    # Berry maturation: west cell 1->2 bushes and east cell 1->2 cues cumulatively.
-    for col, count in [(3,1),(4,2),(5,1),(6,2)]:
-        tile = prop_canvas(); draw = ImageDraw.Draw(tile)
-        for i in range(count):
-            x = 10 + i*11
-            draw.ellipse((x-4,12,x+4,20), fill="#344b35")
-            draw.ellipse((x-3,11,x+3,17), fill="#76558a")
-            draw.point((x-1,12), fill="#b488bb")
-        atlas.alpha_composite(tile, (col*32,7*32))
-    # Clover cues all occupy world cell (3,6), progressively revealing leaves.
-    for col, count in zip(range(7,11), range(1,5)):
-        tile = prop_canvas(); draw = ImageDraw.Draw(tile)
-        for i in range(count):
-            x = 7 + i*6
-            draw.ellipse((x,14,x+5,19), fill="#a2b968")
-            draw.ellipse((x+3,17,x+8,22), fill="#789650")
-        atlas.alpha_composite(tile, (col*32,7*32))
+    # Runtime stock counts select one or two generated berries on each bush.
+    berry_placements = {
+        1: [(8, 8, False)],
+        2: [(0, 8, False), (16, 8, True)],
+    }
+    for col, count in [(3, 1), (4, 2), (5, 1), (6, 2)]:
+        tile = food_cue(berry_icon, berry_placements[count])
+        atlas.alpha_composite(tile, (col*32, 7*32))
+    # Runtime clover stock counts select one to four generated sprigs; zero clears the tile.
+    clover_placements = [
+        [(8, 8, False)],
+        [(0, 8, False), (16, 8, True)],
+        [(0, 0, False), (16, 0, True), (8, 16, False)],
+        [(0, 0, False), (16, 0, True), (0, 16, True), (16, 16, False)],
+    ]
+    for col, placements in zip(range(7, 11), clover_placements):
+        tile = food_cue(clover_icon, placements)
+        atlas.alpha_composite(tile, (col*32, 7*32))
     # Unread mail cue overlays the mailbox cell.
     mail = prop_canvas(); draw = ImageDraw.Draw(mail)
     draw.ellipse((21,3,28,10), fill="#d65b45")
