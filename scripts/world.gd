@@ -66,6 +66,12 @@ const ACTIONS := {
 	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14]
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
+const INVENTORY_SLOT_LIMIT := 2
+const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig"]
+const INVENTORY_ITEMS := {
+	"packed_berry": preload("res://resources/items/packed_berry.tres"),
+	"clover_sprig": preload("res://resources/items/clover_sprig.tres")
+}
 const ITEM_RECOLLECTIONS := {
 	"forage": "I remember how sweet the berries were last time.",
 	"graze": "I remember finding the tender clover here.",
@@ -174,8 +180,25 @@ var notes: Array = []
 var events: Array = []
 var foods := {"berries": 4, "clover": 4}
 var meals_eaten := {"carrot": 0, "turnip": 0, "berries": 0, "clover": 0}
-var has_pocket_berry := false
-var has_pocket_clover_sprig := false
+var resident_inventory: Dictionary = {}
+var has_pocket_berry: bool:
+	get:
+		return inventory_count("himp", "packed_berry") > 0
+	set(value):
+		if value:
+			if inventory_count("himp", "packed_berry") == 0:
+				try_add_inventory_item("himp", "packed_berry")
+		else:
+			_set_inventory_count("himp", "packed_berry", 0)
+var has_pocket_clover_sprig: bool:
+	get:
+		return inventory_count("pip", "clover_sprig") > 0
+	set(value):
+		if value:
+			if inventory_count("pip", "clover_sprig") == 0:
+				try_add_inventory_item("pip", "clover_sprig")
+		else:
+			_set_inventory_count("pip", "clover_sprig", 0)
 var has_visitor_acorn := false
 var himp_noticed_visitor_acorn := false
 var visitor_acorn_position := VISITOR_ACORN_DEFAULT_POSITION
@@ -561,7 +584,9 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 	if FOOD.has(action):
 		return forage_ecology.available(FOOD[action], minute, foods) > 0 and (action != "graze" or actor.id == "pip")
 	if action == "eat_clover_sprig":
-		return actor.id == "pip" and has_pocket_clover_sprig
+		var item := _inventory_item_for_action(action)
+		return item != null and actor.id == "pip" and actor.hunger >= 45.0 \
+			and inventory_count(actor.id, item.item_id) > 0
 	match action:
 		"rest", "garden":
 			return actor.id == "himp"
@@ -576,6 +601,121 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		"social":
 			return minute - last_social > 45
 	return true
+
+func inventory_count(actor_id: String, item_id: String) -> int:
+	var items: Variant = resident_inventory.get(actor_id, {})
+	if not items is Dictionary:
+		return 0
+	var count: Variant = items.get(item_id, 0)
+	return int(count) if _is_exact_integer_variant(count) and int(count) > 0 else 0
+
+func inventory_slot_count(actor_id: String) -> int:
+	var count := 0
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		if inventory_count(actor_id, item_id) > 0:
+			count += 1
+	return count
+
+func can_add_inventory_item(actor_id: String, item_id: String, quantity: int = 1) -> bool:
+	var item := _inventory_item(item_id)
+	if quantity <= 0 or item == null or not _has_inventory_holder(actor_id):
+		return false
+	var current := inventory_count(actor_id, item_id)
+	if current + quantity > item.max_stack:
+		return false
+	return current > 0 or inventory_slot_count(actor_id) < INVENTORY_SLOT_LIMIT
+
+func try_add_inventory_item(actor_id: String, item_id: String, quantity: int = 1) -> bool:
+	if not can_add_inventory_item(actor_id, item_id, quantity):
+		return false
+	_set_inventory_count(actor_id, item_id, inventory_count(actor_id, item_id) + quantity)
+	return true
+
+func try_remove_inventory_item(actor_id: String, item_id: String, quantity: int = 1) -> bool:
+	var current := inventory_count(actor_id, item_id)
+	if quantity <= 0 or current < quantity:
+		return false
+	_set_inventory_count(actor_id, item_id, current - quantity)
+	return true
+
+func inventory_display(actor_id: String) -> String:
+	var lines: Array[String] = ["Slots used: %d / %d" % [
+		inventory_slot_count(actor_id), INVENTORY_SLOT_LIMIT]]
+	var item_lines: Array[String] = []
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		var count := inventory_count(actor_id, item_id)
+		if count <= 0:
+			continue
+		var item := _inventory_item(item_id)
+		if item == null:
+			continue
+		item_lines.append("%s   ×%d / %d\nUse: %s" % [
+			item.display_name, count, item.max_stack, item.use_rule])
+	if item_lines.is_empty():
+		lines.append("Nothing carried.")
+	else:
+		lines.append_array(item_lines)
+	return "\n\n".join(lines)
+
+func inventory_context(actor_id: String) -> Dictionary:
+	var held: Array[Dictionary] = []
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		var count := inventory_count(actor_id, item_id)
+		if count <= 0:
+			continue
+		var item := _inventory_item(item_id)
+		if item == null:
+			continue
+		held.append({
+			"id": item.item_id,
+			"name": item.display_name,
+			"quantity": count,
+			"max_stack": item.max_stack,
+			"acquisition": item.acquisition_rule,
+			"use": item.use_rule,
+			"use_action": str(item.use_action)
+		})
+	return {
+		"slots_used": inventory_slot_count(actor_id),
+		"slot_capacity": INVENTORY_SLOT_LIMIT,
+		"items": held
+	}
+
+func _inventory_item(item_id: String) -> ResidentItemData:
+	return INVENTORY_ITEMS.get(item_id) as ResidentItemData
+
+func _inventory_item_for_action(action: String) -> ResidentItemData:
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		var item := _inventory_item(item_id)
+		if item != null and item.use_action == StringName(action):
+			return item
+	return null
+
+func _has_inventory_holder(actor_id: String) -> bool:
+	for actor in cast:
+		if actor.id == actor_id and not actor is POND_FISH:
+			return true
+	return false
+
+func _set_inventory_count(actor_id: String, item_id: String, quantity: int) -> void:
+	if not _has_inventory_holder(actor_id) or _inventory_item(item_id) == null:
+		return
+	var current := inventory_count(actor_id, item_id)
+	if quantity <= 0:
+		var current_items: Variant = resident_inventory.get(actor_id, {})
+		if current_items is Dictionary:
+			var updated_items: Dictionary = current_items.duplicate()
+			updated_items.erase(item_id)
+			if updated_items.is_empty():
+				resident_inventory.erase(actor_id)
+			else:
+				resident_inventory[actor_id] = updated_items
+		return
+	if quantity > current and not can_add_inventory_item(actor_id, item_id, quantity - current):
+		return
+	var updated_items: Dictionary = resident_inventory.get(actor_id, {}).duplicate()
+	updated_items[item_id] = quantity
+	resident_inventory[actor_id] = updated_items
 
 func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
 	if action == "spread_seeds":
@@ -683,6 +823,9 @@ func _cell(point: Vector2) -> Vector2i:
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	if action == "eat_clover_sprig" and not _can_do(actor, action):
+		actor.until = minute + 4
+		return
 	if action == "notice_rustle":
 		if not _visitor_tree_rustle_is_active() \
 				or actor.visitor_disturbance_sequence != int(visitor_tree_rustle.sequence) \
@@ -708,19 +851,29 @@ func _arrive(actor: GladeResident) -> void:
 					final_thought = memory
 				record("%s ate %s." % [actor.label, food])
 				request_character_sound(&"clover_nibble" if action == "graze" else &"meal", to_global(actor.spot))
-				if actor.id == "himp" and action == "forage" and not has_pocket_berry and foods.berries >= 2:
-					foods.berries -= 1
-					has_pocket_berry = true
-					record("Himp saved a portion of berries for a friend.")
-				if actor.id == "pip" and action == "graze" and not has_pocket_clover_sprig \
-					and forage_ecology.consume("clover", minute, foods):
-					has_pocket_clover_sprig = true
-					record("Pip tucked one clover sprig into a pocket for later.")
+				if actor.id == "himp" and action == "forage" \
+						and forage_ecology.available("berries", minute, foods) >= 2 \
+						and can_add_inventory_item(actor.id, "packed_berry"):
+					if try_add_inventory_item(actor.id, "packed_berry"):
+						if forage_ecology.consume("berries", minute, foods):
+							record("Himp saved a portion of berries for a friend.")
+						else:
+							try_remove_inventory_item(actor.id, "packed_berry")
+				if actor.id == "pip" and action == "graze" \
+						and forage_ecology.available("clover", minute, foods) > 0 \
+						and can_add_inventory_item(actor.id, "clover_sprig"):
+					if try_add_inventory_item(actor.id, "clover_sprig"):
+						if forage_ecology.consume("clover", minute, foods):
+							record("Pip tucked one clover sprig into a pocket for later.")
+						else:
+							try_remove_inventory_item(actor.id, "clover_sprig")
 			else:
 				actor.until = minute + 4
 				final_thought = "Something has got here before me."
 		"eat_clover_sprig":
-			has_pocket_clover_sprig = false
+			if not try_remove_inventory_item(actor.id, "clover_sprig"):
+				actor.until = minute + 4
+				return
 			actor.hunger = maxf(0.0, actor.hunger - 58.0)
 			meals_eaten.clover = int(meals_eaten.clover) + 1
 			var memory := _remember_item(actor, "graze")
@@ -955,7 +1108,7 @@ func _check_social() -> void:
 		if names.size() == 2:
 			group_names = "%s and %s" % [names[0], names[1]]
 		record("%s shared a quiet visit." % group_names)
-		if has_pocket_berry and himp_present:
+		if inventory_count("himp", "packed_berry") > 0 and himp_present:
 			_share_pocket_berry(company)
 		_share_weather_memory(company)
 
@@ -1066,7 +1219,7 @@ func _has_conversation_topic_choice(pair: Array[String], day: int, topic_id: Str
 	return false
 
 func _share_pocket_berry(company: Array[GladeResident]) -> void:
-	if not has_pocket_berry:
+	if inventory_count("himp", "packed_berry") <= 0:
 		return
 	var recipient: GladeResident
 	for actor in company:
@@ -1076,7 +1229,8 @@ func _share_pocket_berry(company: Array[GladeResident]) -> void:
 			recipient = actor
 	if recipient == null:
 		return
-	has_pocket_berry = false
+	if not try_remove_inventory_item("himp", "packed_berry"):
+		return
 	for actor in cast:
 		if actor.id == "himp":
 			_increase_bond(actor, recipient)
@@ -1406,6 +1560,7 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"mood": actor.mood_cue(),
 		"relationships": _thought_relationships(actor),
 		"nearby": _thought_nearby(actor),
+		"inventory": inventory_context(actor.id),
 		"ground_clues": _thought_ground_clues(actor),
 		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
 		"location": _thought_location(actor),
@@ -1431,7 +1586,7 @@ func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
 	var current := _thought_situation(actor)
 	for fact: String in ["activity", "mood", "time_period", "relationships",
-			"nearby", "ground_clues", "goal", "location", "region", "weather",
+			"nearby", "inventory", "ground_clues", "goal", "location", "region", "weather",
 			"day", "recent_thoughts", "visitor_disturbance"]:
 		if current.get(fact) != request.get(fact):
 			return false
@@ -1598,6 +1753,7 @@ func persist() -> bool:
 		"shared_path_project": shared_path_project.duplicate(true),
 		"last_flute_day": last_flute_day,
 		"forage_patches": forage_ecology.capture_state(foods),
+		"resident_inventory": resident_inventory.duplicate(true),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
 		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
@@ -1642,8 +1798,7 @@ func _restore(saved: Dictionary) -> void:
 		valid_project_residents.append(actor.id)
 	shared_path_project = shared_path_project_system.restore_state(
 		saved.get("shared_path_project", {}), valid_project_residents)
-	has_pocket_berry = bool(saved.get("has_pocket_berry", false))
-	has_pocket_clover_sprig = bool(saved.get("has_pocket_clover_sprig", false))
+	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
 	has_visitor_acorn = bool(saved.get("has_visitor_acorn", false))
 	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
 	visitor_acorn_position = Vector2(
@@ -1733,6 +1888,32 @@ func _reroute_restored_trails() -> void:
 		var route := map_grid.get_point_path(start_cell, destination_cell)
 		if not route.is_empty():
 			actor.trail.assign(Array(route).slice(1))
+
+func _restore_resident_inventory(raw: Variant, saved: Dictionary) -> void:
+	resident_inventory.clear()
+	if raw is Dictionary:
+		for actor in cast:
+			if actor is POND_FISH:
+				continue
+			var saved_items: Variant = raw.get(actor.id, {})
+			if not saved_items is Dictionary:
+				continue
+			for item_id: String in INVENTORY_ITEM_ORDER:
+				var quantity: Variant = saved_items.get(item_id, 0)
+				if not _is_exact_integer_variant(quantity) or int(quantity) <= 0:
+					continue
+				var item := _inventory_item(item_id)
+				if item == null:
+					continue
+				try_add_inventory_item(actor.id, item_id, mini(int(quantity), item.max_stack))
+		return
+	# Older saves stored the two carried foods as booleans.
+	var legacy_berry: Variant = saved.get("has_pocket_berry", false)
+	if legacy_berry is bool and legacy_berry:
+		try_add_inventory_item("himp", "packed_berry")
+	var legacy_sprig: Variant = saved.get("has_pocket_clover_sprig", false)
+	if legacy_sprig is bool and legacy_sprig:
+		try_add_inventory_item("pip", "clover_sprig")
 
 func _restore_owl_nest(raw: Variant) -> Vector2:
 	if raw is Array and raw.size() == 2 \

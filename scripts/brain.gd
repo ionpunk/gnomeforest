@@ -171,6 +171,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"weather": resident.get("weather", ""),
 			"day": resident.get("day", 0),
 			"nearby": nearby.duplicate(true),
+			"inventory": resident.get("inventory", {}).duplicate(true),
 			"ground_clues": ground_clues,
 			"relationships": resident.get("relationships", []).duplicate(true),
 			"recent_events": resident.get("recent_events", []).duplicate(true),

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "packed_berry"
+display_name = "Packed berry"
+max_stack = 2
+acquisition_rule = "Himp keeps one berry after foraging when at least two remain and inventory capacity allows it."
+use_rule = "At a meeting-stump gathering, Himp shares one with the hungriest present neighbor whose hunger is at least 30."
