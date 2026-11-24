@@ -13,6 +13,10 @@ const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
 const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
 const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
 const VISITOR_ACORN_MOVE_RADIUS := 192.0
+const VISITOR_RUSTLE_RADIUS := 96.0
+const VISITOR_RUSTLE_LIFETIME := 60
+const VISITOR_RUSTLE_APPROACH_CELLS := [Vector2i(0, -7), Vector2i(7, 0), Vector2i(0, 7),
+	Vector2i(-7, 0), Vector2i(7, -7), Vector2i(7, 7), Vector2i(-7, 7), Vector2i(-7, -7)]
 const OWL_START := Vector2(-208, 240)
 const OWL_NEST := Vector2(-432, 112)
 const OWL_GOAL_TARGETS := {"den": "deep_forest_nest"}
@@ -51,6 +55,7 @@ const ACTIONS := {
 	"fern": ["fern", "Exploring the fern trail", "There is always something moving under the ferns.", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", "The pines keep the afternoon quiet.", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", "The brook winds quietly below the trees.", 28],
+	"notice_rustle": ["shaken_tree", "Taking a moment to notice a tree rustle", "", 8],
 	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn",
 		"", 12],
 	"forage_insects": ["marsh", "Catching insects in the reeds", "A bright wing darted over the water.", 13],
@@ -174,6 +179,7 @@ var has_pocket_clover_sprig := false
 var has_visitor_acorn := false
 var himp_noticed_visitor_acorn := false
 var visitor_acorn_position := VISITOR_ACORN_DEFAULT_POSITION
+var visitor_tree_rustle: Dictionary = {}
 var himp_visitor_acorn_notice_position := VISITOR_ACORN_DEFAULT_POSITION
 var visitor_note_sequence := 0
 var visitor_acorn_move_sequence := 0
@@ -215,6 +221,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	terrain = GLADE_TERRAIN.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
+	terrain.prop_feedback.interaction_feedback_requested.connect(_on_prop_interaction)
 	y_sort_enabled = true
 	terrain.prop_feedback.set_up_foreground(self, terrain.take_hut_sprite())
 	weather_cycle = WEATHER_CYCLE.new()
@@ -512,6 +519,14 @@ func _routine(actor: GladeResident) -> String:
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
 		return false
+	if action == "notice_rustle":
+		if not _visitor_tree_rustle_is_active() \
+				or actor.spot.distance_to(_visitor_tree_rustle_position()) > VISITOR_RUSTLE_RADIUS:
+			return false
+		if actor.intent == action:
+			if actor.visitor_disturbance_sequence == int(visitor_tree_rustle.sequence) \
+					or not actor.trail.is_empty() or actor.until > minute:
+				return false
 	if action == "western_walk":
 		var hour := minute % DAY / 60.0
 		return actor.id == "bramble" and hour >= 16 and hour < 19 and last_western_visit_day != int(minute / DAY)
@@ -611,6 +626,8 @@ func _choose(actor: GladeResident, action: String) -> void:
 	if route.is_empty():
 		return
 	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
+	if action == "notice_rustle":
+		actor.visitor_disturbance_sequence = int(visitor_tree_rustle.sequence)
 	actor.intent = action
 	actor.goal_activity = goal.activity
 	actor.goal_target = goal.target
@@ -621,12 +638,41 @@ func _choose(actor: GladeResident, action: String) -> void:
 func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
 	if not ACTIONS.has(action):
 		return PackedVector2Array()
+	if action == "notice_rustle":
+		return _visitor_tree_rustle_route(actor)
 	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
 	if actor is OWL_RESIDENT and action == "den":
 		destination = actor.nest
 	elif action == "social" or action == "den":
 		destination += Vector2(8 * cast.find(actor), 0)
 	return map_grid.get_point_path(_cell(actor.spot), _cell(destination))
+
+func _visitor_tree_rustle_route(actor: GladeResident) -> PackedVector2Array:
+	if not _visitor_tree_rustle_is_active():
+		return PackedVector2Array()
+	var origin := _cell(actor.spot)
+	var center := _cell(_visitor_tree_rustle_position())
+	var best := PackedVector2Array()
+	var best_steps := 2147483647
+	for offset: Vector2i in VISITOR_RUSTLE_APPROACH_CELLS:
+		var target := center + offset
+		if not map_grid.region.has_point(target) or map_grid.is_point_solid(target):
+			continue
+		var path := map_grid.get_point_path(origin, target)
+		if not path.is_empty() and path.size() < best_steps:
+			best = path
+			best_steps = path.size()
+	return best
+
+func _visitor_tree_rustle_position() -> Vector2:
+	return Vector2(float(visitor_tree_rustle.get("x", 0.0)),
+		float(visitor_tree_rustle.get("y", 0.0)))
+
+func _visitor_tree_rustle_is_active() -> bool:
+	return not visitor_tree_rustle.is_empty() \
+		and not bool(visitor_tree_rustle.get("handled", true)) \
+		and minute >= int(visitor_tree_rustle.get("minute", minute)) \
+		and minute <= int(visitor_tree_rustle.get("expires_at", -1))
 
 func _has_action_route(actor: GladeResident, action: String) -> bool:
 	return not _route_for_action(actor, action).is_empty()
@@ -636,6 +682,13 @@ func _cell(point: Vector2) -> Vector2i:
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	if action == "notice_rustle":
+		if not _visitor_tree_rustle_is_active() \
+				or actor.visitor_disturbance_sequence != int(visitor_tree_rustle.sequence) \
+				or actor.spot.distance_to(_visitor_tree_rustle_position()) > VISITOR_RUSTLE_RADIUS:
+			actor.until = minute + 1
+			return
+		visitor_tree_rustle.handled = true
 	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
 		return
 	var details: Array = ACTIONS[action]
@@ -778,6 +831,9 @@ func _arrive(actor: GladeResident) -> void:
 				actor.until = minute + 4
 				return
 			record("%s inspected the Rocky Ridge trail cairn." % actor.label)
+		"notice_rustle":
+			final_thought = "A nearby tree gave a little rustle. It seems quiet again."
+			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
 		"flute":
@@ -788,6 +844,8 @@ func _arrive(actor: GladeResident) -> void:
 		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
 	if not final_thought.is_empty():
 		_set_thought(actor, final_thought)
+	if action == "notice_rustle" and _interactive:
+		persist()
 
 
 func _remember_item(actor: GladeResident, action: String) -> String:
@@ -1267,7 +1325,10 @@ func perception(share_note: bool) -> Array[Dictionary]:
 	return batch
 
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
-	return OWL_GOAL_TARGETS if actor is OWL_RESIDENT else {}
+	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
+	if _visitor_tree_rustle_is_active():
+		targets["notice_rustle"] = "shaken_tree_%d" % int(visitor_tree_rustle.sequence)
+	return targets
 
 func _thought_hunger_level(hunger: float) -> String:
 	if hunger >= 65.0:
@@ -1347,14 +1408,26 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type),
 		"day": int(minute / DAY) + 1,
 		"recent_thoughts": actor.recent_thoughts(),
-		"recent_events": recent_memories(actor)
+		"recent_events": recent_memories(actor),
+		"visitor_disturbance": _visitor_disturbance_context(actor)
 	}
+
+func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
+	if not _visitor_tree_rustle_is_active() \
+			or actor.spot.distance_to(_visitor_tree_rustle_position()) > VISITOR_RUSTLE_RADIUS:
+		return {}
+	if actor.intent == "notice_rustle" and (actor.visitor_disturbance_sequence \
+			== int(visitor_tree_rustle.sequence) or not actor.trail.is_empty() or actor.until > minute):
+		return {}
+	return {"kind": "tree_rustle", "sequence": int(visitor_tree_rustle.sequence),
+		"minutes_ago": minute - int(visitor_tree_rustle.minute),
+		"description": "A nearby tree rustled after the visitor touched it."}
 
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
 	var current := _thought_situation(actor)
 	for fact: String in ["activity", "mood", "time_period", "relationships",
 			"nearby", "ground_clues", "goal", "location", "region", "weather",
-			"day", "recent_thoughts"]:
+			"day", "recent_thoughts", "visitor_disturbance"]:
 		if current.get(fact) != request.get(fact):
 			return false
 	var current_needs: Dictionary = current.needs
@@ -1386,6 +1459,11 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			applied += 1
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
+		if action == "notice_rustle" and requests.is_empty():
+			var expected_goal := RESIDENT_SUGGESTION.goal_for(
+				action, ACTIONS, _goal_target_overrides(actor))
+			if entry.get("goal", {}) != expected_goal:
+				continue
 		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
 				and (_unread_note() < 0 or action == "read") \
 				and action in allowed and _can_do(actor, action) \
@@ -1408,6 +1486,48 @@ func record(message: String) -> void:
 	events.push_front({"minute": minute, "text": message})
 	if events.size() > MAX_EVENTS:
 		events.pop_back()
+
+func _on_prop_interaction(kind: StringName, source: StringName, world_position: Vector2) -> void:
+	if kind != &"tree" or source != &"visitor":
+		return
+	var local_position := to_local(world_position)
+	visitor_tree_rustle = {"sequence": int(visitor_tree_rustle.get("sequence", 0)) + 1,
+		"x": local_position.x, "y": local_position.y, "minute": minute,
+		"expires_at": minute + VISITOR_RUSTLE_LIFETIME, "handled": false}
+	if _interactive:
+		persist()
+
+func _restore_visitor_tree_rustle(value: Variant) -> Dictionary:
+	if not value is Dictionary:
+		return {}
+	var sequence_value: Variant = value.get("sequence", 0)
+	var x_value: Variant = value.get("x", null)
+	var y_value: Variant = value.get("y", null)
+	var at_value: Variant = value.get("minute", null)
+	var expiry_value: Variant = value.get("expires_at", null)
+	if not (sequence_value is int or sequence_value is float) or int(sequence_value) <= 0 \
+			or not (x_value is int or x_value is float) \
+			or not (y_value is int or y_value is float) \
+			or not (at_value is int or at_value is float) \
+			or not (expiry_value is int or expiry_value is float):
+		return {}
+	var position := Vector2(float(x_value), float(y_value))
+	var at := int(at_value)
+	var expires_at := int(expiry_value)
+	if not position.is_finite() or at > minute or expires_at < minute \
+			or expires_at < at or minute - at > VISITOR_RUSTLE_LIFETIME:
+		return {}
+	var matching_tree := false
+	for prop: Dictionary in terrain.prop_feedback.props:
+		var pivot: Node2D = prop.get("pivot")
+		if prop.get("kind") == &"tree" and is_instance_valid(pivot) \
+			and to_local(pivot.to_global(Vector2.ZERO)).distance_to(position) <= 1.0:
+			matching_tree = true
+			break
+	if not matching_tree:
+		return {}
+	return {"sequence": int(sequence_value), "x": position.x, "y": position.y,
+		"minute": at, "expires_at": expires_at, "handled": bool(value.get("handled", false))}
 
 func _world_history_kind_count(kind: String) -> int:
 	var count := 0
@@ -1451,6 +1571,7 @@ func persist() -> bool:
 			"last_companion_id": actor.last_companion_id,
 			"preferred_companion_id": actor.preferred_companion_id,
 			"last_item_action": actor.last_item_action,
+			"visitor_disturbance_sequence": actor.visitor_disturbance_sequence,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
 			actors[actor.id].merge(actor.capture_pond_state())
@@ -1474,6 +1595,7 @@ func persist() -> bool:
 		"forage_patches": forage_ecology.capture_state(foods),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
+		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
 		"himp_noticed_visitor_acorn": himp_noticed_visitor_acorn,
 		"visitor_acorn_x": visitor_acorn_position.x,
 		"visitor_acorn_y": visitor_acorn_position.y,
@@ -1521,6 +1643,7 @@ func _restore(saved: Dictionary) -> void:
 		float(saved.get("visitor_acorn_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
 	if not _is_static_visitor_acorn_target_valid(visitor_acorn_position):
 		visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
+	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
 	himp_visitor_acorn_notice_position = Vector2(
 		float(saved.get("himp_visitor_acorn_notice_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
 		float(saved.get("himp_visitor_acorn_notice_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
@@ -1545,6 +1668,8 @@ func _restore(saved: Dictionary) -> void:
 			actor.nest = _restore_owl_nest(state.get("nest", null))
 		actor.spot = Vector2(state.x, state.y)
 		actor.intent = state.intent
+		actor.visitor_disturbance_sequence = maxi(0,
+			int(state.get("visitor_disturbance_sequence", 0)))
 		actor.goal_activity = str(state.get("goal_activity", actor.intent))
 		actor.goal_target = str(state.get("goal_target", ACTIONS[actor.intent][0] if ACTIONS.has(actor.intent) else ""))
 		actor.until = int(state.until)
