@@ -59,6 +59,33 @@ func _check_live_reply() -> bool:
 		and GladeBrain.SYSTEM.contains("known relationships")
 		and GladeBrain.SYSTEM.contains("ID of a resident named in world_context.relationships"),
 		"the model prompt explains grounded goal selection from resident context")
+	var trace_recent := [
+		"The darkest berries are always the sweetest.",
+		"The carrots have put on another leaf.",
+		"The water has its own slow conversation.",
+		"The darkest berries are always the sweetest.",
+		"The carrots have put on another leaf.",
+		"The hut smells faintly of rain.",
+		"The carrots have put on another leaf. I'll check them again tomorrow.",
+		"The hut smells faintly of rain.",
+		"The darkest berries are always the sweetest.",
+		"I remember how sweet the berries were last time."
+	]
+	trace_recent.reverse()
+	himp.restore_thought(trace_recent[0], trace_recent)
+	world._choose(himp, "garden")
+	var trace_response := "The carrots have put on another leaf. I'll check them again tomorrow. " \
+		+ "The hut smells faintly of rain. I'll keep tending them carefully."
+	var trace_outcome := await _reply(glade, server, {"himp": {"thought": trace_response}},
+		func() -> void: pass)
+	var accepted_trace_thought := "I'll keep tending them carefully."
+	check(trace_outcome and himp.thought == accepted_trace_thought
+		and himp.thought_history[0] == accepted_trace_thought
+		and himp.thought_history[1] == trace_recent[0],
+		"the captured raw reply drops exact old sentences before updating current thought and newest-first history")
+	check(glade.thought.text == "“%s”" % accepted_trace_thought
+		and glade.thought_history_label.text.contains(trace_recent[0]),
+		"the resident UI shows the accepted sentence as current and keeps prior text in history")
 	var first_line := "The glade feels like a good place to slow down."
 	var arrival_state := {"thought": ""}
 	var outcome := await _reply(glade, server, {"himp": {"thought": first_line, "action": "brook"}},
@@ -93,6 +120,17 @@ func _check_live_reply() -> bool:
 		and himp.goal_activity == "brook" and himp.goal_target == "brook"
 		and not himp.trail.is_empty(),
 		"an inference goal with exact activity and target routes after current-state validation")
+	var catch_up_line := "The evening is quiet around my den."
+	check(himp.thought_bubble.visible, "the accepted inference thought is visible before catch-up")
+	outcome = await _reply(glade, server, {"himp": {"thought": catch_up_line}},
+		func() -> void: world._catching_up = true)
+	check(outcome and himp.thought == catch_up_line
+		and himp.thought_history.front() == catch_up_line
+		and glade.thought.text == "“%s”" % catch_up_line
+		and glade.thought_history_label.text.contains(goal_line)
+		and not himp.thought_bubble.visible,
+		"accepted raw thought updates history and selected UI without leaving the prior bubble visible during catch-up")
+	world._catching_up = false
 	glade.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(absolute_directory):
