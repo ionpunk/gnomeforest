@@ -94,8 +94,24 @@ func _initialize() -> void:
 	check(world.inventory_count("pip", "clover_sprig") == 1 and pip.hunger == 0.0,
 		"using a stacked sprig consumes exactly one and feeds Pip")
 
-	pip.hunger = 30.0
+	pip.hunger = 55.0
 	pip.intent = "brook"
+	var inventory_request: Dictionary = {}
+	for entry: Dictionary in world.perception(false):
+		if entry.get("id", "") == "pip":
+			inventory_request = entry
+			break
+	var request_actions: Array = inventory_request.get("offered_actions", [])
+	world.try_remove_inventory_item("pip", "clover_sprig", 1)
+	var applied_stale_inventory := world.apply_thoughts({"pip": {
+		"thought": "I will eat the sprig I had.",
+		"action": "eat_clover_sprig"
+	}}, {"pip": request_actions}, {"pip": inventory_request})
+	check(applied_stale_inventory == 0 and pip.intent == "brook"
+		and world.inventory_count("pip", "clover_sprig") == 0,
+		"an in-flight use proposal is rejected after its inventory snapshot changes")
+	world.try_add_inventory_item("pip", "clover_sprig")
+	pip.hunger = 30.0
 	world.apply_thoughts({"pip": {
 		"thought": "I will use a clover sprig now.",
 		"action": "eat_clover_sprig"
