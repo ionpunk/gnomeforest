@@ -27,10 +27,14 @@ func _initialize() -> void:
 	root.add_child(glade)
 	await process_frame
 	var world: GladeWorld = glade.get("world") as GladeWorld
-	world.has_pocket_clover_sprig = true
+	world.try_add_inventory_item("pip", "clover_sprig", 2)
 	world.changed.emit()
 	glade.call("_open_resident", 1)
-	(glade.get("resident_tabs") as TabContainer).current_tab = 3
+	var tabs: TabContainer = glade.get("resident_tabs") as TabContainer
+	for index in tabs.get_tab_count():
+		if tabs.get_tab_title(index) == "Inventory":
+			tabs.current_tab = index
+			break
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()

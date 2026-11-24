@@ -695,11 +695,21 @@ func _build_resident_ui(hud: Control) -> void:
 	conversation_topic_list.add_theme_constant_override("separation", 4)
 	memory_content.add_child(conversation_topic_list)
 
-	var inventory := VBoxContainer.new()
+	var inventory := ScrollContainer.new()
 	inventory.name = "Inventory"
+	inventory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inventory.custom_minimum_size.y = 72
+	inventory.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
 	resident_tabs.add_child(inventory)
+	var inventory_content := VBoxContainer.new()
+	inventory_content.name = "InventoryContent"
+	inventory_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_content.add_theme_constant_override("separation", 8)
+	inventory.add_child(inventory_content)
 	inventory_item = _label("Nothing carried.", 15, MUTED)
-	inventory.add_child(inventory_item)
+	inventory_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inventory_content.add_child(inventory_item)
 
 	schedule_scroll = ScrollContainer.new()
 	schedule_scroll.name = "Schedule"
@@ -1359,12 +1369,7 @@ func _refresh() -> void:
 	mood.text = "Mood: %s" % resident.mood_cue()
 	hunger_label.text = "Hunger: %s" % _hunger_cue(resident.hunger)
 	hunger_bar.value = resident.hunger
-	var carried_items: Array[String] = []
-	if resident.id == "himp" and world.has_pocket_berry:
-		carried_items.append("Packed berry   ×1")
-	if resident.id == "pip" and world.has_pocket_clover_sprig:
-		carried_items.append("Clover sprig   ×1")
-	inventory_item.text = "\n".join(carried_items) if not carried_items.is_empty() else "Nothing carried."
+	inventory_item.text = world.inventory_display(resident.id)
 	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."
 	if thought.text != current_thought:
 		thought.text = current_thought

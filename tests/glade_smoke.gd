@@ -1110,15 +1110,16 @@ func _check_berry_sharing(parent_directory: String) -> void:
 	himp.intent = "forage"
 	world.foods.berries = 3
 	world._arrive(himp)
-	check(world.foods.berries == 2 and world.has_pocket_berry,
-		"Himp cannot pack a second berry while his pocket is full")
+	check(world.foods.berries == 1 and world.inventory_count("himp", "packed_berry") == 2,
+		"Himp fills his packed-berry stack while spare patch berries remain")
 	check(world.persist(), "save Himp's pocketed berry")
 	world.free()
 
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.has_pocket_berry, "Himp's saved berry survives reopening")
+	check(reopened.inventory_count("himp", "packed_berry") == 2,
+		"Himp's packed-berry stack survives reopening")
 	var himp_again := reopened.cast[0]
 	var pip := reopened.cast[1]
 	var bramble := reopened.cast[2]
@@ -1129,8 +1130,9 @@ func _check_berry_sharing(parent_directory: String) -> void:
 		actor.spot = GladeWorld.LANDMARKS.stump
 	var share_count := _count_events(reopened, "Himp shared his saved portion of berries")
 	reopened._check_social()
-	check(reopened.has_pocket_berry and _count_events(reopened, "Himp shared his saved portion of berries") == share_count,
-		"a stump gathering without Himp does not share the berry")
+	check(reopened.inventory_count("himp", "packed_berry") == 2
+		and _count_events(reopened, "Himp shared his saved portion of berries") == share_count,
+		"a stump gathering without Himp does not share his packed berries")
 
 	himp_again.intent = "social"
 	himp_again.trail.clear()
@@ -1141,8 +1143,9 @@ func _check_berry_sharing(parent_directory: String) -> void:
 	reopened.last_social = reopened.minute - 120
 	var berry_meals := int(reopened.meals_eaten.berries)
 	reopened._check_social()
-	check(not reopened.has_pocket_berry and is_equal_approx(bramble.hunger, 58.0),
-		"the eligible meeting shares with its hungriest present neighbor")
+	check(reopened.inventory_count("himp", "packed_berry") == 1
+		and is_equal_approx(bramble.hunger, 58.0),
+		"the eligible meeting shares one berry with its hungriest present neighbor")
 	check(is_equal_approx(pip.hunger, 64.0), "the less hungry neighbor keeps their hunger")
 	check(bramble.last_item_action == "shared_berries"
 		and "I remember Himp sharing berries with me." in reopened.recent_memories(bramble),
@@ -1153,15 +1156,19 @@ func _check_berry_sharing(parent_directory: String) -> void:
 		"the journal records who received the berry")
 	reopened.last_social = reopened.minute - 46
 	reopened._check_social()
-	check(_count_events(reopened, "Himp shared his saved portion of berries") == share_count + 1
-		and int(reopened.meals_eaten.berries) == berry_meals + 1,
-		"a later meeting cannot share the consumed berry again")
+	check(reopened.inventory_count("himp", "packed_berry") == 0
+		and is_equal_approx(pip.hunger, 40.0),
+		"a later eligible meeting shares the remaining stack item once")
+	check(_count_events(reopened, "Himp shared his saved portion of berries") == share_count + 2
+		and int(reopened.meals_eaten.berries) == berry_meals + 2,
+		"each packed berry is counted and journaled once")
 	reopened.free()
 
 	var legacy_journal := GladeJournal.new()
 	legacy_journal.directory = directory
 	var old_save := legacy_journal.read("world")
 	old_save.erase("has_pocket_berry")
+	old_save.erase("resident_inventory")
 	old_save.saved_at = Time.get_unix_time_from_system() + 1.0
 	check(legacy_journal.write("world", old_save), "prepare an older save without the pocket flag")
 	var legacy_world := GladeWorld.new()
@@ -1211,7 +1218,9 @@ func _check_resource_strip(parent_directory: String) -> void:
 	check(counts.is_visible_in_tree() and info_panel.get_global_rect().end.y <= 760.0, "resource strip fits the 1200 × 760 viewport")
 	ui.call("_open_resident", 0)
 	var inventory_item := ui.get("inventory_item") as Label
-	check(inventory_item.text == "Nothing carried.", "Himp starts with an empty inventory")
+	check(inventory_item.text.contains("Slots used: 0 / 2")
+		and inventory_item.text.contains("Nothing carried."),
+		"Himp starts with an empty inventory")
 	ui_world.foods.berries = 2
 	ui_world.foods.clover = 1
 	ui_world.carrot_growth = GladeWorld.CARROT_TENDINGS
@@ -1219,7 +1228,9 @@ func _check_resource_strip(parent_directory: String) -> void:
 	ui_world.changed.emit()
 	check(counts.text == "Berries: 2  ·  Clover: 1", "resource strip follows changed food stores")
 	check(crop.text == "Carrots: 3/3 ready · 9/9 grown", "Glade shows ripe garden plots")
-	check(inventory_item.text == "Packed berry   ×1", "Himp's inventory shows the newly packed berry")
+	check(inventory_item.text.contains("Packed berry   ×1 / 2")
+		and inventory_item.text.contains("Use: "),
+		"Himp's inventory shows the newly packed berry and its use")
 	check(ui_world.persist(), "save resource strip state")
 	ui.queue_free()
 	await process_frame
@@ -1241,17 +1252,20 @@ func _check_resource_strip(parent_directory: String) -> void:
 	check(reopened_info.get_global_rect().end.y <= 900.0, "resource strip fits the 1600 × 900 viewport")
 	var reopened_tabs := reopened.get("resident_tabs") as TabContainer
 	var reopened_item := reopened.get("inventory_item") as Label
-	reopened_tabs.current_tab = reopened_tabs.get_tab_idx_from_control(reopened_item.get_parent() as Control)
+	reopened_tabs.current_tab = reopened_tabs.get_tab_idx_from_control(
+		reopened_item.get_parent().get_parent() as Control)
 	for index in 3:
 		reopened.call("_open_resident", index)
-		var expected := "Packed berry   ×1" if index == 0 else "Nothing carried."
-		check(reopened_item.is_visible_in_tree() and reopened_item.text == expected,
+		var expected := "Packed berry   ×1 / 2" if index == 0 else "Nothing carried."
+		check(reopened_item.is_visible_in_tree() and reopened_item.text.contains(expected),
 			"saved carry state belongs to %s" % reopened_world.cast[index].label)
 	reopened.call("_open_resident", 0)
 	reopened_world.cast[1].hunger = 50.0
 	reopened_world._share_pocket_berry([reopened_world.cast[0], reopened_world.cast[1]])
 	reopened_world.changed.emit()
-	check(reopened_item.text == "Nothing carried.", "sharing clears the open inventory")
+	check(reopened_item.text.contains("Nothing carried.")
+		and reopened_item.text.contains("Slots used: 0 / 2"),
+		"sharing clears the open inventory")
 	reopened.queue_free()
 	await process_frame
 	root.size = saved_size

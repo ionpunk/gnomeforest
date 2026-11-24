@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "clover_sprig"
+display_name = "Clover sprig"
+max_stack = 2
+acquisition_rule = "Pip keeps one additional clover after grazing when a spare clover and inventory capacity are available."
+use_rule = "Pip can eat one when her hunger is at least 45."
+use_action = &"eat_clover_sprig"
