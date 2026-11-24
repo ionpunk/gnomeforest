@@ -13,6 +13,49 @@ func _initialize() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	check(world.foods.berries == 4 and world.foods.clover == 4, "world opens with stocked forage patches")
+	var expected_berry_west: Array[int] = [-1, 3, 4, 4, 4]
+	var expected_berry_east: Array[int] = [-1, -1, -1, 5, 6]
+	var expected_clover: Array[int] = [-1, 7, 8, 9, 10]
+	for stock in range(5):
+		world.foods.berries = stock
+		world.foods.clover = stock
+		var expected_foods := world.foods.duplicate()
+		var expected_meals := world.meals_eaten.duplicate()
+		var expected_minute := world.minute
+		var expected_revision := world.journal.revision
+		world._refresh_decor()
+		var berry_west := Vector2i(8, 6)
+		var berry_east := Vector2i(9, 6)
+		var clover_cell := Vector2i(3, 6)
+		if expected_berry_west[stock] < 0:
+			check(world.terrain.state_tiles.get_cell_source_id(berry_west) < 0,
+				"berry stock 0 clears the west cue")
+		else:
+			check(world.terrain.state_tiles.get_cell_source_id(berry_west) == 0
+				and world.terrain.state_tiles.get_cell_atlas_coords(berry_west)
+					== Vector2i(expected_berry_west[stock], 7),
+				"berry stock %d selects its generated west cue" % stock)
+		if expected_berry_east[stock] < 0:
+			check(world.terrain.state_tiles.get_cell_source_id(berry_east) < 0,
+				"berry stock %d leaves the east cue empty" % stock)
+		else:
+			check(world.terrain.state_tiles.get_cell_source_id(berry_east) == 0
+				and world.terrain.state_tiles.get_cell_atlas_coords(berry_east)
+					== Vector2i(expected_berry_east[stock], 7),
+				"berry stock %d selects its generated east cue" % stock)
+		if expected_clover[stock] < 0:
+			check(world.terrain.state_tiles.get_cell_source_id(clover_cell) < 0,
+				"clover stock 0 clears its cue")
+		else:
+			check(world.terrain.state_tiles.get_cell_source_id(clover_cell) == 0
+				and world.terrain.state_tiles.get_cell_atlas_coords(clover_cell)
+					== Vector2i(expected_clover[stock], 7),
+				"clover stock %d selects its generated cue" % stock)
+		check(world.foods == expected_foods and world.meals_eaten == expected_meals
+			and world.minute == expected_minute and world.journal.revision == expected_revision,
+			"stock %d visual refresh changes no counts, meal totals, clock, or save revision" % stock)
+	world.foods.berries = 4
+	world.foods.clover = 4
 	var moss: GladeResident = world.cast[3]
 	check(world._can_do(moss, "forage_insects"), "Moss keeps his existing offline insect-foraging action")
 	check(world.terrain.state_tiles.get_cell_source_id(Vector2i(8, 6)) >= 0,
