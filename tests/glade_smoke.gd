@@ -1433,6 +1433,14 @@ func _check_terrain(world: GladeWorld) -> void:
 		check(false, "the playable world uses tile layers for terrain, landmarks, and landmark state")
 		return
 	check(grass.tile_set.tile_size == Vector2i(32, 32), "terrain uses the 32 × 32 grid")
+	var stump_world_cell := Vector2i(7, 5)
+	var stump_atlas_cell := Vector2i(0, 6)
+	var stump_source := landmarks.tile_set.get_source(0) as TileSetAtlasSource
+	check(landmarks.get_cell_source_id(stump_world_cell) == 0
+		and landmarks.get_cell_atlas_coords(stump_world_cell) == stump_atlas_cell
+		and stump_source != null
+		and stump_source.get_tile_size_in_atlas(stump_atlas_cell) == Vector2i.ONE,
+		"the GNOME-111 meeting stump keeps its confirmed 1 × 1 atlas footprint")
 	var bounds: Rect2i = GladeWorld.GLADE_TERRAIN.BOUNDS
 	check(grass.get_used_rect() == bounds and grass.get_used_cells().size() == bounds.get_area(),
 		"grass covers the expanded forest without gaps")

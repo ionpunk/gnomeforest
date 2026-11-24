@@ -98,24 +98,16 @@ def food_cue(icon, placements):
     return tile
 
 
-def stump_prop():
-    """Meeting stump with a bright cut face, bark rim, roots and blue-green moss."""
-    tile = prop_canvas()
-    draw = ImageDraw.Draw(tile)
-    draw.ellipse((3, 20, 29, 30), fill="#263b36")
-    draw.polygon([(7, 15), (24, 15), (25, 23), (22, 27), (18, 25),
-                  (15, 29), (12, 25), (8, 27), (6, 22)], fill="#493d32")
-    draw.polygon([(9, 16), (23, 16), (23, 22), (19, 25), (15, 23),
-                  (11, 25), (8, 21)], fill="#735039")
-    draw.ellipse((5, 7, 26, 20), fill="#342f2a")
-    draw.ellipse((7, 7, 24, 18), fill="#b17b49")
-    draw.ellipse((9, 9, 22, 16), fill="#d0a064")
-    draw.arc((9, 8, 22, 17), 12, 335, fill="#8c5d3d", width=1)
-    draw.arc((12, 10, 20, 15), 25, 325, fill="#e0b474", width=1)
-    draw.point((15, 12), fill="#805338")
-    draw.line((6, 12, 8, 10, 9, 11), fill="#547064", width=2)
-    draw.line((21, 8, 23, 9, 24, 11), fill="#64806b", width=2)
-    draw.point((8, 14), fill="#8caa83")
+def stump_prop(directory):
+    """Load the exact-size meeting-stump art for its established atlas cell."""
+    path = directory / "meeting_stump.png"
+    with Image.open(path) as source:
+        tile = source.convert("RGBA")
+    if tile.size != (TILE_SIZE, TILE_SIZE):
+        raise ValueError(f"{path} must be a {TILE_SIZE}x{TILE_SIZE} sprite")
+    alpha = set(tile.getchannel("A").getdata())
+    if 255 not in alpha or alpha - {0, 255}:
+        raise ValueError(f"{path} must use a nonempty hard alpha edge")
     return tile
 
 
@@ -416,7 +408,7 @@ def write_terrain(directory):
         atlas.alpha_composite(tree_tile(i), (x * 32, 3 * 32))
 
     # Single-cell landmarks. Coordinates are atlas cells; world placements are documented below.
-    stump = stump_prop()
+    stump = stump_prop(directory)
     atlas.alpha_composite(stump, (0, 6*32))
 
     mailbox = prop_canvas()
