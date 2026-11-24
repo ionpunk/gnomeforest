@@ -15,25 +15,31 @@ const REGION_LAYOUT := {
 		Vector2(10.2, 2.7), Vector2(9.8, 4.3), Vector2(10.8, 6.2), Vector2(9.7, 8.2),
 		Vector2(7.2, 9.5), Vector2(4.0, 9.5), Vector2(2.2, 8.5), Vector2(1.1, 6.1),
 	]},
-	"deep_forest": {"label": Vector2(-13.0, 5.0), "outline": [
+	"deep_forest": {"label": Vector2(-9.0, 5.0), "outline": [
 		Vector2(-15.3, 4.4), Vector2(-14.5, 2.2), Vector2(-12.8, 1.4), Vector2(-10.2, 0.9),
 		Vector2(-8.0, 1.6), Vector2(-7.5, 3.3), Vector2(-6.1, 4.7), Vector2(-5.8, 6.8),
 		Vector2(-7.7, 8.5), Vector2(-10.3, 9.1), Vector2(-13.2, 8.1), Vector2(-14.5, 7.0),
 	]},
-	"mushroom_hollow": {"label": Vector2(-10.5, -7.0), "outline": [
+	"mushroom_hollow": {"label": Vector2(-9.0, -7.0), "outline": [
 		Vector2(-16.2, -7.5), Vector2(-15.6, -9.7), Vector2(-13.8, -11.5), Vector2(-11.2, -11.9),
 		Vector2(-8.8, -11.0), Vector2(-7.0, -9.1), Vector2(-6.8, -6.4), Vector2(-7.8, -3.8),
 		Vector2(-10.2, -2.1), Vector2(-13.1, -2.1), Vector2(-15.4, -3.5), Vector2(-16.1, -5.4),
 	]},
-	"berry_thicket": {"label": Vector2(-12.5, 19.5), "outline": [
+	"berry_thicket": {"label": Vector2(-9.5, 19.5), "outline": [
 		Vector2(-16.2, 16.2), Vector2(-15.7, 14.2), Vector2(-13.9, 12.8), Vector2(-11.2, 12.3),
 		Vector2(-8.5, 12.8), Vector2(-6.9, 14.6), Vector2(-6.5, 17.0), Vector2(-7.4, 19.6),
 		Vector2(-9.3, 21.6), Vector2(-12.0, 22.4), Vector2(-14.6, 21.4), Vector2(-16.1, 19.3),
 	]},
-	"rocky_ridge": {"label": Vector2(36.0, -8.0), "outline": [
+	"rocky_ridge": {"label": Vector2(31.0, -8.0), "outline": [
 		Vector2(26.1, -7.0), Vector2(27.0, -9.8), Vector2(29.6, -11.7), Vector2(33.1, -12.4),
 		Vector2(36.4, -11.5), Vector2(38.7, -9.4), Vector2(39.1, -6.8), Vector2(38.0, -4.5),
 		Vector2(35.8, -2.9), Vector2(32.2, -2.2), Vector2(29.4, -3.1), Vector2(27.4, -4.8),
+	]},
+	"fernlight_grove": {"label": Vector2(50.0, -8.0), "outline": [
+		Vector2(40.2, -9.8), Vector2(41.0, -11.3), Vector2(43.7, -12.2), Vector2(46.3, -11.9),
+		Vector2(49.2, -12.4), Vector2(52.4, -11.4), Vector2(54.8, -9.2), Vector2(55.0, -6.3),
+		Vector2(54.4, -3.6), Vector2(52.0, -2.0), Vector2(48.3, -1.4), Vector2(44.9, -2.1),
+		Vector2(42.0, -3.5), Vector2(37.2, -6.4),
 	]},
 	"moonlit_clearing": {"label": Vector2(29.0, 22.5), "outline": [
 		Vector2(20.2, 20.2), Vector2(21.1, 17.8), Vector2(23.6, 16.2), Vector2(26.8, 15.6),

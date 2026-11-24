@@ -36,7 +36,7 @@ static func equalizer_bands(region: String, world_minute: int, weather_type: int
 		"Glade", "Flower opening", "Birch grove":
 			bands[3] = 1.0
 			bands[4] = 1.5
-		"Fern marsh", "Mushroom Hollow", "Berry Thicket":
+		"Fern marsh", "Mushroom Hollow", "Berry Thicket", "Fernlight Grove":
 			bands[1] = 1.5
 			bands[2] = 1.0
 		"Rocky Ridge", "Moonlit Clearing", "Deep forest":

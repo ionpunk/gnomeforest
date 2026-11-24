@@ -87,9 +87,12 @@ func _cell_is_clear(
 	cell: Vector2i, atlas_x: int, residents: Array, map_grid: AStarGrid2D,
 	visitor_visible: bool, visitor_position: Vector2
 ) -> bool:
-	if not Rect2i(-16, -13, 56, 42).has_point(cell) or BLOCKED_SPAWNS.has(cell):
+	var cells_per_tile := Vector2i(roundi(TILE_SIZE / map_grid.cell_size.x),
+		roundi(TILE_SIZE / map_grid.cell_size.y))
+	var tile_nav_cells := Rect2i(cell * cells_per_tile, cells_per_tile)
+	if not map_grid.region.encloses(tile_nav_cells) or BLOCKED_SPAWNS.has(cell):
 		return false
-	var grid_origin := Vector2i(cell.x * 4, cell.y * 4)
+	var grid_origin := tile_nav_cells.position
 	for offset: Vector2i in _atlas_astar_offsets[atlas_x]:
 		if map_grid.is_point_solid(grid_origin + offset):
 			return false

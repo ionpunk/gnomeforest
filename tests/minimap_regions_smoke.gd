@@ -6,7 +6,7 @@ const TERRAIN := preload("res://scripts/glade_terrain.gd")
 const INTERIOR_TILES := {
 	"glade": Vector2(6, 4), "deep_forest": Vector2(-12, 5), "mushroom_hollow": Vector2(-12, -7),
 	"berry_thicket": Vector2(-12, 17),
-	"rocky_ridge": Vector2(33, -8),
+	"rocky_ridge": Vector2(33, -8), "fernlight_grove": Vector2(48, -7),
 	"moonlit_clearing": Vector2(29, 24),
 	"birch_grove": Vector2(8, -6),
 	"flower_opening": Vector2(10, 13), "fern_marsh": Vector2(18, 13), "pond": Vector2(23, 3),
