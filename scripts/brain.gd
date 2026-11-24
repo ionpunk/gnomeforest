@@ -183,6 +183,12 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 		}
 		if resident.has("visitor_note"):
 			world_context["visitor_note"] = resident.visitor_note
+		if resident.has("garden_seed_sorting"):
+			world_context["garden_seed_sorting"] = resident.garden_seed_sorting.duplicate(true)
+		if resident.has("mine_work"):
+			world_context["mine_work"] = resident.mine_work.duplicate(true)
+		if resident.has("shared_path_stone"):
+			world_context["shared_path_stone"] = resident.shared_path_stone.duplicate(true)
 		var character_canon := {
 			"name": resident.get("name", ""),
 			"species": resident.get("species", ""),

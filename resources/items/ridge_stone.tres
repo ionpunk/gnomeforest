@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "ridge_stone"
+display_name = "Ridge stone"
+max_stack = 2
+acquisition_rule = "Himp quarries one ridge stone at the Rocky Ridge mine once per day when familiar with a neighbor and inventory capacity allows it."
+use_rule = "Himp lays one ridge stone to advance the Shared Path Project when its partner bond is established and the project has not advanced today."
+use_action = &"lay_ridge_stone"

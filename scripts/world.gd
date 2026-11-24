@@ -11,6 +11,9 @@ const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
 const RIDGE_CAIRN_SIGHT_RADIUS := 96.0
 const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
 const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
+const MINE_POSITION := Vector2(976, -272)
+const MINE_SIGHT_RADIUS := 60.0
+const MINE_FACT := "A timber-braced stone seam opens on the north spur of Rocky Ridge, where Himp can occasionally quarry ridge stone for the forest path."
 const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
 const VISITOR_ACORN_MOVE_RADIUS := 192.0
 const VISITOR_RUSTLE_RADIUS := 96.0
@@ -30,7 +33,7 @@ const LANDMARKS := {
 	"fern": Vector2(208, 248), "western_pines": Vector2(-112, 240),
 	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
-	"ridge_cairn": RIDGE_CAIRN_POSITION
+	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION
 }
 const THOUGHT_LANDMARK_NAMES := {
 	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
@@ -38,7 +41,7 @@ const THOUGHT_LANDMARK_NAMES := {
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
 	"pond_shore": "pond shore", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
-	"flower_opening": "Flower Opening"
+	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine"
 }
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
@@ -63,14 +66,17 @@ const ACTIONS := {
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
 	"pond_play": ["pond_shore", "Playing by the pond", "The ripples catch the light and run away.", 20],
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", "I tucked a few seeds into the open soil.", 20],
-	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14]
+	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14],
+	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", "A clean slab of ridge stone came free for the forest path.", 24],
+	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", "The ridge stone settles snugly beside the forest path.", 18]
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
 const INVENTORY_SLOT_LIMIT := 2
-const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig"]
+const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone"]
 const INVENTORY_ITEMS := {
 	"packed_berry": preload("res://resources/items/packed_berry.tres"),
-	"clover_sprig": preload("res://resources/items/clover_sprig.tres")
+	"clover_sprig": preload("res://resources/items/clover_sprig.tres"),
+	"ridge_stone": preload("res://resources/items/ridge_stone.tres")
 }
 const ITEM_RECOLLECTIONS := {
 	"forage": "I remember how sweet the berries were last time.",
@@ -79,7 +85,9 @@ const ITEM_RECOLLECTIONS := {
 	"harvest": "I remember the sweet carrot I ate from my garden.",
 	"turnip_harvest": "I remember the tender turnip I grew in the autumn garden.",
 	"shared_berries": "I remember Himp sharing berries with me.",
-	"pond_feed": "I remember the little midges above the shallows."
+	"pond_feed": "I remember the little midges above the shallows.",
+	"mine_work": "I remember splitting a clean ridge stone at the mine.",
+	"lay_ridge_stone": "I remember fitting a ridge stone along the forest path."
 }
 const USUAL_SCHEDULES := {
 	"himp": [
@@ -224,6 +232,7 @@ var manual_sun_angle_degrees := 0.0
 var visits := 0
 var last_social := -120
 var last_flute_day := -1
+var last_mine_work_day := -1
 var last_western_visit_day := -1
 var last_lookout_visit_day := -1
 var accumulator := 0.0
@@ -346,6 +355,7 @@ func _catch_up(saved_at: float) -> String:
 	var notes_read_before := _read_note_count()
 	var garden_before := garden
 	var seed_sorts_before := _world_history_kind_count("garden_seed_sorting")
+	var mine_work_before := _world_history_kind_count("mine_work")
 	var social_before := last_social
 	var western_visit_before := last_western_visit_day
 	var meals_before: Dictionary = meals_eaten.duplicate()
@@ -381,6 +391,11 @@ func _catch_up(saved_at: float) -> String:
 		highlights.append("Himp sorted seeds for a garden bed.")
 	elif seed_sorts > 1:
 		highlights.append("Himp sorted seeds for %d garden beds." % seed_sorts)
+	var mine_work_count := _world_history_kind_count("mine_work") - mine_work_before
+	if mine_work_count == 1:
+		highlights.append("Himp quarried a ridge stone at the mine.")
+	elif mine_work_count > 1:
+		highlights.append("Himp quarried ridge stone at the mine %d times." % mine_work_count)
 	if last_social != social_before:
 		highlights.append("Residents met at the stump.")
 	if last_western_visit_day != western_visit_before:
@@ -579,6 +594,22 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
 			and actor.trail.is_empty() and actor.spot.distance_to(LANDMARKS.garden) <= 48.0 \
 			and garden_lifecycle.next_empty_bed() >= 0
+	if action == "mine_work":
+		var hour := posmod(minute, DAY) / 60.0
+		var day := int(minute / DAY)
+		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
+			and last_mine_work_day != day and _has_familiar_bond(actor) \
+			and can_add_inventory_item(actor.id, "ridge_stone") \
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.mine)).is_empty()
+	if action == "lay_ridge_stone":
+		var hour := posmod(minute, DAY) / 60.0
+		var day := int(minute / DAY)
+		var item := _inventory_item_for_action(action)
+		return item != null and actor.id == "himp" and actor.hunger < 45.0 \
+			and hour >= 8.0 and hour < 18.0 \
+			and inventory_count(actor.id, item.item_id) > 0 \
+			and _can_advance_shared_path_with_stone(actor, day) \
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.stump)).is_empty()
 	if action in ["forage_insects", "marsh", "marsh_rest"]:
 		return actor.id == "moss"
 	if FOOD.has(action):
@@ -826,6 +857,9 @@ func _arrive(actor: GladeResident) -> void:
 	if action == "eat_clover_sprig" and not _can_do(actor, action):
 		actor.until = minute + 4
 		return
+	if action in ["mine_work", "lay_ridge_stone"] and not _can_do(actor, action):
+		actor.until = minute + 4
+		return
 	if action == "notice_rustle":
 		if not _visitor_tree_rustle_is_active() \
 				or actor.visitor_disturbance_sequence != int(visitor_tree_rustle.sequence) \
@@ -994,6 +1028,22 @@ func _arrive(actor: GladeResident) -> void:
 			last_flute_day = int(minute / DAY)
 			record("Himp played a little flute tune at the meeting stump.")
 			request_character_sound(&"flute", to_global(actor.spot))
+		"mine_work":
+			if _quarry_ridge_stone(actor):
+				var memory := _remember_item(actor, action)
+				if not memory.is_empty():
+					final_thought = memory
+			else:
+				actor.until = minute + 4
+				final_thought = "I have no room to carry another ridge stone right now."
+		"lay_ridge_stone":
+			if _lay_ridge_stone_on_shared_path(actor):
+				var memory := _remember_item(actor, action)
+				if not memory.is_empty():
+					final_thought = memory
+			else:
+				actor.until = minute + 4
+				final_thought = "The forest path does not need another stone today."
 	if not trace_action.is_empty():
 		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
 	if not final_thought.is_empty():
@@ -1029,6 +1079,111 @@ func _sort_garden_seeds(actor: GladeResident) -> int:
 	record("%s sorted %s seeds for garden bed %d." % [actor.label, crop_id, bed_index + 1])
 	_refresh_decor()
 	return bed_index
+
+func _has_familiar_bond(actor: GladeResident) -> bool:
+	for peer in cast:
+		if peer != actor and not peer is POND_FISH and _bond_score(actor, peer) > 0:
+			return true
+	return false
+
+func _can_advance_shared_path_with_stone(actor: GladeResident, day: int) -> bool:
+	if day < 0:
+		return false
+	if shared_path_project.is_empty():
+		if day <= 0:
+			return false
+		return _preferred_familiar_partner(actor) != null
+	var pair: Array = shared_path_project.get("pair", [])
+	if pair.size() != 2 or not pair.has(actor.id):
+		return false
+	var partner_id := str(pair[0] if pair[1] == actor.id else pair[1])
+	var partner := _known_social_peer(actor, partner_id)
+	if partner == null or _bond_score(actor, partner) <= 0:
+		return false
+	var stage := int(shared_path_project.get("stage", 0))
+	if stage >= SHARED_PATH_PROJECT.MAX_STAGE:
+		return false
+	if stage == 0:
+		return day > maxi(0, int(shared_path_project.get("first_meeting_day", -1)))
+	return day > int(shared_path_project.get("last_progress_day", -1))
+
+func _preferred_familiar_partner(actor: GladeResident) -> GladeResident:
+	var candidates: Array[GladeResident] = []
+	for peer in cast:
+		if peer != actor and not peer is POND_FISH and _bond_score(actor, peer) > 0:
+			candidates.append(peer)
+	return _preferred_companion(actor, candidates, actor.preferred_companion_id)
+
+func _quarry_ridge_stone(actor: GladeResident) -> bool:
+	if not _can_do(actor, "mine_work") or actor.spot.distance_to(LANDMARKS.mine) > 8.0:
+		return false
+	var day := int(minute / DAY)
+	var idempotency_key := "mine_work:%s:%d" % [actor.id, day]
+	var previous_history := world_history_ledger.capture_state()
+	var next_count := inventory_count(actor.id, "ridge_stone") + 1
+	if not world_history_ledger.append_record(idempotency_key, "mine_work",
+			day, [actor.id], terrain.region_name_at(actor.spot), "ridge_stone", next_count):
+		return false
+	if not try_add_inventory_item(actor.id, "ridge_stone"):
+		world_history_ledger.restore_state(previous_history)
+		return false
+	last_mine_work_day = day
+	record("%s quarried a ridge stone at the Rocky Ridge mine." % actor.label)
+	return true
+
+func _lay_ridge_stone_on_shared_path(actor: GladeResident) -> bool:
+	var day := int(minute / DAY)
+	if not _can_do(actor, "lay_ridge_stone") or actor.spot.distance_to(LANDMARKS.stump) > 20.0:
+		return false
+	var partner: GladeResident
+	if shared_path_project.is_empty():
+		partner = _preferred_familiar_partner(actor)
+	else:
+		var pair: Array = shared_path_project.get("pair", [])
+		if pair.size() == 2 and pair.has(actor.id):
+			var partner_id := str(pair[0] if pair[1] == actor.id else pair[1])
+			partner = _known_social_peer(actor, partner_id)
+	if partner == null or _bond_score(actor, partner) <= 0:
+		return false
+	var project_pair := shared_path_project_system.select_pair([actor.id, partner.id])
+	if project_pair.size() != 2:
+		return false
+	var previous_stage := int(shared_path_project.get("stage", 0))
+	var next_stage := previous_stage + 1
+	if next_stage > SHARED_PATH_PROJECT.MAX_STAGE:
+		return false
+	if not try_remove_inventory_item(actor.id, "ridge_stone"):
+		return false
+	if shared_path_project.is_empty():
+		shared_path_project = {
+			"pair": project_pair,
+			"first_meeting_day": maxi(0, day - 1),
+			"start_day": day,
+			"last_progress_day": day,
+			"stage": 1,
+			"completion_day": -1
+		}
+	elif previous_stage == 0:
+		shared_path_project["stage"] = 1
+		shared_path_project["start_day"] = day
+		shared_path_project["last_progress_day"] = day
+	else:
+		shared_path_project["stage"] = next_stage
+		shared_path_project["last_progress_day"] = day
+		if next_stage == SHARED_PATH_PROJECT.MAX_STAGE and int(shared_path_project.get("completion_day", -1)) < 0:
+			shared_path_project["completion_day"] = day
+	var stage_key := "shared_path:stage:%s:%s:%d" % [project_pair[0], project_pair[1], next_stage]
+	world_history_ledger.append_record(stage_key, "shared_path_stage",
+		day, project_pair, terrain.region_name_at(actor.spot), "ridge_stone", next_stage)
+	if next_stage == SHARED_PATH_PROJECT.MAX_STAGE:
+		var completion_day := int(shared_path_project.get("completion_day", day))
+		world_history_ledger.append_record("shared_path:complete:%s:%s:%d" % [
+			project_pair[0], project_pair[1], completion_day], "shared_path_completion",
+			completion_day, project_pair, "", "forest_path", SHARED_PATH_PROJECT.MAX_STAGE)
+	_increase_bond(actor, partner)
+	record("%s laid a ridge stone along the forest path (stage %d)." % [actor.label, next_stage])
+	_refresh_decor()
+	return true
 
 func _set_thought(actor: GladeResident, value: String) -> void:
 	actor.add_thought(value, _interactive and not _catching_up)
@@ -1369,7 +1524,7 @@ func activity(actor: GladeResident) -> String:
 			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
 			"western_pines":"the western pines", "lookout":"the far-bank lookout",
 			"pond_shore":"the pond", "marsh":"the fern marsh", "ridge_cairn":"the Rocky Ridge cairn",
-			"flower_opening":"the Flower Opening"}
+			"flower_opening":"the Flower Opening", "mine":"the Rocky Ridge mine"}
 		if actor is OWL_RESIDENT and actor.intent == "den":
 			return "Walking to the deep forest nest"
 		return "Walking to " + str(names[ACTIONS[actor.intent][0]])
@@ -1466,6 +1621,22 @@ func perception(share_note: bool) -> Array[Dictionary]:
 					"crop": GardenLifecycle.crop_for_season(current_season()),
 					"state": "empty; seeds unsorted",
 				}
+		if actions.has("mine_work"):
+			var partner := _preferred_familiar_partner(actor)
+			context["mine_work"] = {
+				"mine": THOUGHT_LANDMARK_NAMES.mine,
+				"region": "Rocky Ridge",
+				"resource": "ridge_stone",
+				"companion": partner.label if partner != null else "",
+				"project_stage": int(shared_path_project.get("stage", 0)),
+			}
+		if actions.has("lay_ridge_stone"):
+			context["shared_path_stone"] = {
+				"resource": "ridge_stone",
+				"quantity": inventory_count(actor.id, "ridge_stone"),
+				"current_stage": int(shared_path_project.get("stage", 0)),
+				"next_stage": mini(SHARED_PATH_PROJECT.MAX_STAGE, int(shared_path_project.get("stage", 0)) + 1),
+			}
 		if actor.id == "himp":
 			var unread_index := _unread_note()
 			var mailbox := {"unread_count": _unread_note_count()}
@@ -1524,6 +1695,9 @@ func _thought_ground_clues(actor: GladeResident) -> Array[Dictionary]:
 	if actor.spot.distance_to(RIDGE_CAIRN_POSITION) <= RIDGE_CAIRN_SIGHT_RADIUS:
 		clues.append({"id": "ridge_cairn", "type": "stone cairn",
 			"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
+	if actor.spot.distance_to(MINE_POSITION) <= MINE_SIGHT_RADIUS:
+		clues.append({"id": "rocky_ridge_mine", "type": "stone mine",
+			"region": "Rocky Ridge", "fact": MINE_FACT})
 	return clues
 
 func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
@@ -1752,6 +1926,7 @@ func persist() -> bool:
 		"chosen_conversation_topics": chosen_conversation_topics.duplicate(true),
 		"shared_path_project": shared_path_project.duplicate(true),
 		"last_flute_day": last_flute_day,
+		"last_mine_work_day": last_mine_work_day,
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
@@ -1786,6 +1961,7 @@ func _restore(saved: Dictionary) -> void:
 		saved.get("garden_plots", null), saved.get("carrot_growth", 0))
 	last_social = int(saved.get("last_social", -120))
 	last_flute_day = int(saved.get("last_flute_day", -1))
+	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
 	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
 	weather_memory_facts = weather_memory_system.restore_state(saved.get("weather_memories", {}))
