@@ -23,5 +23,6 @@ static func action_for(entry: Dictionary, offered_actions: Array, actions: Dicti
 	return ""
 
 static func goal_for(action: String, actions: Dictionary, target_overrides: Dictionary) -> Dictionary:
-	return {"activity": "play" if action == "pond_play" else action,
+	var activity := "play" if action == "pond_play" else "push" if action.begins_with("push_") else action
+	return {"activity": activity,
 		"target": str(target_overrides.get(action, actions[action][0]))}

@@ -16,6 +16,10 @@ const SHADOW_PILOT_GROUND_MARK_TOP := 86
 const SHADOW_PILOT_GROUND_MARK_HEIGHT := 6
 const TILE_SET := preload("res://art/glade_terrain.tres")
 const FOREST_PROPS_ATLAS := preload("res://art/forest_props.png")
+const ROOT_NOOK_TEXTURE := preload("res://art/root_den.png")
+const MOVABLE_ITEM_TEXTURE_REGIONS := {
+	"forest_pebble": Rect2(Vector2(64, 192), Vector2(32, 32))
+}
 const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
 const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
 const POND := preload("res://scripts/glade_pond.gd")
@@ -316,6 +320,7 @@ const FLOWER_STEWARDSHIP_COUNTS: Array[int] = [0, 2, 5, 8]
 const FLOWER_OPENING_BOUNDS := Rect2i(4, 9, 12, 7)
 const RESIDENT_SPAWN_CELLS := [Vector2i(4, 3), Vector2i(3, 7), Vector2i(2, 5), Vector2i(18, 13)]
 const VISITOR_ACORN_CELL := Vector2i(6, 6)
+const FOREST_PEBBLE_CELL := Vector2i(6, 3)
 const CANOPY_LIGHT := preload("res://art/canopy_light.png")
 
 static var _deep_forest_ground_texture: ImageTexture
@@ -328,6 +333,7 @@ var flower_stewardship_layer: TileMapLayer
 var prop_feedback: GladePropFeedback
 var tall_grass: GladeTallGrass
 var visitor_acorn: Sprite2D
+var movable_item_sprites: Dictionary = {}
 var shared_path_project_layer: TileMapLayer
 var resident_trace_layer: ResidentTraceLayer
 var shared_path_project_stage := -1
@@ -372,6 +378,12 @@ func _ready() -> void:
 	_paint_fernlight_grove_props(floor_details, trails, brook, old_growth)
 	_paint_forest(forest, trails, brook, old_growth, floor_details)
 	_paint_floor(floor_details, trails, brook, forest, old_growth)
+	var root_nook := Sprite2D.new()
+	root_nook.name = "SharedRootNook"
+	root_nook.texture = ROOT_NOOK_TEXTURE
+	root_nook.position = Vector2(88, 128)
+	root_nook.z_index = 1
+	add_child(root_nook)
 	shared_path_project_layer = _add_layer("SharedPathProject")
 	prop_feedback = PROP_FEEDBACK.new()
 	prop_feedback.name = "PropFeedback"
@@ -408,6 +420,18 @@ func _ready() -> void:
 	visitor_acorn.z_index = 2
 	visitor_acorn.hide()
 	add_child(visitor_acorn)
+	for item_id: String in MOVABLE_ITEM_TEXTURE_REGIONS:
+		var sprite := Sprite2D.new()
+		sprite.name = "WorldItem_" + item_id
+		var texture := AtlasTexture.new()
+		texture.atlas = FOREST_PROPS_ATLAS
+		texture.region = MOVABLE_ITEM_TEXTURE_REGIONS[item_id]
+		texture.filter_clip = true
+		sprite.texture = texture
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.z_index = 2
+		add_child(sprite)
+		movable_item_sprites[item_id] = sprite
 	tall_grass = TALL_GRASS.new()
 	tall_grass.name = "TallGrass"
 	add_child(tall_grass)
@@ -507,6 +531,8 @@ func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLa
 		if area.has_point(spawn_cell):
 			return false
 	if area.has_point(VISITOR_ACORN_CELL):
+		return false
+	if area.has_point(FOREST_PEBBLE_CELL):
 		return false
 	if is_instance_valid(visitor_acorn):
 		var visitor_cell := Vector2i(floori(visitor_acorn.position.x / TILE_SIZE),
@@ -817,13 +843,30 @@ func set_visitor_acorn_visible(is_visible: bool) -> void:
 func set_visitor_acorn_position(world_position: Vector2) -> void:
 	if is_instance_valid(visitor_acorn):
 		visitor_acorn.position = world_position
-		var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
-		if seasonal_accent_cells.has(cell):
-			var floor_details := get_node("ForestFloor") as TileMapLayer
-			if floor_details.get_cell_source_id(cell) == 1 \
-					and floor_details.get_cell_atlas_coords(cell) == seasonal_accent_atlas:
-				floor_details.erase_cell(cell)
-			seasonal_accent_cells.erase(cell)
+		_clear_seasonal_accent_at(world_position)
+
+func update_movable_items(items: Dictionary) -> void:
+	var acorn: Variant = items.get("visitor_acorn")
+	set_visitor_acorn_visible(acorn is GladeMovableItem)
+	if acorn is GladeMovableItem:
+		set_visitor_acorn_position(acorn.position)
+	for item_id: String in movable_item_sprites:
+		var state: Variant = items.get(item_id)
+		var sprite: Sprite2D = movable_item_sprites[item_id]
+		sprite.visible = state is GladeMovableItem
+		if state is GladeMovableItem:
+			sprite.position = state.position
+			_clear_seasonal_accent_at(state.position)
+
+func _clear_seasonal_accent_at(world_position: Vector2) -> void:
+	var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
+	if not seasonal_accent_cells.has(cell):
+		return
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	if floor_details.get_cell_source_id(cell) == 1 \
+			and floor_details.get_cell_atlas_coords(cell) == seasonal_accent_atlas:
+		floor_details.erase_cell(cell)
+	seasonal_accent_cells.erase(cell)
 
 func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) -> void:
 	for plot_index in GARDEN_PLOT_CELLS.size():

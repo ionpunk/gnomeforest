@@ -31,7 +31,8 @@ including its exact activity and target. Let resident identity, personality, kno
 current time, and needs guide which offered goal fits. For a social goal, preferred_companion may
 use only the ID of a resident named in world_context.relationships and in the keyed resident list.
 Omit a goal when none fits. Never invent an activity, target, relationship, or action. The optional
-world_context.ground_clues list describes
+world_context.movable_items list describes visible nearby items with their current owners; a push goal
+moves one item by one clear map cell and keeps that owner. The world_context.ground_clues list describes
 visible nearby features. Use only its stated facts; do not invent hidden meanings, resources, or
 effects. When visitor_disturbance is present, a nearby tree rustled after the visitor touched it;
 consider only the offered notice_rustle goal if a calm pause feels right. This is a brief sound, not
@@ -49,6 +50,8 @@ var _sources: Array[Dictionary] = []
 var _source_index := 0
 var _request_context: Array[Dictionary] = []
 var _trace_prompt := ""
+var _trace_response := ""
+var _trace_sensitive_prompt_values: Array[String] = []
 
 func _ready() -> void:
 	add_child(http)
@@ -81,6 +84,8 @@ func configure(values: Dictionary, session_key: String) -> void:
 	trace_status = "Unavailable"
 	trace_path = ""
 	_trace_prompt = ""
+	_trace_response = ""
+	_trace_sensitive_prompt_values.clear()
 	active_source = "Unavailable"
 	source_changed.emit(active_source, "No inference source has produced a response yet.")
 
@@ -89,6 +94,8 @@ func request_thoughts(context: Array[Dictionary]) -> bool:
 		return false
 	_request_context = context
 	_trace_prompt = ""
+	_trace_response = ""
+	_trace_sensitive_prompt_values.clear()
 	trace_path = ""
 	_sources.clear()
 	var configured_sources: Array[Dictionary] = [settings]
@@ -132,6 +139,13 @@ func _request_current_source() -> void:
 		"max_completion_tokens": 160 * _request_context.size(), "stream": false
 	}
 	_trace_prompt = str(body.messages[0].content) + "\n\n" + str(body.messages[1].content)
+	for resident: Dictionary in _request_context:
+		var visitor_note := str(resident.get("visitor_note", ""))
+		if not visitor_note.is_empty():
+			_trace_sensitive_prompt_values.append(visitor_note)
+		for thought: Variant in resident.get("recent_thoughts", []):
+			if thought is String and not thought.is_empty():
+				_trace_sensitive_prompt_values.append(thought)
 	if mode == 1:
 		body["temperature"] = 0.7
 		body["response_format"] = {"type": "json_object"}
@@ -172,6 +186,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"day": resident.get("day", 0),
 			"nearby": nearby.duplicate(true),
 			"inventory": resident.get("inventory", {}).duplicate(true),
+			"movable_items": resident.get("movable_items", []).duplicate(true),
 			"ground_clues": ground_clues,
 			"relationships": resident.get("relationships", []).duplicate(true),
 			"recent_events": resident.get("recent_events", []).duplicate(true),
@@ -210,11 +225,15 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 func _complete(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var response_text := body.get_string_from_utf8()
 	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
-		_try_next_source("Model unavailable" if code == 0 else "Model returned HTTP %d" % code,
-			response_text)
+		var reason := "Provider returned HTTP %d" % code if code > 0 else _transport_failure_reason(result)
+		_try_next_source(reason, response_text)
 		return
 	var parser := JSON.new()
-	parser.parse(response_text)
+	var parse_error := parser.parse(response_text)
+	if parse_error != OK:
+		_try_next_source("Malformed chat response JSON at line %d: %s" % [
+			parser.get_error_line(), parser.get_error_message()], response_text)
+		return
 	var response: Variant = parser.data
 	if not response is Dictionary:
 		_try_next_source("Unreadable model response", response_text)
@@ -231,17 +250,61 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if raw.begins_with("```") and raw.ends_with("```") and raw.contains("\n"):
 		raw = raw.substr(raw.find("\n") + 1, raw.length() - raw.find("\n") - 4).strip_edges()
 	parser = JSON.new()
-	parser.parse(raw)
+	parse_error = parser.parse(raw)
+	if parse_error != OK:
+		_try_next_source("Malformed thought JSON at line %d: %s" % [
+			parser.get_error_line(), parser.get_error_message()], raw)
+		return
 	var thoughts: Variant = parser.data
 	if not thoughts is Dictionary:
 		_try_next_source("Model returned invalid thought JSON", raw)
 		return
-	_write_trace("Ready", raw)
+	_trace_response = raw
 	in_flight = false
-	available = true
+	available = false
 	active_source = "Local" if int(_sources[_source_index].mode) == 1 else "Cloud"
-	source_changed.emit(active_source, "%s model responded successfully." % active_source)
 	finished.emit(thoughts, "Model connected")
+
+func _transport_failure_reason(result: int) -> String:
+	match result:
+		HTTPRequest.RESULT_TIMEOUT:
+			return "Request timed out after %d seconds" % roundi(http.timeout)
+		HTTPRequest.RESULT_CANT_RESOLVE:
+			return "Could not resolve the provider host"
+		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR:
+			return "Could not connect to the provider"
+		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+			return "TLS or certificate validation failed for the provider"
+		HTTPRequest.RESULT_BODY_SIZE_LIMIT_EXCEEDED:
+			return "Provider response exceeded the 128 KB limit"
+		_:
+			return "Provider transport failed (error %d)" % result
+
+func report_resident_update(outcomes: Array[Dictionary]) -> void:
+	var applied := 0
+	var details: Array[String] = []
+	for outcome: Dictionary in outcomes:
+		if bool(outcome.get("applied", false)):
+			applied += 1
+		var resident_id := str(outcome.get("resident", "unknown"))
+		var result := str(outcome.get("result", "not processed"))
+		var reason := str(outcome.get("reason", ""))
+		details.append("%s: %s%s" % [resident_id, result,
+			" (%s)" % reason if not reason.is_empty() else ""])
+	available = applied > 0
+	var source := active_source
+	var summary := "Resident update: %d/%d thoughts applied." % [applied, outcomes.size()]
+	if not details.is_empty():
+		summary += "\n" + "\n".join(details)
+	_write_trace("Ready" if available else "Failed",
+		_trace_response + "\n\nResident update\n================\n" + summary)
+	if available:
+		summary = "%s resident update succeeded. %d/%d thoughts applied.\n%s" % [source,
+			applied, outcomes.size(), "\n".join(details)]
+	else:
+		summary = "%s returned a response, but no resident thought was applied.\n%s" % [source,
+			"\n".join(details)]
+	source_changed.emit(source, summary)
 
 func _try_next_source(reason: String, response: String = "") -> void:
 	if _source_index + 1 < _sources.size():
@@ -250,6 +313,7 @@ func _try_next_source(reason: String, response: String = "") -> void:
 		return
 	in_flight = false
 	available = false
+	_trace_response = ""
 	_write_trace("Failed", "Failure: %s\n\nResponse:\n%s" % [reason, response])
 	active_source = "Unavailable"
 	source_changed.emit(active_source, "All configured inference sources failed. Last error: %s." % reason)
@@ -277,6 +341,8 @@ func _write_trace(status: String, response: String) -> bool:
 
 func _redact_trace_text(value: String) -> String:
 	var safe := value
+	for sensitive_value: String in _trace_sensitive_prompt_values:
+		safe = safe.replace(sensitive_value, "[REDACTED PROMPT CONTENT]")
 	if not secret.is_empty():
 		safe = safe.replace(secret, "[REDACTED]")
 	var authorization := RegEx.new()

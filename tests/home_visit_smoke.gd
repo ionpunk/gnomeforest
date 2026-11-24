@@ -27,6 +27,7 @@ func _run() -> void:
 	var context: Dictionary = world.perception(false)[0]
 	var camera: Camera2D = glade.get("camera") as Camera2D
 	var visit_layer: CanvasLayer = glade.get("home_visit_layer") as CanvasLayer
+	var home_scene: TextureRect = glade.get("home_visit_scene") as TextureRect
 	var home_presence: Label = glade.get("home_visit_presence") as Label
 	var home_portrait: TextureRect = glade.get("home_visit_portrait") as TextureRect
 	check(context.character.get("home") == "mushroom hut"
@@ -37,6 +38,12 @@ func _run() -> void:
 	glade.call("_pick_map_point", WORLD.LANDMARKS.home)
 	check(world.home_visit_open and visit_layer.visible,
 		"clicking the hut entrance opens the interior view")
+	check(home_scene != null and home_scene.texture != null
+		and home_scene.texture.get_size() == Vector2(128, 96),
+		"the interior shows its target-size pixel-art illustration")
+	check(home_scene != null and home_scene.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		and home_scene.size == Vector2(384, 288),
+		"the illustration uses nearest filtering at an integer 3x scale")
 	check(camera.call("followed_resident") == null
 		and camera.position.distance_to(WORLD.LANDMARKS.home) < 1.0,
 		"the camera hands off from following Himp to the home interior")

@@ -23,6 +23,10 @@ func _initialize() -> void:
 	check(world.inventory_count("himp", "packed_berry") == 1
 		and world.foods.berries == 1,
 		"Himp acquires one packed berry only when two patch berries remain after eating")
+	world._refresh_decor()
+	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(8, 6)) == Vector2i(3, 7)
+		and world.terrain.state_tiles.get_cell_source_id(Vector2i(9, 6)) < 0,
+		"the berry patch cue follows the remaining shared stock after eating and packing")
 	check(world.inventory_slot_count("himp") == 1
 		and world.can_add_inventory_item("himp", "packed_berry"),
 		"a stack occupies one inventory slot")
@@ -43,6 +47,9 @@ func _initialize() -> void:
 	world._arrive(pip)
 	check(world.foods.clover == 2 and world.inventory_count("pip", "clover_sprig") == 1,
 		"Pip eats one clover and acquires one additional sprig")
+	world._refresh_decor()
+	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(3, 6)) == Vector2i(8, 7),
+		"the clover patch cue follows the remaining shared stock after eating and packing")
 	check(world.try_add_inventory_item("pip", "clover_sprig")
 		and world.inventory_count("pip", "clover_sprig") == 2
 		and not world.try_add_inventory_item("pip", "clover_sprig"),

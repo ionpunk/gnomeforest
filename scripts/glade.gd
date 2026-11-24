@@ -10,6 +10,7 @@ const SETTINGS_PANEL := preload("res://scripts/glade_settings_panel.gd")
 const REGION_AMBIENCE := preload("res://scripts/region_ambience.gd")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
 const BROOK_STREAM: AudioStream = preload("res://audio/brook.ogg")
+const HOME_INTERIOR_ART: Texture2D = preload("res://art/himp_mushroom_hut_interior.png")
 
 var world := GladeWorld.new()
 var camera := GLADE_CAMERA.new()
@@ -43,6 +44,7 @@ var scrapbook_reset_filters: Button
 var scrapbook_filter_refreshing := false
 var suppress_sighting_record := false
 var home_visit_layer: CanvasLayer
+var home_visit_scene: TextureRect
 var home_visit_presence: Label
 var home_visit_details: Label
 var home_visit_portrait: TextureRect
@@ -123,7 +125,6 @@ func _ready() -> void:
 			config[field] = stored[field]
 	settings_panel.setup(self, brain, settings_file, stored)
 	settings_panel.applied.connect(_on_settings_applied)
-	settings_panel.source_verified.connect(_on_brain_source_changed)
 	_build_ui()
 	brook_audio = AudioStreamPlayer.new()
 	brook_audio.name = "BrookAmbience"
@@ -423,7 +424,7 @@ func _build_home_visit_ui() -> void:
 	blocker.add_child(center)
 	var panel := PanelContainer.new()
 	panel.name = "HimpHomeInterior"
-	panel.custom_minimum_size = Vector2(420, 278)
+	panel.custom_minimum_size = Vector2(480, 520)
 	panel.add_theme_stylebox_override("panel", _box("#3f3428", "#b18a53", 16))
 	center.add_child(panel)
 	var content := VBoxContainer.new()
@@ -432,12 +433,26 @@ func _build_home_visit_ui() -> void:
 	content.add_child(_label("Himp’s mushroom hut", 23, CREAM))
 	content.add_child(_label("Inside the home", 14, GOLD))
 	var room := PanelContainer.new()
-	room.custom_minimum_size.y = 148
+	room.name = "HutInteriorFrame"
+	room.custom_minimum_size = Vector2(440, 366)
 	room.add_theme_stylebox_override("panel", _box("#514432", "#786448", 14))
 	content.add_child(room)
+	var room_content := VBoxContainer.new()
+	room_content.add_theme_constant_override("separation", 8)
+	room.add_child(room_content)
+	home_visit_scene = TextureRect.new()
+	home_visit_scene.name = "HutInteriorArt"
+	home_visit_scene.texture = HOME_INTERIOR_ART
+	home_visit_scene.custom_minimum_size = Vector2(384, 288)
+	home_visit_scene.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	home_visit_scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	home_visit_scene.stretch_mode = TextureRect.STRETCH_SCALE
+	home_visit_scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	home_visit_scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room_content.add_child(home_visit_scene)
 	var room_row := HBoxContainer.new()
 	room_row.add_theme_constant_override("separation", 16)
-	room.add_child(room_row)
+	room_content.add_child(room_row)
 	home_visit_portrait = TextureRect.new()
 	home_visit_portrait.name = "HimpAtHome"
 	home_visit_portrait.custom_minimum_size = Vector2(32, 32)
@@ -1670,11 +1685,36 @@ func _on_brain_source_changed(source: String, detail: String) -> void:
 func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var requests := thought_requests
 	thought_requests = {}
-	world.set_inference_available(brain.available)
 	if is_paused:
+		if outcome != "Model connected":
+			world.set_inference_available(false)
+			return
+		var paused_outcomes: Array[Dictionary] = []
+		for resident_id: String in requests:
+			paused_outcomes.append({"resident": resident_id, "applied": false,
+				"result": "rejected", "reason": "World was paused before application"})
+		brain.report_resident_update(paused_outcomes)
+		world.set_inference_available(brain.available)
 		return
 	brain_status = outcome
-	if not result.is_empty() and (requests.is_empty() or world.apply_thoughts(result, {}, requests) == 0):
+	var resident_outcomes: Array[Dictionary] = []
+	if outcome == "Model connected":
+		world.apply_thoughts(result, {}, requests, resident_outcomes)
+		for resident_outcome: Dictionary in resident_outcomes:
+			if not bool(resident_outcome.get("applied", false)):
+				continue
+			var resident_id := str(resident_outcome.get("resident", ""))
+			var resident_index := world.cast.find_custom(
+				func(actor: GladeResident) -> bool: return actor.id == resident_id)
+			if resident_index == selected and thought.text == "“%s”" % world.cast[resident_index].thought:
+				resident_outcome.reason += "; selected thought panel updated"
+			else:
+				resident_outcome.reason += "; available in resident thought panel"
+		brain.report_resident_update(resident_outcomes)
+		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied)):
+			brain_status = "No new current thoughts"
+	world.set_inference_available(brain.available)
+	if outcome == "Model connected" and resident_outcomes.is_empty():
 		brain_status = "No new current thoughts"
 	_refresh()
 
