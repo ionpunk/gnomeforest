@@ -13,6 +13,9 @@ const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
 const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
 const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
 const VISITOR_ACORN_MOVE_RADIUS := 192.0
+const FOREST_PEBBLE_DEFAULT_POSITION := Vector2(192, 104)
+const FOREST_PEBBLE_MOVE_RADIUS := 128.0
+const MOVABLE_ITEM_SIGHT_RADIUS := 128.0
 const VISITOR_RUSTLE_RADIUS := 96.0
 const VISITOR_RUSTLE_LIFETIME := 60
 const VISITOR_RUSTLE_APPROACH_CELLS := [Vector2i(0, -7), Vector2i(7, 0), Vector2i(0, 7),
@@ -63,7 +66,31 @@ const ACTIONS := {
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
 	"pond_play": ["pond_shore", "Playing by the pond", "The ripples catch the light and run away.", 20],
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", "I tucked a few seeds into the open soil.", 20],
-	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14]
+	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14],
+	"push_acorn_north": ["visitor_acorn", "Pushing the visitor acorn north", "The little acorn rolls north.", 8],
+	"push_acorn_south": ["visitor_acorn", "Pushing the visitor acorn south", "The little acorn rolls south.", 8],
+	"push_acorn_east": ["visitor_acorn", "Pushing the visitor acorn east", "The little acorn rolls east.", 8],
+	"push_acorn_west": ["visitor_acorn", "Pushing the visitor acorn west", "The little acorn rolls west.", 8],
+	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", "The small pebble rolls north.", 8],
+	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", "The small pebble rolls south.", 8],
+	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", "The small pebble rolls east.", 8],
+	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", "The small pebble rolls west.", 8]
+}
+const MOVABLE_ITEM_PUSHES := {
+	"push_acorn_north": {"item": "visitor_acorn", "direction": Vector2i(0, -1), "name": "acorn_north", "direction_name": "north"},
+	"push_acorn_south": {"item": "visitor_acorn", "direction": Vector2i(0, 1), "name": "acorn_south", "direction_name": "south"},
+	"push_acorn_east": {"item": "visitor_acorn", "direction": Vector2i(1, 0), "name": "acorn_east", "direction_name": "east"},
+	"push_acorn_west": {"item": "visitor_acorn", "direction": Vector2i(-1, 0), "name": "acorn_west", "direction_name": "west"},
+	"push_pebble_north": {"item": "forest_pebble", "direction": Vector2i(0, -1), "name": "small_pebble_north", "direction_name": "north"},
+	"push_pebble_south": {"item": "forest_pebble", "direction": Vector2i(0, 1), "name": "small_pebble_south", "direction_name": "south"},
+	"push_pebble_east": {"item": "forest_pebble", "direction": Vector2i(1, 0), "name": "small_pebble_east", "direction_name": "east"},
+	"push_pebble_west": {"item": "forest_pebble", "direction": Vector2i(-1, 0), "name": "small_pebble_west", "direction_name": "west"}
+}
+const MOVABLE_ITEM_DEFAULTS := {
+	"visitor_acorn": {"owner": "visitor", "position": VISITOR_ACORN_DEFAULT_POSITION,
+		"radius": VISITOR_ACORN_MOVE_RADIUS, "name": "visitor acorn"},
+	"forest_pebble": {"owner": "forest", "position": FOREST_PEBBLE_DEFAULT_POSITION,
+		"radius": FOREST_PEBBLE_MOVE_RADIUS, "name": "small pebble"}
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
 const INVENTORY_SLOT_LIMIT := 2
@@ -126,8 +153,12 @@ const MODEL_SCHEDULE_POLICY := {
 	],
 	"nocturnal": [
 		{"start": 360, "end": 1080, "actions": ["den"]},
-		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social"]},
-		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social"]},
+		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social",
+			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
+			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
+		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social",
+			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
+			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
 	],
 }
 const VISITOR_ACORN_MEMORY := "I remember the small acorn you left beside my letter post."
@@ -148,6 +179,7 @@ const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
 const FIREFLY_LIGHTS := preload("res://scripts/firefly_lights.gd")
 const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
 const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
+const MOVABLE_ITEM := preload("res://scripts/glade_movable_item.gd")
 const POND_FISH := preload("res://scripts/pond_fish.gd")
 const OWL_RESIDENT := preload("res://scripts/owl_resident.gd")
 const GARDEN_LIFECYCLE := preload("res://scripts/garden_lifecycle.gd")
@@ -176,6 +208,7 @@ var conversation_topic_resolver: ConversationTopics = CONVERSATION_TOPIC_RESOLVE
 var chosen_conversation_topics: Array[Dictionary] = []
 var world_history_ledger: WorldHistoryLedger = WORLD_HISTORY.new()
 var cast: Array[GladeResident] = []
+var movable_world_items: Dictionary = {}
 var notes: Array = []
 var events: Array = []
 var foods := {"berries": 4, "clover": 4}
@@ -199,9 +232,21 @@ var has_pocket_clover_sprig: bool:
 				try_add_inventory_item("pip", "clover_sprig")
 		else:
 			_set_inventory_count("pip", "clover_sprig", 0)
-var has_visitor_acorn := false
+var has_visitor_acorn: bool:
+	get:
+		return movable_world_items.has("visitor_acorn")
+	set(value):
+		if value:
+			_ensure_visitor_acorn()
+		else:
+			movable_world_items.erase("visitor_acorn")
 var himp_noticed_visitor_acorn := false
-var visitor_acorn_position := VISITOR_ACORN_DEFAULT_POSITION
+var visitor_acorn_position: Vector2:
+	get:
+		var item: GladeMovableItem = movable_world_items.get("visitor_acorn")
+		return item.position if item != null else VISITOR_ACORN_DEFAULT_POSITION
+	set(value):
+		_ensure_visitor_acorn().position = value
 var visitor_tree_rustle: Dictionary = {}
 var himp_visitor_acorn_notice_position := VISITOR_ACORN_DEFAULT_POSITION
 var visitor_note_sequence := 0
@@ -242,6 +287,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	journal.directory = save_directory
 	_interactive = interactive
 	foods = forage_ecology.reset(minute)
+	_reset_movable_world_items()
 	terrain = GLADE_TERRAIN.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
@@ -337,6 +383,22 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 		character_sound_requested.connect(action_audio.play_cue)
 		terrain.prop_feedback.interaction_feedback_requested.connect(action_audio.on_prop_interaction)
 		persist()
+
+func _reset_movable_world_items() -> void:
+	var pebble: GladeMovableItem = MOVABLE_ITEM.new("forest_pebble", "forest",
+		FOREST_PEBBLE_DEFAULT_POSITION)
+	movable_world_items = {"forest_pebble": pebble}
+
+func _ensure_visitor_acorn() -> GladeMovableItem:
+	var item: GladeMovableItem = movable_world_items.get("visitor_acorn")
+	if item == null:
+		item = MOVABLE_ITEM.new("visitor_acorn", "visitor", VISITOR_ACORN_DEFAULT_POSITION)
+		movable_world_items["visitor_acorn"] = item
+	return item
+
+func _world_item(item_id: String) -> GladeMovableItem:
+	var item: Variant = movable_world_items.get(item_id)
+	return item as GladeMovableItem if item is GladeMovableItem else null
 
 func _catch_up(saved_at: float) -> String:
 	var away := int(maxf(0.0, Time.get_unix_time_from_system() - saved_at) / STEP)
@@ -543,6 +605,8 @@ func _routine(actor: GladeResident) -> String:
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
 		return false
+	if MOVABLE_ITEM_PUSHES.has(action):
+		return _world_item_push_plan(actor, action).size() > 0
 	if action == "notice_rustle":
 		if not _visitor_tree_rustle_is_active() \
 				or actor.spot.distance_to(_visitor_tree_rustle_position()) > VISITOR_RUSTLE_RADIUS:
@@ -779,6 +843,11 @@ func _choose(actor: GladeResident, action: String) -> void:
 func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
 	if not ACTIONS.has(action):
 		return PackedVector2Array()
+	if MOVABLE_ITEM_PUSHES.has(action):
+		var plan := _world_item_push_plan(actor, action)
+		if plan.is_empty():
+			return PackedVector2Array()
+		return map_grid.get_point_path(_cell(actor.spot), _cell(plan.approach))
 	if action == "notice_rustle":
 		return _visitor_tree_rustle_route(actor)
 	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
@@ -818,11 +887,68 @@ func _visitor_tree_rustle_is_active() -> bool:
 func _has_action_route(actor: GladeResident, action: String) -> bool:
 	return not _route_for_action(actor, action).is_empty()
 
+func _world_item_push_plan(actor: GladeResident, action: String) -> Dictionary:
+	var push: Variant = MOVABLE_ITEM_PUSHES.get(action)
+	if not push is Dictionary:
+		return {}
+	var item := _world_item(str(push.item))
+	if item == null or actor.spot.distance_to(item.position) > MOVABLE_ITEM_SIGHT_RADIUS:
+		return {}
+	var direction: Vector2i = push.direction
+	var source_cell := _cell(item.position)
+	var target_cell := source_cell + direction
+	var approach_cell := source_cell - direction
+	var target := Vector2(target_cell) * 8.0
+	var approach := Vector2(approach_cell) * 8.0
+	if not map_grid.region.has_point(approach_cell) or map_grid.is_point_solid(approach_cell) \
+			or not _is_movable_item_target_valid(item.item_id, target, actor):
+		return {}
+	return {"item": item, "target": target, "approach": approach}
+
+func _is_movable_item_target_valid(item_id: String, target: Vector2,
+		ignore_actor: GladeResident = null) -> bool:
+	var definition: Variant = MOVABLE_ITEM_DEFAULTS.get(item_id)
+	if not definition is Dictionary:
+		return false
+	if not GLADE_TERRAIN.WORLD_BOUNDS.has_point(target):
+		return false
+	var cell := _cell(target)
+	if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
+		return false
+	var default_position: Vector2 = definition.position
+	if target.distance_to(default_position) > float(definition.radius) \
+			and item_id != "visitor_acorn":
+		return false
+	if item_id == "visitor_acorn" and (target.distance_to(LANDMARKS.post) > VISITOR_ACORN_MOVE_RADIUS \
+			or target.distance_to(LANDMARKS.post) < 28.0):
+		return false
+	if target.distance_to(default_position) >= 0.01:
+		for landmark: String in LANDMARKS:
+			if target.distance_to(LANDMARKS[landmark]) < 22.0:
+				return false
+	for other_id: String in movable_world_items:
+		if other_id == item_id:
+			continue
+		var other := _world_item(other_id)
+		if other != null and target.distance_to(other.position) < 32.0:
+			return false
+	for actor: GladeResident in cast:
+		if actor == ignore_actor:
+			continue
+		if target.distance_to(actor.position) < 24.0:
+			return false
+	return true
+
 func _cell(point: Vector2) -> Vector2i:
 	return Vector2i((point / 8.0).round())
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	if MOVABLE_ITEM_PUSHES.has(action):
+		actor.until = minute + int(ACTIONS[action][3])
+		if not _push_movable_world_item(actor, action):
+			actor.until = minute + 4
+			return
 	if action == "eat_clover_sprig" and not _can_do(actor, action):
 		actor.until = minute + 4
 		return
@@ -1000,6 +1126,30 @@ func _arrive(actor: GladeResident) -> void:
 		_set_thought(actor, final_thought)
 	if action == "notice_rustle" and _interactive:
 		persist()
+
+func _push_movable_world_item(actor: GladeResident, action: String) -> bool:
+	var plan := _world_item_push_plan(actor, action)
+	if plan.is_empty() or _cell(actor.spot) != _cell(plan.approach):
+		return false
+	var item: GladeMovableItem = plan.item
+	var previous_position := item.position
+	var previous_mover := item.last_moved_by
+	var previous_events: Array = events.duplicate(true)
+	item.position = plan.target
+	item.last_moved_by = actor.id
+	var push: Dictionary = MOVABLE_ITEM_PUSHES[action]
+	var direction := str(push.direction_name)
+	var item_name := str(MOVABLE_ITEM_DEFAULTS[item.item_id].name)
+	record("%s pushed the %s %s." % [actor.label, item_name, direction])
+	_refresh_decor()
+	if not persist():
+		item.position = previous_position
+		item.last_moved_by = previous_mover
+		events = previous_events
+		_refresh_decor()
+		return false
+	changed.emit()
+	return true
 
 
 func _remember_item(actor: GladeResident, action: String) -> String:
@@ -1292,6 +1442,7 @@ func leave_visitor_acorn() -> bool:
 	var before_history := world_history_ledger.capture_state()
 	has_visitor_acorn = true
 	visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
+	_ensure_visitor_acorn().last_moved_by = "visitor"
 	world_history_ledger.append_record("visitor_acorn:placed", "visitor_acorn_placed",
 		int(minute / DAY), [], terrain.region_name_at(visitor_acorn_position), "visitor_acorn")
 	record("You left an acorn beside the letter post.")
@@ -1310,17 +1461,16 @@ func move_visitor_acorn(point: Vector2) -> bool:
 		return false
 	var cell := _cell(point)
 	var target := Vector2(cell) * 8.0
-	if not _is_static_visitor_acorn_target_valid(target) \
-		or target.distance_to(LANDMARKS.post) < 28.0:
+	if not _is_static_visitor_acorn_target_valid(target):
 		return false
-	for actor: GladeResident in cast:
-		if target.distance_to(actor.position) < 24.0:
-			return false
 	var previous_position := visitor_acorn_position
+	var item := _ensure_visitor_acorn()
+	var previous_mover := item.last_moved_by
 	var previous_events: Array = events.duplicate(true)
 	var previous_history := world_history_ledger.capture_state()
 	var previous_move_sequence := visitor_acorn_move_sequence
 	visitor_acorn_position = target
+	item.last_moved_by = "visitor"
 	visitor_acorn_move_sequence += 1
 	var target_cell := _cell(target)
 	world_history_ledger.append_record("visitor_acorn:moved:%d" % visitor_acorn_move_sequence,
@@ -1330,6 +1480,7 @@ func move_visitor_acorn(point: Vector2) -> bool:
 	_refresh_decor()
 	if not persist():
 		visitor_acorn_position = previous_position
+		item.last_moved_by = previous_mover
 		events = previous_events
 		visitor_acorn_move_sequence = previous_move_sequence
 		world_history_ledger.restore_state(previous_history)
@@ -1347,16 +1498,7 @@ func _visitor_acorn_is_at_post() -> bool:
 	return visitor_acorn_position.distance_to(VISITOR_ACORN_DEFAULT_POSITION) < 1.0
 
 func _is_static_visitor_acorn_target_valid(target: Vector2) -> bool:
-	if target.distance_to(LANDMARKS.post) > VISITOR_ACORN_MOVE_RADIUS \
-		or not GLADE_TERRAIN.WORLD_BOUNDS.has_point(target):
-		return false
-	var cell := _cell(target)
-	if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
-		return false
-	for landmark: String in LANDMARKS:
-		if target.distance_to(LANDMARKS[landmark]) < 22.0:
-			return false
-	return true
+	return _is_movable_item_target_valid("visitor_acorn", target)
 
 func activity(actor: GladeResident) -> String:
 	if actor is POND_FISH:
@@ -1483,6 +1625,8 @@ func perception(share_note: bool) -> Array[Dictionary]:
 
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
+	for action: String in MOVABLE_ITEM_PUSHES:
+		targets[action] = str(MOVABLE_ITEM_PUSHES[action].name)
 	if _visitor_tree_rustle_is_active():
 		targets["notice_rustle"] = "shaken_tree_%d" % int(visitor_tree_rustle.sequence)
 	return targets
@@ -1526,6 +1670,17 @@ func _thought_ground_clues(actor: GladeResident) -> Array[Dictionary]:
 			"region": "Rocky Ridge", "fact": RIDGE_CAIRN_FACT})
 	return clues
 
+func _movable_item_context(actor: GladeResident) -> Array[Dictionary]:
+	var context: Array[Dictionary] = []
+	for item_id: String in MOVABLE_ITEM_DEFAULTS:
+		var item := _world_item(item_id)
+		if item == null or actor.spot.distance_to(item.position) > MOVABLE_ITEM_SIGHT_RADIUS:
+			continue
+		context.append({"id": item.item_id, "name": str(MOVABLE_ITEM_DEFAULTS[item_id].name),
+			"owner": item.owner, "position": [item.position.x, item.position.y],
+			"movement": "push one clear map cell"})
+	return context
+
 func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
 	var relationships: Array[Dictionary] = []
 	for peer in cast:
@@ -1561,6 +1716,7 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"relationships": _thought_relationships(actor),
 		"nearby": _thought_nearby(actor),
 		"inventory": inventory_context(actor.id),
+		"movable_items": _movable_item_context(actor),
 		"ground_clues": _thought_ground_clues(actor),
 		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
 		"location": _thought_location(actor),
@@ -1586,7 +1742,7 @@ func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
 	var current := _thought_situation(actor)
 	for fact: String in ["activity", "mood", "time_period", "relationships",
-			"nearby", "inventory", "ground_clues", "goal", "location", "region", "weather",
+			"nearby", "inventory", "movable_items", "ground_clues", "goal", "location", "region", "weather",
 			"day", "recent_thoughts", "visitor_disturbance"]:
 		if current.get(fact) != request.get(fact):
 			return false
@@ -1741,6 +1897,50 @@ func record_camera_center_sighting(world_point: Vector2) -> bool:
 		persist()
 	return true
 
+func _capture_movable_world_items() -> Dictionary:
+	var saved_items := {}
+	for item_id: String in movable_world_items:
+		var item := _world_item(item_id)
+		if item != null:
+			saved_items[item_id] = item.capture_state()
+	return saved_items
+
+func _restore_movable_world_items(raw: Variant, saved: Dictionary) -> void:
+	_reset_movable_world_items()
+	var saved_items: Dictionary = raw if raw is Dictionary else {}
+	if saved_items.has("visitor_acorn"):
+		var acorn_defaults: Dictionary = MOVABLE_ITEM_DEFAULTS.visitor_acorn
+		movable_world_items["visitor_acorn"] = MOVABLE_ITEM.restore("visitor_acorn",
+			str(acorn_defaults.owner), acorn_defaults.position, saved_items.visitor_acorn)
+	elif bool(saved.get("has_visitor_acorn", false)):
+		var acorn: GladeMovableItem = _ensure_visitor_acorn()
+		var saved_x: Variant = saved.get("visitor_acorn_x", VISITOR_ACORN_DEFAULT_POSITION.x)
+		var saved_y: Variant = saved.get("visitor_acorn_y", VISITOR_ACORN_DEFAULT_POSITION.y)
+		if _finite_number(saved_x) and _finite_number(saved_y):
+			acorn.position = Vector2(float(saved_x), float(saved_y))
+	if saved_items.has("forest_pebble"):
+		var pebble_defaults: Dictionary = MOVABLE_ITEM_DEFAULTS.forest_pebble
+		movable_world_items["forest_pebble"] = MOVABLE_ITEM.restore("forest_pebble",
+			str(pebble_defaults.owner), pebble_defaults.position, saved_items.forest_pebble)
+	for item_id: String in movable_world_items:
+		var item := _world_item(item_id)
+		var default_position: Vector2 = MOVABLE_ITEM_DEFAULTS[item_id].position
+		if item != null and not _is_valid_restored_item_position(item_id, item.position):
+			item.position = default_position
+
+func _is_valid_restored_item_position(item_id: String, position: Vector2) -> bool:
+	if position.distance_to(MOVABLE_ITEM_DEFAULTS[item_id].position) < 0.01:
+		var cell := _cell(position)
+		return GLADE_TERRAIN.WORLD_BOUNDS.has_point(position) \
+			and map_grid.region.has_point(cell) and not map_grid.is_point_solid(cell)
+	return _is_movable_item_target_valid(item_id, position)
+
+func _finite_number(value: Variant) -> bool:
+	if not value is int and not value is float:
+		return false
+	var number := float(value)
+	return not is_nan(number) and not is_inf(number)
+
 func persist() -> bool:
 	forage_ecology.advance_to(minute, foods)
 	var actors := {}
@@ -1778,6 +1978,7 @@ func persist() -> bool:
 		"last_flute_day": last_flute_day,
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
+		"world_items": _capture_movable_world_items(),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
 		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
@@ -1823,13 +2024,8 @@ func _restore(saved: Dictionary) -> void:
 	shared_path_project = shared_path_project_system.restore_state(
 		saved.get("shared_path_project", {}), valid_project_residents)
 	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
-	has_visitor_acorn = bool(saved.get("has_visitor_acorn", false))
+	_restore_movable_world_items(saved.get("world_items", null), saved)
 	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
-	visitor_acorn_position = Vector2(
-		float(saved.get("visitor_acorn_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
-		float(saved.get("visitor_acorn_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
-	if not _is_static_visitor_acorn_target_valid(visitor_acorn_position):
-		visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
 	himp_visitor_acorn_notice_position = Vector2(
 		float(saved.get("himp_visitor_acorn_notice_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
@@ -2037,8 +2233,7 @@ func _refresh_decor() -> void:
 	terrain.set_shared_path_stage(int(shared_path_project.get("stage", 0)))
 	terrain.set_season(current_season())
 	terrain.update_landmarks(false, foods.berries, foods.clover, _unread_note() >= 0)
-	terrain.set_visitor_acorn_visible(has_visitor_acorn)
-	terrain.set_visitor_acorn_position(visitor_acorn_position)
+	terrain.update_movable_items(movable_world_items)
 	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid,
 		has_visitor_acorn, visitor_acorn_position)
 	terrain.update_garden_plots(garden_plot_growth, garden_lifecycle.beds)
