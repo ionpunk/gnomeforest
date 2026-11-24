@@ -74,6 +74,7 @@ func _initialize() -> void:
 			var world_context: Dictionary = resident.get("world_context", {})
 			prompt_inventory = world_context.get("inventory", {})
 			break
+	brain.free()
 	check(prompt_inventory == inventory,
 		"the inference prompt carries the validated inventory context")
 
