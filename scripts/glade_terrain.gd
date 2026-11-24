@@ -16,6 +16,7 @@ const SHADOW_PILOT_GROUND_MARK_TOP := 86
 const SHADOW_PILOT_GROUND_MARK_HEIGHT := 6
 const TILE_SET := preload("res://art/glade_terrain.tres")
 const FOREST_PROPS_ATLAS := preload("res://art/forest_props.png")
+const ROOT_NOOK_TEXTURE := preload("res://art/root_den.png")
 const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
 const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
 const POND := preload("res://scripts/glade_pond.gd")
@@ -364,6 +365,12 @@ func _ready() -> void:
 	_paint_fernlight_grove_props(floor_details, trails, brook, old_growth)
 	_paint_forest(forest, trails, brook, old_growth, floor_details)
 	_paint_floor(floor_details, trails, brook, forest, old_growth)
+	var root_nook := Sprite2D.new()
+	root_nook.name = "SharedRootNook"
+	root_nook.texture = ROOT_NOOK_TEXTURE
+	root_nook.position = Vector2(88, 128)
+	root_nook.z_index = 1
+	add_child(root_nook)
 	shared_path_project_layer = _add_layer("SharedPathProject")
 	prop_feedback = PROP_FEEDBACK.new()
 	prop_feedback.name = "PropFeedback"
