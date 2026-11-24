@@ -33,8 +33,10 @@ use only the ID of a resident named in world_context.relationships and in the ke
 Omit a goal when none fits. Never invent an activity, target, relationship, or action. The optional
 world_context.ground_clues list describes
 visible nearby features. Use only its stated facts; do not invent hidden meanings, resources, or
-effects. Return only a JSON object keyed by resident ID. Each value has a thought and may include a
-goal copied from offered_goals."""
+effects. When visitor_disturbance is present, a nearby tree rustled after the visitor touched it;
+consider only the offered notice_rustle goal if a calm pause feels right. This is a brief sound, not
+evidence of danger or damage. Return only a JSON object keyed by resident ID. Each value has a
+thought and may include a goal copied from offered_goals."""
 var http := HTTPRequest.new()
 var settings := DEFAULTS.duplicate()
 var secret := ""

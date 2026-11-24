@@ -60,6 +60,7 @@ var last_companion_id := ""
 var preferred_companion_id := ""
 var relationships: Dictionary = {}
 var last_item_action := ""
+var visitor_disturbance_sequence := 0
 var facing := "down"
 var _visual_target := Vector2.ZERO
 var _visual_step_start := Vector2.ZERO
