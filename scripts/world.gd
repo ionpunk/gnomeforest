@@ -211,6 +211,7 @@ var lantern_light := PointLight2D.new()
 var moonlight_light := PointLight2D.new()
 var save_ok := true
 var inference_available := true
+var home_visit_open := false
 var _interactive := true
 var _catching_up := false
 
@@ -1290,6 +1291,8 @@ func perception(share_note: bool) -> Array[Dictionary]:
 			"personality": actor.profile_personality(),
 			"usual_activities": actor.profile_abilities()
 		}
+		if actor.id == "himp":
+			character["home"] = THOUGHT_LANDMARK_NAMES.home
 		if actor is OWL_RESIDENT:
 			character["home"] = "deep forest nest"
 		var context := {
@@ -1382,7 +1385,9 @@ func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
 func _thought_location(actor: GladeResident) -> Dictionary:
 	var region := terrain.region_name_at(actor.spot)
 	var place := region
-	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+	if actor.id == "himp" and actor.spot.distance_to(LANDMARKS.home) <= 24.0:
+		place = "mushroom hut"
+	elif actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
 		place = "deep forest nest"
 	elif actor is OWL_RESIDENT and actor.goal_target == OWL_GOAL_TARGETS.den:
 		place = "trail toward the deep forest nest"
@@ -1605,11 +1610,14 @@ func persist() -> bool:
 		"himp_visitor_acorn_notice_y": himp_visitor_acorn_notice_position.y,
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
+		"home_visit_open": home_visit_open,
 		"actors": actors, "saved_at": Time.get_unix_time_from_system()})
 	return save_ok
 
 func _restore(saved: Dictionary) -> void:
 	minute = int(saved.get("minute", START))
+	var saved_home_visit: Variant = saved.get("home_visit_open", false)
+	home_visit_open = saved_home_visit if saved_home_visit is bool else false
 	flower_stewardship.restore_state(saved.get("flower_stewardship", null), int(minute / DAY))
 	var trace_residents: Array[String] = []
 	for actor in cast:

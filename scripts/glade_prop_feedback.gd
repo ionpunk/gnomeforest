@@ -12,8 +12,14 @@ const CONTACT_RELEASE_RADIUS := 28.0
 const EFFECT_COOLDOWN := 0.35
 const FOREGROUND_OAK := "tree:0:8"
 const COVERED_ALPHA := 0.45
+const TREE_OCCLUDER_ROW_STEP := 4
+const MUSHROOM_OCCLUDER_ROW_STEP := 2
+const FIREFLY_SHADOW_MASK := 2
+const FIREFLY_SHADOW_GROUP := &"firefly_shadow_occluders"
 const RESIDENT_BODY_SAMPLES := [Vector2.ZERO, Vector2(0, -7), Vector2(0, 6),
 	Vector2(-6, 0), Vector2(6, 0)]
+
+static var _prop_occluder_cache: Dictionary = {}
 
 var props: Array[Dictionary] = []
 var _pressed_prop_key := ""
@@ -172,6 +178,17 @@ func _add_prop(kind: StringName, key: String, atlas: Texture2D, region: Rect2,
 	else:
 		sprite.position = Vector2(0, 0)
 	pivot.add_child(sprite)
+	if kind in [&"tree", &"mushroom"]:
+		var row_step := TREE_OCCLUDER_ROW_STEP if kind == &"tree" else MUSHROOM_OCCLUDER_ROW_STEP
+		var occluder_shape := _prop_occluder(atlas, region, sprite.position, row_step)
+		if occluder_shape != null:
+			var occluder := LightOccluder2D.new()
+			occluder.name = "FireflyShadowOccluder"
+			occluder.occluder = occluder_shape
+			occluder.occluder_light_mask = FIREFLY_SHADOW_MASK
+			occluder.sdf_collision = false
+			occluder.add_to_group(FIREFLY_SHADOW_GROUP)
+			pivot.add_child(occluder)
 	var glow: Sprite2D
 	if kind == &"mushroom":
 		glow = Sprite2D.new()
@@ -186,6 +203,44 @@ func _add_prop(kind: StringName, key: String, atlas: Texture2D, region: Rect2,
 	props.append({"key": key, "kind": kind, "pivot": pivot, "sprite": sprite, "glow": glow,
 		"rest_position": pivot.position, "cooldown": 0.0, "sway": 1.0,
 		"navigation_footprint": navigation_footprint})
+
+func _prop_occluder(atlas: Texture2D, region: Rect2, sprite_offset: Vector2,
+		row_step: int) -> OccluderPolygon2D:
+	var bounds := Rect2i(Vector2i(region.position), Vector2i(region.size))
+	var cache_key := "%s:%s:%s:%s:%s:%s" % [atlas.get_instance_id(), bounds.position.x,
+		bounds.position.y, bounds.size.x, bounds.size.y, row_step]
+	if _prop_occluder_cache.has(cache_key):
+		return _prop_occluder_cache[cache_key] as OccluderPolygon2D
+	var image := atlas.get_image()
+	if image == null:
+		return null
+	var left_edge := PackedVector2Array()
+	var right_edge := PackedVector2Array()
+	for y in range(bounds.position.y, bounds.end.y, row_step):
+		var left := bounds.end.x
+		var right := bounds.position.x - 1
+		for x in range(bounds.position.x, bounds.end.x):
+			if image.get_pixel(x, y).a <= 0.15:
+				continue
+			left = mini(left, x)
+			right = maxi(right, x)
+		if left > right:
+			continue
+		var local_y := float(y - bounds.position.y - bounds.size.y / 2) + sprite_offset.y
+		left_edge.append(Vector2(float(left - bounds.position.x - bounds.size.x / 2) + sprite_offset.x,
+			local_y))
+		right_edge.append(Vector2(float(right - bounds.position.x - bounds.size.x / 2) + sprite_offset.x,
+			local_y))
+	if left_edge.size() < 2:
+		return null
+	var polygon := PackedVector2Array()
+	polygon.append_array(left_edge)
+	for index in range(right_edge.size() - 1, -1, -1):
+		polygon.append(right_edge[index])
+	var shape := OccluderPolygon2D.new()
+	shape.polygon = polygon
+	_prop_occluder_cache[cache_key] = shape
+	return shape
 
 func _make_glow_texture() -> GradientTexture2D:
 	var gradient := Gradient.new()

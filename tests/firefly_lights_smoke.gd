@@ -17,6 +17,10 @@ func _run() -> void:
 func _check_firefly_lights() -> void:
 	var directory := "user://firefly-lights-%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	var camera := Camera2D.new()
+	root.add_child(camera)
+	camera.make_current()
+	camera.position = Vector2(208, 152)
 	var lights: FIREFLY_LIGHTS = FIREFLY_LIGHTS.new()
 	root.add_child(lights)
 	check(lights.get_child_count() == FIREFLY_LIGHTS.FIREFLY_SPOTS.size()
@@ -26,10 +30,7 @@ func _check_firefly_lights() -> void:
 	var visual_only := true
 	for child: Node in lights.get_children():
 		visual_only = visual_only and child is PointLight2D
-		if child is PointLight2D:
-			var point_light := child as PointLight2D
-			visual_only = visual_only and not point_light.shadow_enabled
-	check(visual_only, "fireflies add no collision objects and cast no shadows")
+	check(visual_only, "fireflies add lights without collision objects")
 
 	check(is_equal_approx(FIREFLY_LIGHTS.activity_for_minute(0), 1.0)
 		and is_equal_approx(FIREFLY_LIGHTS.activity_for_minute(1440), 1.0)
@@ -53,8 +54,18 @@ func _check_firefly_lights() -> void:
 
 	lights.set_world_minute(1170)
 	check(lights.visible and lights.is_processing()
-		and _lights_are_on(lights) and _lights_are_below_full(lights),
-		"dusk drives a restrained, partial light level")
+		and _lights_are_on(lights) and _lights_are_within_budgets(lights),
+		"dusk fades each firefly within its light budget")
+	check(_shadowed_light_indices(lights).size() == FIREFLY_LIGHTS.SHADOW_LIGHT_COUNT
+		and _matches_nearest_shadow_lights(lights, camera.global_position),
+		"the two fireflies nearest the camera use the bounded shadow budget")
+	var shadow_scales_match := true
+	for firefly in lights.fireflies:
+		var expected_scale := FIREFLY_LIGHTS.SHADOW_TEXTURE_SCALE \
+			if firefly.light.shadow_enabled else FIREFLY_LIGHTS.LIGHT_TEXTURE_SCALE
+		shadow_scales_match = shadow_scales_match \
+			and is_equal_approx(firefly.light.texture_scale, expected_scale)
+	check(shadow_scales_match, "only shadow-budget lights use the larger local reach")
 	var starting_spots: Array[Vector2] = []
 	for firefly in lights.fireflies:
 		starting_spots.append(firefly.spot)
@@ -67,13 +78,19 @@ func _check_firefly_lights() -> void:
 		pixel_aligned = pixel_aligned and lights.fireflies[index].light.position == lights.fireflies[index].spot
 	check(moved, "fireflies drift gently between pixel-aligned positions")
 	check(pixel_aligned, "moving lights stay aligned to their native pixel positions")
+	camera.position = FIREFLY_LIGHTS.FIREFLY_SPOTS[10]
+	lights.step(0.0)
+	check(_matches_nearest_shadow_lights(lights, camera.global_position),
+		"the bounded shadow lights follow the camera across the forest")
 
 	lights.set_world_minute(470)
-	check(not lights.visible and not lights.is_processing() and _lights_are_dark(lights),
-		"dawn reaches complete absence at the daylight boundary")
+	check(not lights.visible and not lights.is_processing() and _lights_are_dark(lights)
+		and _shadowed_light_indices(lights).is_empty(),
+		"dawn reaches complete absence of firefly light and shadows")
 
 	_check_reopened_and_caught_up(directory)
 	lights.free()
+	camera.free()
 	for file_name in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(file_name))
 	DirAccess.remove_absolute(directory)
@@ -126,11 +143,39 @@ func _lights_are_on(lights: FIREFLY_LIGHTS) -> bool:
 			return false
 	return true
 
-func _lights_are_below_full(lights: FIREFLY_LIGHTS) -> bool:
+func _lights_are_within_budgets(lights: FIREFLY_LIGHTS) -> bool:
 	for firefly in lights.fireflies:
-		if firefly.light.energy >= FIREFLY_LIGHTS.LIGHT_ENERGY:
+		var maximum := FIREFLY_LIGHTS.SHADOW_LIGHT_ENERGY \
+			if firefly.light.shadow_enabled else FIREFLY_LIGHTS.LIGHT_ENERGY
+		if firefly.light.energy > maximum:
 			return false
 	return true
+
+func _shadowed_light_indices(lights: FIREFLY_LIGHTS) -> Array[int]:
+	var indices: Array[int] = []
+	for index in lights.fireflies.size():
+		if lights.fireflies[index].light.shadow_enabled:
+			indices.append(index)
+	return indices
+
+func _matches_nearest_shadow_lights(lights: FIREFLY_LIGHTS, center: Vector2) -> bool:
+	var first_index := -1
+	var second_index := -1
+	var first_distance := INF
+	var second_distance := INF
+	for index in lights.fireflies.size():
+		var distance := lights.fireflies[index].light.global_position.distance_squared_to(center)
+		if distance < first_distance:
+			second_index = first_index
+			second_distance = first_distance
+			first_index = index
+			first_distance = distance
+		elif distance < second_distance:
+			second_index = index
+			second_distance = distance
+	var selected := _shadowed_light_indices(lights)
+	return selected.size() == FIREFLY_LIGHTS.SHADOW_LIGHT_COUNT \
+		and selected.has(first_index) and selected.has(second_index)
 
 func check(condition: bool, label: String) -> void:
 	if condition:
