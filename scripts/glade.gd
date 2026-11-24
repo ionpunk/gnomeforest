@@ -957,7 +957,8 @@ func _history_record_category(kind: String) -> String:
 	if kind in ["visitor_note_submission", "visitor_acorn_placed", "visitor_acorn_moved"]:
 		return "Visitor moments"
 	if kind in ["rain_memory", "shared_path_stage", "shared_path_completion", "resident_milestone",
-			"garden_harvest", "garden_seed_sorting", "stump_meeting", "flower_stewardship_stage"]:
+			"garden_harvest", "garden_seed_sorting", "mine_work", "stump_meeting",
+			"flower_stewardship_stage"]:
 		return "Resident events"
 	return "World moments"
 
@@ -1030,6 +1031,7 @@ func _history_record_title(kind: String, record: Dictionary) -> String:
 			if crop_id in ["carrot", "turnip"] and bed_number in [1, 2, 3]:
 				return "%s seeds sorted for garden bed %d" % [crop_id.capitalize(), bed_number]
 			return "Garden seeds sorted"
+		"mine_work": return "Ridge stone quarried at the mine"
 		"stump_meeting": return "Residents met at the stump"
 		"seasonal_change": return "The season changed"
 		"visitor_note_submission": return "A note was left at the letter post"
@@ -1079,6 +1081,8 @@ func _history_record_detail(kind: String, record: Dictionary) -> String:
 				return "%s seed packet · Bed %d is ready for tending" % [
 					crop_id.capitalize(), bed_number]
 			return "Garden seed sorting recorded"
+		"mine_work":
+			return "Ridge stone · Quarried at the Rocky Ridge mine"
 		"resident_milestone":
 			return "Resident milestone recorded"
 		"rain_memory":

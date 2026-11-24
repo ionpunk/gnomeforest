@@ -108,9 +108,17 @@ const ROCKY_RIDGE_SPUR := [
 ]
 const ROCKY_RIDGE_TRAILS := [ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR]
 const ROCKY_RIDGE_LANDMARK := Vector2(33 * TILE_SIZE + 16, -8 * TILE_SIZE + 16)
+const MINE_TRAIL := [
+	Vector2i(29, -6), Vector2i(29, -7), Vector2i(29, -8), Vector2i(30, -8), Vector2i(30, -9),
+]
+const MINE_LANDMARK := Vector2(30 * TILE_SIZE + 16, -9 * TILE_SIZE + 16)
+const MINE_TIMBER_ORIGIN := Vector2i(31, -10)
+const MINE_STONES := {
+	Vector2i(28, -9): 14, Vector2i(31, -9): 13,
+}
 const ROCKY_RIDGE_STONES := {
 	Vector2i(29, -10): 12, Vector2i(30, -10): 14, Vector2i(35, -10): 13,
-	Vector2i(36, -10): 14, Vector2i(36, -7): 12, Vector2i(29, -7): 13,
+	Vector2i(36, -10): 14, Vector2i(36, -7): 12, Vector2i(28, -7): 13,
 	Vector2i(32, -8): 12, Vector2i(33, -9): 14, Vector2i(34, -8): 13,
 }
 const ROCKY_RIDGE_NOISE_SEED := 63917
@@ -180,8 +188,8 @@ const MARSH_TRAIL := [
 ]
 const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, DEEP_FOREST_TRAIL,
 	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
-	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, FLOWER_TRAIL, MARSH_TRAIL,
-	MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
+	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, MINE_TRAIL, FLOWER_TRAIL,
+	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
 	{"id":"glade", "name":"Glade", "bounds":Rect2i(1, 0, 10, 10), "color":Color("#c7ae72")},
@@ -620,6 +628,12 @@ func _paint_rocky_ridge_props(layer: TileMapLayer, trails: TileMapLayer, brook: 
 	for cell: Vector2i in ROCKY_RIDGE_STONES:
 		if ROCKY_RIDGE_BOUNDS.has_point(cell) and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
 			layer.set_cell(cell, 1, Vector2i(ROCKY_RIDGE_STONES[cell], LOCAL_PROPS_ROW))
+	for cell: Vector2i in MINE_STONES:
+		if ROCKY_RIDGE_BOUNDS.has_point(cell) and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+			layer.set_cell(cell, 1, Vector2i(MINE_STONES[cell], LOCAL_PROPS_ROW))
+	var timber_area := Rect2i(MINE_TIMBER_ORIGIN, Vector2i(2, 1))
+	if ROCKY_RIDGE_BOUNDS.encloses(timber_area) and _scenery_fits(timber_area, trails, brook, old_growth):
+		_stamp(layer, MINE_TIMBER_ORIGIN, Vector2i(10, 8), timber_area.size)
 
 func _paint_moonlit_clearing_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
 		old_growth: TileMapLayer) -> void:
