@@ -171,6 +171,9 @@ func add_thought(value: String, show_bubble: bool) -> void:
 		thought_bubble.modulate.a = 1.0
 		thought_bubble.show()
 		_thought_bubble_remaining = 3.0
+	else:
+		thought_bubble.hide()
+		_thought_bubble_remaining = 0.0
 
 func restore_thought(value: String, history: Array) -> void:
 	thought = value

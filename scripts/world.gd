@@ -1607,14 +1607,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			continue
 		var thought_text: String = entry.thought.strip_edges().replace("\r\n", " ") \
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
-		if thought_text.is_empty():
-			continue
-		var repeats_recent := false
-		for previous: String in actor.recent_thoughts():
-			if previous.to_lower().rstrip(".!?") == thought_text.to_lower().rstrip(".!?"):
-				repeats_recent = true
-				break
-		if not repeats_recent:
+		thought_text = _remove_recent_thought_sentences(actor, thought_text)
+		if not thought_text.is_empty():
 			_set_thought(actor, thought_text)
 			applied += 1
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
@@ -1641,6 +1635,20 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				_choose(actor, action)
 	changed.emit()
 	return applied
+
+func _remove_recent_thought_sentences(actor: GladeResident, value: String) -> String:
+	var sentence_pattern := RegEx.new()
+	sentence_pattern.compile("[^.!?]+[.!?]*")
+	var previous_sentences: Dictionary = {}
+	for previous: String in actor.recent_thoughts():
+		for match: RegExMatch in sentence_pattern.search_all(previous):
+			previous_sentences[match.get_string().strip_edges().to_lower().rstrip(".!?")] = true
+	var fresh_sentences: Array[String] = []
+	for match: RegExMatch in sentence_pattern.search_all(value):
+		var sentence := match.get_string().strip_edges()
+		if not previous_sentences.has(sentence.to_lower().rstrip(".!?")):
+			fresh_sentences.append(sentence)
+	return " ".join(fresh_sentences)
 
 func record(message: String) -> void:
 	events.push_front({"minute": minute, "text": message})
