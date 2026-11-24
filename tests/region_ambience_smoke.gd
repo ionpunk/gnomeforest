@@ -16,6 +16,8 @@ func _check_profiles() -> void:
 	var clear_night := AMBIENCE.profile("Glade", 60, AMBIENCE.WEATHER_CLEAR)
 	var rainy_day := AMBIENCE.profile("Glade", 720, AMBIENCE.WEATHER_DRIZZLE)
 	var pond_day := AMBIENCE.profile("Pond", 720, AMBIENCE.WEATHER_CLEAR)
+	var fernlight_day := AMBIENCE.equalizer_bands("Fernlight Grove", 720, AMBIENCE.WEATHER_CLEAR)
+	var fern_marsh_day := AMBIENCE.equalizer_bands("Fern marsh", 720, AMBIENCE.WEATHER_CLEAR)
 	check(clear_day == AMBIENCE.profile("Glade", 720, AMBIENCE.WEATHER_CLEAR),
 		"region, time and weather resolve deterministically")
 	check(clear_day != clear_night and clear_day != rainy_day and clear_day != pond_day,
@@ -26,6 +28,8 @@ func _check_profiles() -> void:
 	var pond_bands := AMBIENCE.equalizer_bands("Pond", 720, AMBIENCE.WEATHER_CLEAR)
 	check(glade_bands != night_bands and glade_bands != rain_bands and glade_bands != pond_bands,
 		"EQ profile differs by daypart, weather and region")
+	check(fernlight_day == fern_marsh_day,
+		"Fernlight Grove reuses the existing fernland ambience profile")
 	check(AMBIENCE.gain("Glade", 720, AMBIENCE.WEATHER_CLEAR) > AMBIENCE.gain("Glade", 60, AMBIENCE.WEATHER_CLEAR)
 		and AMBIENCE.gain("Glade", 720, AMBIENCE.WEATHER_CLEAR) > AMBIENCE.gain("Deep forest", 720, AMBIENCE.WEATHER_CLEAR),
 		"level is quieter at night and away from the brook")

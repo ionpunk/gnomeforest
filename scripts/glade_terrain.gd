@@ -1,7 +1,7 @@
 extends Node2D
 
 const TILE_SIZE := 32
-const BOUNDS := Rect2i(-16, -13, 56, 42)
+const BOUNDS := Rect2i(-16, -13, 72, 42)
 const POND_CLEARING := Rect2i(21, -2, 10, 8)
 const WORLD_BOUNDS := Rect2(BOUNDS.position * TILE_SIZE, BOUNDS.size * TILE_SIZE)
 const LANTERN_POSITION := Vector2(164, 102)
@@ -134,6 +134,20 @@ const MOONLIT_CLEARING_STONES := {
 }
 const MOONLIT_CLEARING_NOISE_SEED := 91673
 const MOONLIT_CLEARING_TINT := Color(1.12, 1.17, 1.30)
+const FERNLIGHT_GROVE_BOUNDS := Rect2i(37, -12, 19, 11)
+const FERNLIGHT_GROVE_TRAIL := [
+	Vector2i(33, -6), Vector2i(34, -6), Vector2i(35, -6), Vector2i(36, -6),
+	Vector2i(37, -6), Vector2i(38, -6), Vector2i(39, -6), Vector2i(40, -6),
+	Vector2i(41, -6), Vector2i(42, -6), Vector2i(43, -6), Vector2i(44, -6),
+	Vector2i(45, -6), Vector2i(46, -6), Vector2i(46, -5), Vector2i(47, -5),
+	Vector2i(48, -5), Vector2i(49, -5), Vector2i(50, -5), Vector2i(51, -5),
+	Vector2i(52, -5), Vector2i(52, -4), Vector2i(53, -4), Vector2i(54, -4),
+]
+const FERNLIGHT_GROVE_PROPS := {
+	Vector2i(42, -3): Vector2i(8, 6), Vector2i(46, -3): Vector2i(9, 6),
+	Vector2i(50, -3): Vector2i(3, 6), Vector2i(44, -2): Vector2i(1, 6),
+	Vector2i(54, -2): Vector2i(8, 6),
+}
 const MUSHROOM_HOLLOW_BOUNDS := Rect2i(-16, -11, 10, 9)
 const MUSHROOM_HOLLOW_MAIN_TRAIL := [
 	Vector2i(-14, 3), Vector2i(-14, 2), Vector2i(-15, 2), Vector2i(-15, 1),
@@ -163,7 +177,7 @@ const MARSH_TRAIL := [
 const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, DEEP_FOREST_TRAIL,
 	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
 	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, FLOWER_TRAIL, MARSH_TRAIL,
-	MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR]
+	MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
 	{"id":"glade", "name":"Glade", "bounds":Rect2i(1, 0, 10, 10), "color":Color("#c7ae72")},
@@ -176,6 +190,8 @@ const REGIONS := [
 	{"id":"flower_opening", "name":"Flower opening", "bounds":Rect2i(4, 9, 12, 7), "color":Color("#e5c873")},
 	{"id":"fern_marsh", "name":"Fern marsh", "bounds":Rect2i(12, 8, 10, 9), "color":Color("#59836d")},
 	{"id":"pond", "name":"Pond", "bounds":POND_CLEARING, "color":Color("#498d9a")},
+	{"id":"fernlight_grove", "name":"Fernlight Grove", "bounds":FERNLIGHT_GROVE_BOUNDS,
+		"color":Color("#8fa77b")},
 ]
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
@@ -222,7 +238,8 @@ const VETERAN_TREES := [
 	Vector2i(-6, -4), Vector2i(-2, -3), Vector2i(3, -3), Vector2i(8, -2),
 	Vector2i(13, -4), Vector2i(-2, 1), Vector2i(15, 2), Vector2i(0, 8),
 	Vector2i(8, 9), Vector2i(15, 8), Vector2i(-5, 9), Vector2i(-3, 12),
-	Vector2i(5, 12), Vector2i(15, 12),
+	Vector2i(5, 12), Vector2i(15, 12), Vector2i(44, -10), Vector2i(48, -10),
+	Vector2i(52, -10),
 ]
 # Atlas slots for cedar, oak, redwood, willow, spruce, birch and snag.
 const LOCAL_TREES := {
@@ -238,6 +255,9 @@ const LOCAL_TREES := {
 	Vector2i(-5, 9): Vector2i(12, 0),
 	Vector2i(-3, 12): Vector2i(3, 3),
 	Vector2i(5, 12): Vector2i(0, 3),
+	Vector2i(44, -10): Vector2i(0, 0),
+	Vector2i(48, -10): Vector2i(3, 0),
+	Vector2i(52, -10): Vector2i(6, 0),
 }
 const LOCAL_PROPS_ROW := 6
 const LOCAL_PROP_COUNT := 12
@@ -341,6 +361,7 @@ func _ready() -> void:
 	_paint_berry_thicket_props(floor_details, trails, brook, old_growth)
 	_paint_rocky_ridge_props(floor_details, trails, brook, old_growth)
 	_paint_moonlit_clearing_props(floor_details, trails, brook, old_growth)
+	_paint_fernlight_grove_props(floor_details, trails, brook, old_growth)
 	_paint_forest(forest, trails, brook, old_growth, floor_details)
 	_paint_floor(floor_details, trails, brook, forest, old_growth)
 	shared_path_project_layer = _add_layer("SharedPathProject")
@@ -580,6 +601,13 @@ func _paint_moonlit_clearing_props(layer: TileMapLayer, trails: TileMapLayer, br
 		if MOONLIT_CLEARING_BOUNDS.has_point(cell) \
 				and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
 			layer.set_cell(cell, 1, Vector2i(MOONLIT_CLEARING_STONES[cell], LOCAL_PROPS_ROW))
+
+func _paint_fernlight_grove_props(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer,
+		old_growth: TileMapLayer) -> void:
+	for cell: Vector2i in FERNLIGHT_GROVE_PROPS:
+		if FERNLIGHT_GROVE_BOUNDS.has_point(cell) \
+				and _scenery_fits(Rect2i(cell, Vector2i.ONE), trails, brook, old_growth):
+			layer.set_cell(cell, 1, FERNLIGHT_GROVE_PROPS[cell])
 
 func _paint_floor(
 	layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer, forest: TileMapLayer, old_growth: TileMapLayer
@@ -907,6 +935,8 @@ static func _grass_atlas_cell(cell: Vector2i) -> Vector2i:
 				family_start = 4
 			"birch_grove", "flower_opening", "mushroom_hollow":
 				family_start = 8
+			"fernlight_grove":
+				family_start = 8 if cell.x >= 40 else 0
 			"moonlit_clearing":
 				family_start = 0
 			"rocky_ridge":

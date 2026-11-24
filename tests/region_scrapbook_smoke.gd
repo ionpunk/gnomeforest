@@ -24,6 +24,7 @@ func _run() -> void:
 		"Flower opening": _record("Flower opening", 2),
 		"Fern marsh": _record("Fern marsh", 3),
 		"Pond": _record("Pond", 5),
+		"Fernlight Grove": _record("Fernlight Grove", 5),
 	}
 	var journal := JOURNAL.new()
 	journal.directory = directory
@@ -46,7 +47,7 @@ func _run() -> void:
 	_check(glade.log_list.get_child_count() > 0 and glade.recent != null,
 		"the Chronicle and letter preview remain available")
 	var names := _displayed_regions(glade.scrapbook_list)
-	_check(names == ["Pond", "Rocky Ridge", "Birch grove", "Glade", "Berry Thicket",
+	_check(names == ["Fernlight Grove", "Pond", "Rocky Ridge", "Birch grove", "Glade", "Berry Thicket",
 		"Fern marsh", "Flower opening", "Moonlit Clearing", "Deep forest", "Mushroom Hollow"],
 		"saved sightings render newest first and alphabetically for same-day ties")
 	_check(glade.scrapbook_list.get_child(0).get_child(0).get_child(1).text == "First sighting · Day 6",

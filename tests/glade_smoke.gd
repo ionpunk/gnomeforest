@@ -1433,7 +1433,7 @@ func _check_terrain(world: GladeWorld) -> void:
 		check(false, "the playable world uses tile layers for terrain, landmarks, and landmark state")
 		return
 	check(grass.tile_set.tile_size == Vector2i(32, 32), "terrain uses the 32 × 32 grid")
-	var bounds := Rect2i(-16, -13, 56, 42)
+	var bounds: Rect2i = GladeWorld.GLADE_TERRAIN.BOUNDS
 	check(grass.get_used_rect() == bounds and grass.get_used_cells().size() == bounds.get_area(),
 		"grass covers the expanded forest without gaps")
 	var old_growth := world.get_node("Terrain/OldGrowth") as TileMapLayer
@@ -1454,6 +1454,7 @@ func _check_terrain(world: GladeWorld) -> void:
 	var ground_samples := {
 		Vector2i(-12, 5): Vector2i(4, 7), Vector2i(8, -6): Vector2i(8, 11),
 		Vector2i(10, 13): Vector2i(8, 11), Vector2i(18, 13): Vector2i(4, 7),
+		Vector2i(48, -7): Vector2i(8, 11),
 	}
 	var regional_ground := true
 	for cell: Vector2i in ground_samples:

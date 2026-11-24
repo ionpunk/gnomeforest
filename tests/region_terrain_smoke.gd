@@ -19,6 +19,7 @@ func _initialize() -> void:
 		{"cell": Vector2i(18, 13), "range": Vector2i(4, 7), "name": "fern marsh"},
 		{"cell": Vector2i(23, 3), "range": Vector2i(0, 3), "name": "pond shore"},
 		{"cell": Vector2i(33, -8), "range": Vector2i(4, 7), "name": "rocky ridge"},
+		{"cell": Vector2i(48, -7), "range": Vector2i(8, 11), "name": "Fernlight Grove"},
 		{"cell": Vector2i(29, 24), "range": Vector2i(0, 3), "name": "moonlit clearing"},
 	]:
 		var cell: Vector2i = sample.cell
@@ -34,6 +35,7 @@ func _initialize() -> void:
 		{"cell": Vector2i(10, 13), "name": "flower opening"},
 		{"cell": Vector2i(18, 13), "name": "fern marsh"},
 		{"cell": Vector2i(33, -8), "name": "rocky ridge"},
+		{"cell": Vector2i(48, -7), "name": "Fernlight Grove"},
 		{"cell": Vector2i(29, 24), "name": "moonlit clearing"},
 	]:
 		var cell: Vector2i = sample.cell
