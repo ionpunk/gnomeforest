@@ -1,0 +1,22 @@
+name: Game change
+description: A playable outcome and the check that demonstrates it
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Player outcome
+      description: What does the player experience today, and what should change?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Give a reproducible starting condition, action and observable result.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Decisions and dependencies
+      description: Link related issues, owner answers, evidence or known entry points when applicable.
