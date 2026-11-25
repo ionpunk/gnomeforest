@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidatePattern('^GNOME-\d+$')][string]$TicketId
+    [Parameter(Mandatory)][ValidatePattern('^(?:GNOME|GH)-[1-9]\d*$')][string]$TicketId
 )
 
 $ErrorActionPreference = 'Stop'
@@ -178,7 +178,10 @@ do {
     if (-not $data.node) { throw 'Configured GitHub Project was not found.' }
     foreach ($item in $data.node.items.nodes) {
         $mappedId = $item.fieldValues.nodes | Where-Object { $_.field.name -eq 'Vikunja ID' } | Select-Object -First 1
-        if ($mappedId.text -eq [string]([int]($TicketId -replace '^GNOME-', ''))) { $issueNumber = $item.content.number; break }
+        if ($TicketId -eq "GH-$($item.content.number)" -or ($mappedId.text -and $TicketId -eq "GNOME-$($mappedId.text)")) {
+            $issueNumber = $item.content.number
+            break
+        }
     }
     $page = $data.node.items.pageInfo
     $cursor = $page.endCursor

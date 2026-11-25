@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param(
     [Parameter(Mandatory)][ValidateSet('Prepare', 'Finalize')][string]$Action,
-    [Parameter(Mandatory)][ValidatePattern('^GNOME-\d+$')][string]$TicketId,
+    [Parameter(Mandatory)][ValidatePattern('^(?:GNOME|GH)-[1-9]\d*$')][string]$TicketId,
     [ValidateRange(1, 100)][int]$Requested = 1,
     [ValidateRange(1, 5)][int]$Priority = 3,
     [ValidateRange(1, 5)][int]$Difficulty,
