@@ -1,0 +1,248 @@
+{
+  "ticket": "GNOME-150",
+  "purpose": "Regenerated deep-forest conifer batch; replace only four existing 64x64 atlas cells.",
+  "generated_on": "2026-11-25",
+  "comfyui_version": "0.46.0",
+  "device": "NVIDIA GeForce GTX 1080",
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "lora": "pixel-art-xl.safetensors",
+  "lora_strength_model": 0.85,
+  "lora_strength_clip": 0.85,
+  "steps": 16,
+  "cfg": 6.5,
+  "sampler": "euler",
+  "scheduler": "normal",
+  "generation_script": "tools/run_comfyui_batch.py",
+  "preparation_script": "tools/prepare_conifer_sprite.py",
+  "processing": [
+    "Generate at 768x768, the same 1:1 aspect ratio as the 64x64 target.",
+    "Remove only the flat background by keying pixels whose maximum RGB channel delta from the sampled background key is at most 18.",
+    "Resize the whole canvas to 64x64 with nearest-neighbor sampling; do not crop, trim, recenter, or pad.",
+    "Remove only opaque single-pixel specks disconnected from every other opaque pixel under 8-way connectivity.",
+    "Do not quantize, remap colors, redraw, or otherwise alter the generated subject."
+  ],
+  "atlas": {
+    "file": "art/glade_terrain.png",
+    "dimensions": [
+      512,
+      384
+    ],
+    "tile_size": [
+      32,
+      32
+    ],
+    "slot_dimensions": [
+      64,
+      64
+    ],
+    "outside_selected_slots_changed_pixels": 0,
+    "changed_pixels": 7238
+  },
+  "placement_inventory": {
+    "file": "art/forest_conifer_placement_inventory.json",
+    "placements": 416,
+    "deep_forest_placements": 7,
+    "sha256": "1296f409fcb151642f6b436f6f94e22204e6ba49a97faaba0a61e06be7eb89ae"
+  },
+  "assets": [
+    {
+      "species": "black_spruce",
+      "atlas_cell": [
+        6,
+        3
+      ],
+      "replacement_placements": 98,
+      "selected_run": "run-02",
+      "selected_candidate": "black_spruce",
+      "prompt_id": "6956e5e0-4cad-4288-b0dc-14831e2919f1",
+      "seed": 1502601,
+      "source_dimensions": [
+        768,
+        768
+      ],
+      "target_dimensions": [
+        64,
+        64
+      ],
+      "raw_source": ".development/gnome-150/selected/raw/black_spruce.png",
+      "raw_sha256": "4841f2d564dcf37c6ee9f7916dbadaf4a5b41d182b437f0f4fd5182cbefd0318",
+      "selected_final_preview": ".development/gnome-150/selected/final/black_spruce.png",
+      "selected_final_sha256": "9835d19be0c289f013dc23508b0af465e6f1b436e8acf33e1424c6c2b1d36f8b",
+      "background_key_rgb": [
+        165,
+        165,
+        168
+      ],
+      "background_key_tolerance_max_channel_delta": 18,
+      "isolated_specks_removed": 0,
+      "alpha_bounds": [
+        6,
+        3,
+        57,
+        61
+      ],
+      "prompt": "pixel art game sprite of one isolated whole black spruce tree, three-quarter overhead view, tall narrow pointed pyramidal silhouette, distinct tiered drooping skirt-like boughs with dark blue-green needles, short visible brown trunk at base, single tree centered and fully inside canvas with clear uniform margin on all sides, occupies most of canvas height, crisp hard pixel clusters, limited muted forest palette, flat uniform vivid magenta background",
+      "negative_prompt": "forest scene, landscape, ground plane, grass, multiple trees, multiple subjects, collage, repeating pattern, close-up, clipped crown, clipped branch tips, cropped trunk, roots spreading over ground, cast shadow, text, watermark, photorealistic, 3d render, gradients, smooth shading, antialiasing, blur, noise, checkerboard, magenta spill"
+    },
+    {
+      "species": "balsam_fir",
+      "atlas_cell": [
+        8,
+        3
+      ],
+      "replacement_placements": 106,
+      "selected_run": "run-03",
+      "selected_candidate": "balsam_fir",
+      "prompt_id": "1d1a49d3-ee4c-4ca9-b42a-8b289ab11bbb",
+      "seed": 1502602,
+      "source_dimensions": [
+        768,
+        768
+      ],
+      "target_dimensions": [
+        64,
+        64
+      ],
+      "raw_source": ".development/gnome-150/selected/raw/balsam_fir.png",
+      "raw_sha256": "eb4c3cccf12aefaaf511956f8cca32e3fb4dab5f22b88d574e0f02d8f7bf0925",
+      "selected_final_preview": ".development/gnome-150/selected/final/balsam_fir.png",
+      "selected_final_sha256": "adc8c5167ccd7987549da9772a4a866665fd09c5c0fe568030b1efeff845ab78",
+      "background_key_rgb": [
+        166,
+        164,
+        167
+      ],
+      "background_key_tolerance_max_channel_delta": 18,
+      "isolated_specks_removed": 1,
+      "alpha_bounds": [
+        18,
+        9,
+        47,
+        57
+      ],
+      "prompt": "pixel art game sprite of one isolated whole balsam fir, three-quarter overhead view, a broad compact rounded triangular crown with dense short upturned boughs in five clearly stacked rounded tiers, widest lower branches, blunt layered branch tips, tapered pointed crown, short visible brown trunk at base, centered and fully inside canvas with clear margin on all sides, occupies most of canvas height, crisp chunky pixel clusters, restrained dark evergreen with a few muted sage tips, flat solid light neutral grey background, uniform color no texture",
+      "negative_prompt": "forest scene, landscape, ground plane, grass, multiple trees, multiple subjects, collage, repeating pattern, close-up, clipped crown, clipped branches, cropped trunk, cast shadow, text, watermark, photorealistic, 3d render, gradients, smooth shading, antialiasing, blur, noisy background, checkerboard"
+    },
+    {
+      "species": "eastern_white_pine",
+      "atlas_cell": [
+        10,
+        3
+      ],
+      "replacement_placements": 108,
+      "selected_run": "run-06",
+      "selected_candidate": "eastern_white_pine_whorls",
+      "prompt_id": "a9766cc8-5948-4402-8d08-3ccf2ad75c98",
+      "seed": 1502901,
+      "source_dimensions": [
+        768,
+        768
+      ],
+      "target_dimensions": [
+        64,
+        64
+      ],
+      "raw_source": ".development/gnome-150/selected/raw/eastern_white_pine.png",
+      "raw_sha256": "5b8fc916c523cc9851647bd74c5ab29c4a6f20184f813bc45ba3e3a7b68f0feb",
+      "selected_final_preview": ".development/gnome-150/selected/final/eastern_white_pine.png",
+      "selected_final_sha256": "9dbdb08272921ae1eb714b0f1b45d623d0488fac233146f7a75f17138b47e49d",
+      "background_key_rgb": [
+        158,
+        160,
+        167
+      ],
+      "background_key_tolerance_max_channel_delta": 18,
+      "isolated_specks_removed": 0,
+      "alpha_bounds": [
+        15,
+        9,
+        51,
+        57
+      ],
+      "prompt": "pixel art of a real eastern white pine as a clean isolated 2D game asset, three-quarter overhead view, a thin straight trunk with exactly five distinct wide horizontal spoke-like whorls of blue-sage needle boughs, each branch shelf separated by a visible band of empty air, biggest whorl near the bottom and progressively smaller whorls to a pointed crown, compact brown trunk visible only beneath the canopy, one full centered tree with equal clear margins, smooth blank solid light gray background, no texture, no frame, no border, no shadow, hard pixel clusters",
+      "negative_prompt": "spruce, fir, cedar, dense triangular canopy, full solid triangle of foliage, multiple trees, forest, landscape, ground, cast shadow, roots, fruit, berries, flowers, lights, ornament, character, face, eye, mouth, mask, text, watermark, frame, border, vignette, gradient, noisy background, blur, antialiasing, photorealistic, 3d render, checkerboard"
+    },
+    {
+      "species": "western_redcedar",
+      "atlas_cell": [
+        12,
+        3
+      ],
+      "replacement_placements": 104,
+      "selected_run": "run-06",
+      "selected_candidate": "western_redcedar_column",
+      "prompt_id": "d835ecaa-ece7-4cd4-a3eb-b0d38e402205",
+      "seed": 1502902,
+      "source_dimensions": [
+        768,
+        768
+      ],
+      "target_dimensions": [
+        64,
+        64
+      ],
+      "raw_source": ".development/gnome-150/selected/raw/western_redcedar.png",
+      "raw_sha256": "963cf753ef2b6357a8b2f7051ab76b98b09655a76bb1e4a93b7366a98ef0a412",
+      "selected_final_preview": ".development/gnome-150/selected/final/western_redcedar.png",
+      "selected_final_sha256": "470da3f96028aa40b99037a4f29dc71417a78f6d80ad48fa972bd6aa064bd98b",
+      "background_key_rgb": [
+        167,
+        170,
+        169
+      ],
+      "background_key_tolerance_max_channel_delta": 18,
+      "isolated_specks_removed": 0,
+      "alpha_bounds": [
+        5,
+        3,
+        59,
+        61
+      ],
+      "prompt": "pixel art botanical illustration of one real western redcedar arborvitae as a clean isolated 2D game tree asset, three-quarter overhead view, dense narrow column with nearly parallel sides, many overlapping flat scale-like sprays forming a soft scalloped surface and rounded tip, deep teal green foliage covers the trunk except a tiny brown base, full centered tree occupying most canvas height with equal clear margins, blank solid light gray background, no texture, no frame, no border, no shadow, hard pixel clusters",
+      "negative_prompt": "spruce, fir, pine, separate horizontal whorls, broad branches, exposed trunk, face, eyes, mouth, character, animal, mascot, face-like knot, windows, fruit, flowers, lights, multiple trees, forest, landscape, ground, cast shadow, roots, text, watermark, frame, border, vignette, gradient, noisy background, blur, antialiasing, photorealistic, 3d render, checkerboard"
+    }
+  ],
+  "rejected_runs": [
+    {
+      "run": "run-01",
+      "source_canvas": [
+        64,
+        64
+      ],
+      "reason": "Native-size SDXL outputs collapsed into abstract colors."
+    },
+    {
+      "run": "run-04",
+      "source_canvas": [
+        768,
+        768
+      ],
+      "reason": "Off-center black spruce; framed eastern white pine; redcedar shape did not meet selection."
+    },
+    {
+      "run": "run-05",
+      "source_canvas": [
+        768,
+        768
+      ],
+      "reason": "Eastern pine became a dense generic spruce; redcedar had a face and checker background."
+    },
+    {
+      "run": "run-07",
+      "source_canvas": [
+        256,
+        256
+      ],
+      "reason": "Eastern white pine candidate was unusable."
+    }
+  ],
+  "evidence": {
+    "native_size_inspection": "Each selected final 64x64 sprite was inspected at 1x.",
+    "in_engine_capture": ".development/gnome-150/evidence/deep-forest-1200x760.png",
+    "engine": "Godot 4.7.2",
+    "deep_forest_smoke": "tests/deep_forest_pockets_smoke.gd passed with 0 failures.",
+    "placement_check": "Runtime verification matched all 416 inventory placements to atlas cells and confirmed navigation obstacles for all 416 two-cell footprints.",
+    "route_check": "Deep-forest route endpoint remained reachable.",
+    "unchanged_layer_properties": "Forest TileMapLayer collision/navigation disabled; world y-sorting enabled."
+  }
+}
