@@ -35,6 +35,7 @@ const mockClient = {
   async setProjectStatus(_snapshot, item, value) {
     const number = item.content.number;
     statuses.set(number, value);
+    _snapshot.statusByNumber.set(number, value);
     changes.push([number, value]);
   },
   async blocking(number) { return number === 2 ? [{ number: 3 }] : []; },
@@ -50,3 +51,26 @@ await runAutomation({
 assert.deepEqual(changes, [[2, "Done"], [3, "Ready"]]);
 
 console.log("Owner Inbox automation smoke passed.");
+
+assert.equal(canReleaseBlockedIssue(blockedTicket, [{ number: 19, state: "closed" }], statusByNumber), false);
+statuses.set(2, "Ready");
+statuses.set(3, "Blocked");
+changes.length = 0;
+mockClient.projectSnapshot = async () => ({
+  statusByNumber: new Map(statuses),
+  items: [2, 3].map((number) => ({ content: {
+    number, state: statuses.get(number) === "Done" ? "CLOSED" : "OPEN",
+    labels: { nodes: number === 2 ? [{ name: "owner-question" }] : [] },
+  } })),
+});
+await runAutomation({ eventName: "schedule", ownerLogin: "ionpunk", client: mockClient });
+await runAutomation({ eventName: "schedule", ownerLogin: "ionpunk", client: mockClient });
+assert.deepEqual(changes, [[2, "Done"], [3, "Ready"]]);
+
+statuses.set(2, "Done");
+statuses.set(3, "Blocked");
+changes.length = 0;
+mockClient.blockers = async () => [{ number: 2, state: "closed", labels: [{ name: "owner-question" }] }];
+await runAutomation({ eventName: "schedule", ownerLogin: "ionpunk", client: mockClient });
+assert.deepEqual(changes, []);
+assert.equal(latestCommentIsFromOwner([{ user: { login: "ionpunk" }, body: "<!-- gnome-agent --> evidence" }], "ionpunk"), false);
