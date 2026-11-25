@@ -49,15 +49,12 @@ def pack_fish(path: Path) -> None:
 
 def pack_sticks(path: Path) -> None:
     image = transparent_candidate(path)
-    bounds = image.getchannel("A").getbbox()
-    if bounds is None:
+    if image.getchannel("A").getbbox() is None:
         raise ValueError("Generated stick pile is empty")
-    subject = image.crop(bounds)
-    scale = min(78 / subject.width, 70 / subject.height)
-    size = (round(subject.width * scale), round(subject.height * scale))
-    subject = subject.resize(size, Image.Resampling.NEAREST)
+    # Keep the 32 x 32 generated canvas at native scale. Enlarging its cropped
+    # subject to fill the landmark slot made the pile read as an oversized tangle.
     slot = Image.new("RGBA", (96, 96))
-    slot.alpha_composite(subject, ((96 - subject.width) // 2, 90 - subject.height))
+    slot.alpha_composite(image, ((96 - image.width) // 2, 90 - image.height))
     atlas = Image.open(FOREST).convert("RGBA")
     if atlas.size != (480, 224):
         raise ValueError(f"Expected a 480 x 224 forest atlas, got {atlas.size}")
