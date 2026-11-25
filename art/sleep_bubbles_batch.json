@@ -1,0 +1,88 @@
+{
+  "ticket": "GNOME-115",
+  "asset": "art/sleep_bubbles.png",
+  "generated_on": "2026-11-25",
+  "comfyui_version": "0.46.0",
+  "device": "NVIDIA GeForce GTX 1080",
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "lora": "pixel-art-xl.safetensors",
+  "lora_strength_model": 0.85,
+  "lora_strength_clip": 0.85,
+  "steps": 16,
+  "cfg": 6.5,
+  "sampler": "euler",
+  "scheduler": "normal",
+  "selected_run": "run-05",
+  "prompt_id": "596336ea-2d6d-42d4-903f-5a1996e7851d",
+  "seed": 1152605,
+  "prompt": "one single pixel art thought bubble icon, made of exactly three circles: one large round circle at center and two tiny round circles trailing below left, warm ivory white fill and dark warm brown outline, simple flat pixel art shape, centered and isolated with wide empty margin, flat pure cyan background",
+  "negative": "sprite sheet, contact sheet, sheet, grid, tiled, tiles, pattern, repeated objects, rows, columns, multiple icons, several objects, window, windows, house, building, interior, scene, rectangles, text, letters, symbols, person, animal, photorealistic, gradients, neon, shadow, blur, watermark, clipping",
+  "source_dimensions": [
+    768,
+    768
+  ],
+  "target_dimensions": [
+    16,
+    16
+  ],
+  "raw_source": ".development/gnome-115/evidence/sleep-bubbles/run-05/raw/sleep_bubbles.png",
+  "raw_sha256": "be4d44d6ecb07f0c6a3c89bb9baea5b4bf21270edb19217f639feb3bbd8494ff",
+  "background_key_rgb": [
+    166,
+    201,
+    198
+  ],
+  "background_key_tolerance_max_channel_delta": 50,
+  "processing": [
+    "Remove the sampled flat background with color key.",
+    "Downsample the whole image to 16x16 with nearest-neighbor sampling.",
+    "Remove only isolated opaque specks under 8-way connectivity.",
+    "No cropping, trimming, recentering, padding, quantization, palette remapping, redraw, or subject edits."
+  ],
+  "isolated_specks_removed": 0,
+  "final_sha256": "2b794793cacde99acf600453cabed49820b6404951a988e21cc84320befe0589",
+  "purpose": "Selected one bubble sprite for reuse in the animated three-bubble sleep cue.",
+  "selection_note": "run-05 produced the cleanest readable bubble silhouette at native scale; the effect reuses it at three staggered sizes. Earlier outputs were rejected for low-resolution noise, wrong subjects, or repeated-sheet framing.",
+  "rejected_candidates": [
+    {
+      "run": "run-01",
+      "seed": 1152601,
+      "source_dimensions": [
+        64,
+        64
+      ],
+      "reason": "Low-resolution output collapsed into colorful noise.",
+      "raw_source": ".development/gnome-115/evidence/sleep-bubbles/run-01/raw/sleep_bubbles.png"
+    },
+    {
+      "run": "run-02",
+      "seed": 1152602,
+      "source_dimensions": [
+        512,
+        512
+      ],
+      "reason": "Generated window-grid subject instead of bubbles.",
+      "raw_source": ".development/gnome-115/evidence/sleep-bubbles/run-02/raw/sleep_bubbles.png"
+    },
+    {
+      "run": "run-03",
+      "seed": 1152603,
+      "source_dimensions": [
+        256,
+        256
+      ],
+      "reason": "Generated repeated letter-like rectangular forms instead of bubbles.",
+      "raw_source": ".development/gnome-115/evidence/sleep-bubbles/run-03/raw/sleep_bubbles.png"
+    },
+    {
+      "run": "run-04",
+      "seed": 1152604,
+      "source_dimensions": [
+        768,
+        768
+      ],
+      "reason": "Generated a repeated sheet of bubble variants rather than one isolated subject.",
+      "raw_source": ".development/gnome-115/evidence/sleep-bubbles/run-04/raw/sleep_bubbles.png"
+    }
+  ]
+}
