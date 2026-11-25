@@ -1,0 +1,6382 @@
+{
+	"atlas_mapping": {
+		"10,3": "eastern_white_pine",
+		"12,3": "western_redcedar",
+		"6,3": "black_spruce",
+		"8,3": "balsam_fir"
+	},
+	"counts_by_replacement": {
+		"balsam_fir": 106,
+		"black_spruce": 98,
+		"eastern_white_pine": 108,
+		"western_redcedar": 104
+	},
+	"deep_forest_bounds": [
+		-15,
+		1,
+		9,
+		8
+	],
+	"deep_forest_placement_count": 7,
+	"deep_forest_placements": [
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-12,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-10,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-8,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-8,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-7,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-15,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-13,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		}
+	],
+	"footprint_tiles": [
+		2,
+		2
+	],
+	"placement_count": 416,
+	"placements": [
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-15,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-13,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-11,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-9,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-7,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-5,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-3,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-1,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				1,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				3,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				7,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				9,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				11,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				13,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				15,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				17,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				19,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				21,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				23,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				25,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				27,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				31,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				33,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				35,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				37,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				39,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				41,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				43,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				45,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				47,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				49,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				51,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				53,
+				-13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-16,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-10,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-8,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-6,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-4,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-2,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				0,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				2,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				8,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				10,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				12,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				14,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				16,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				24,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				38,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				40,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				-11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-8,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-6,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-4,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-2,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				2,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				4,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				6,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				8,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				10,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				12,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				14,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				16,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				18,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				20,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				22,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				24,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				26,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				38,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				40,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				42,
+				-9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-7,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-5,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-3,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-1,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				1,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				3,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				7,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				9,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				11,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				15,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				17,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				19,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				21,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				23,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				25,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				49,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				51,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				53,
+				-7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-15,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-9,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-1,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				1,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				3,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				9,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				11,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				17,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				23,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				29,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				33,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				35,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				39,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				41,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				43,
+				-5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-16,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-12,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-10,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				6,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				32,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				36,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				38,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				40,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				48,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				52,
+				-3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-12,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-10,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-8,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-6,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-4,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				18,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				32,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				34,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				36,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				38,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				40,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				42,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				44,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				46,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				48,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				50,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				52,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				54,
+				-1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-12,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-10,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-8,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-6,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-4,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				18,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				32,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				34,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				36,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				38,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				40,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				44,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				46,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				48,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				52,
+				1
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-8,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-6,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-4,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				18,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				32,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				38,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				40,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				44,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				46,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				48,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				50,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				54,
+				3
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-7,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				31,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				33,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				35,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				39,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				41,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				43,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				45,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				47,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				49,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				51,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				53,
+				5
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-15,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-13,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				15,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				17,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				19,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				21,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				23,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				27,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				29,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				31,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				33,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				35,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				37,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				39,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				41,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				45,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				47,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				49,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				53,
+				7
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-16,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-14,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				20,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				22,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				24,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				26,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				28,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				30,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				32,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				38,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				46,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				48,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				50,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				52,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				54,
+				9
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-16,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				0,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				4,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				20,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				22,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				24,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				28,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				30,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				32,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				34,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				36,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				40,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				44,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				46,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				50,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				52,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				54,
+				11
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-7,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-5,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				5,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				11,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				15,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				21,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				23,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				25,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				27,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				29,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				31,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				33,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				35,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				37,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				39,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				47,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				51,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				53,
+				13
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-6,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-4,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-2,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				0,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				4,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				6,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				8,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				14,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				16,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				28,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				30,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				32,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				34,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				36,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				40,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				44,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				46,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				48,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				50,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				52,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				54,
+				15
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-16,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-12,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-6,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-4,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-2,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				2,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				4,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				8,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				10,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				12,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				14,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				16,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				18,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				20,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				30,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				34,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				36,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				38,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				40,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				42,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				44,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				46,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				48,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				50,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				52,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				54,
+				17
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-15,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-9,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-1,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				3,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				5,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				7,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				9,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				11,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				13,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				15,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				19,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				21,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				35,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				37,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				39,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				41,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				47,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				49,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				51,
+				19
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-15,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-13,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-11,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-7,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-5,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-3,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				1,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				3,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				5,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				7,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				9,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				11,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				13,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				15,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				17,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				19,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				21,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				23,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				35,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				37,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				39,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				41,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				43,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				47,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				49,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				53,
+				21
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-16,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				-14,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-10,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-6,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-4,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				0,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				2,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				4,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				6,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				12,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				14,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				16,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				18,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				20,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				38,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				40,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				44,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				46,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				48,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				50,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				52,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				54,
+				23
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-16,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-14,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				-12,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-8,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-4,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-2,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				0,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				2,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				6,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				8,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				10,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				12,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				14,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				16,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				18,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				20,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				22,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				34,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				36,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				38,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				40,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				42,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				44,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				46,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				50,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				52,
+				25
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-15,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-13,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-11,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-9,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-7,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-5,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				-3,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				-1,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				1,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				3,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				5,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				7,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				9,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				11,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				13,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				15,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				19,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				21,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				10,
+				3
+			],
+			"cell": [
+				23,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "eastern_white_pine"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				35,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				37,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				39,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				41,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				43,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				12,
+				3
+			],
+			"cell": [
+				45,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "western_redcedar"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				47,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				8,
+				3
+			],
+			"cell": [
+				49,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "balsam_fir"
+		},
+		{
+			"atlas": [
+				6,
+				3
+			],
+			"cell": [
+				53,
+				27
+			],
+			"footprint": [
+				2,
+				2
+			],
+			"replacement": "black_spruce"
+		}
+	],
+	"source": "scripts/glade_terrain.gd Forest TileMapLayer after _paint_forest",
+	"world_bounds": [
+		-16,
+		-13,
+		72,
+		42
+	]
+}
