@@ -40,4 +40,6 @@ foreach ($file in Get-ChildItem "$repo/.development/development-runs/*.json") {
     $ledger = Get-Content $file -Raw | ConvertFrom-Json
     if ($ledger.dispatched.Count -ne 1 -or $ledger.dispatched[0].status -ne 'closed') { throw 'Incorrect dispatch count or closeout.' }
 }
+& $script -Action Prepare -TicketId GH-123 -Difficulty 1 -RunId '20000101T000003Z'
+if (-not (Test-Path "$repo/.development/gh-123/closeout.json")) { throw 'Native issue collided with a legacy ticket.' }
 Write-Output "Ticket workflow smoke passed. Fixture: $fixture"
