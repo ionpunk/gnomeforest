@@ -4,6 +4,7 @@ param(
     [string]$Action,
     [int]$TicketId,
     [int[]]$TicketIds,
+    [int]$IssueNumber,
     [ValidateSet('Backlog', 'Ready', 'In Progress', 'Blocked', 'Review', 'Done')]
     [string]$Status,
     [string]$Comment,
@@ -58,7 +59,7 @@ query($id:ID!, $cursor:String) {
       }
       items(first:100, after:$cursor) {
         nodes {
-          id
+          id isArchived
           fieldValues(first:100) {
             nodes {
               ... on ProjectV2ItemFieldSingleSelectValue { name optionId field { ... on ProjectV2FieldCommon { id name } } }
@@ -68,7 +69,7 @@ query($id:ID!, $cursor:String) {
           }
           content {
             ... on Issue {
-              id number title body url state
+              id number title url state repository { nameWithOwner }
               labels(first:100) { nodes { name } }
               assignees(first:100) { nodes { login } }
             }
@@ -88,7 +89,7 @@ query($id:ID!, $cursor:String) {
         if (-not $data.node) { throw 'Configured GitHub Project could not be read.' }
         $fields = @($data.node.fields.nodes | ForEach-Object { $_ })
         $connection = $data.node.items
-        $items += @($connection.nodes | Where-Object { $_.content } | ForEach-Object { $_ })
+        $items += @($connection.nodes | Where-Object { -not $_.isArchived -and $_.content.repository.nameWithOwner -eq $config.repository })
         $cursor = $connection.pageInfo.endCursor
     } while ($connection.pageInfo.hasNextPage)
     return [pscustomobject]@{ Fields = $fields; Items = $items }
@@ -100,9 +101,13 @@ function Get-FieldValue {
 }
 
 function Get-BoardItem {
-    param($Snapshot, [int]$Id)
-    $matches = @($Snapshot.Items | Where-Object { (Get-FieldValue -Item $_ -Name 'Vikunja ID').text -eq [string]$Id })
-    if ($matches.Count -ne 1) { throw "Expected one Project item for Vikunja ticket $Id; found $($matches.Count)." }
+    param($Snapshot, [int]$Id, [int]$Number)
+    if ($Number) {
+        $matches = @($Snapshot.Items | Where-Object { $_.content.number -eq $Number })
+    } else {
+        $matches = @($Snapshot.Items | Where-Object { (Get-FieldValue -Item $_ -Name 'Vikunja ID').text -eq [string]$Id })
+    }
+    if ($matches.Count -ne 1) { throw "Expected one Project item (ticket=$Id, issue=$Number); found $($matches.Count)." }
     return $matches[0]
 }
 
@@ -144,23 +149,33 @@ mutation($projectId:ID!, $itemId:ID!, $fieldId:ID!, $optionId:String!) {
         Invoke-GitHubRest -Method Patch -Path "repos/$($config.repository)/issues/$($Item.content.number)" -Body $patch | Out-Null
     }
     $fresh = Get-ProjectSnapshot
-    $freshItem = Get-BoardItem -Snapshot $fresh -Id ([int](Get-FieldValue -Item $Item -Name 'Vikunja ID').text)
+    $freshItem = Get-BoardItem -Snapshot $fresh -Number $Item.content.number
     if ((Get-FieldValue -Item $freshItem -Name 'GNOME Status').name -ne $Value) { throw "Project status readback failed for $Value." }
 }
 
+if ($IssueNumber -and ($TicketId -or $TicketIds)) { throw 'Use either a GitHub issue number or GNOME ticket IDs.' }
 switch ($Action) {
     'List' {
         $snapshot = Get-ProjectSnapshot
+        $rowsSeen = 0
         $rows = foreach ($item in $snapshot.Items) {
+            $rowsSeen++
             $statusValue = Get-FieldValue -Item $item -Name 'GNOME Status'
             $vikunjaId = Get-FieldValue -Item $item -Name 'Vikunja ID'
-            if (-not $vikunjaId.text -or (-not $All -and $statusValue.name -in @('Backlog', 'Done'))) { continue }
+            if (-not $All -and ($item.content.state -eq 'CLOSED' -or $statusValue.name -eq 'Done')) { continue }
             $priority = Get-FieldValue -Item $item -Name 'GNOME Priority'
+            $difficulty = (Get-FieldValue -Item $item -Name 'GNOME Difficulty').number
             $labels = @($item.content.labels.nodes | ForEach-Object { $_.name })
+            if (-not $difficulty -and ($labels -match '^Difficulty: ([1-5])$')) {
+                $difficulty = ($labels -match '^Difficulty: [1-5]$')[0].Split(' ')[-1]
+            }
             $assigned = @($item.content.assignees.nodes | Where-Object { $_.login -eq 'ionpunk' }).Count -gt 0
             $displayTitle = [regex]::Replace([string]$item.content.title, '^\[GNOME-' + [regex]::Escape([string]$vikunjaId.text) + '\]\s*', '')
             [pscustomobject]@{
                 Id = [int]$vikunjaId.text
+                Number = $item.content.number
+                Order = $rowsSeen
+                Difficulty = $difficulty
                 Status = [string]$statusValue.name
                 Priority = if ($priority) { $priority.number } else { 0 }
                 Title = $displayTitle
@@ -168,8 +183,9 @@ switch ($Action) {
                 Assigned = $assigned
             }
         }
-        foreach ($row in $rows | Sort-Object @{Expression='Priority';Descending=$true}, Id) {
-            $line = "[GNOME-$($row.Id)] $($row.Status) | P$($row.Priority) | $($row.Title)"
+        foreach ($row in $rows | Sort-Object @{Expression='Priority';Descending=$true}, Order) {
+            $key = if ($row.Id) { "[GNOME-$($row.Id)] " } else { '' }
+            $line = "$key#$($row.Number) $($row.Status) | P$($row.Priority) D$($row.Difficulty) | $($row.Title)"
             if ($row.Labels.Count) { $line += ' | ' + ($row.Labels -join ', ') }
             if ($row.Assigned) { $line += ' | Assigned to owner' }
             Write-Output $line
@@ -179,15 +195,28 @@ switch ($Action) {
         $ids = @($TicketIds | Where-Object { $_ -gt 0 })
         if ($TicketId -gt 0) { $ids += $TicketId }
         $ids = @($ids | Select-Object -Unique)
-        if (-not $ids) { throw 'Provide -TicketId or -TicketIds.' }
+        if (-not $ids -and -not $IssueNumber) { throw 'Provide -IssueNumber, -TicketId or -TicketIds.' }
         $snapshot = Get-ProjectSnapshot
-        foreach ($id in $ids) {
-            $item = Get-BoardItem -Snapshot $snapshot -Id $id
+        $selected = if ($IssueNumber) { Get-BoardItem -Snapshot $snapshot -Number $IssueNumber } else {
+            foreach ($id in $ids) { Get-BoardItem -Snapshot $snapshot -Id $id }
+        }
+        foreach ($item in $selected) {
             $issue = $item.content
             $statusValue = Get-FieldValue -Item $item -Name 'GNOME Status'
-            $displayTitle = [regex]::Replace([string]$issue.title, '^\[GNOME-' + [regex]::Escape([string]$id) + '\]\s*', '')
-            Write-Output "[GNOME-$id] $($statusValue.name) | #$($issue.number) $displayTitle"
-            Write-Output $issue.body
+            Write-Output "#$($issue.number) $($statusValue.name) | $($issue.title)"
+            $issuePath = "repos/$($config.repository)/issues/$($issue.number)"
+            Write-Output (Invoke-GitHubRest -Method Get -Path $issuePath).body
+            for ($page = 1; ; $page++) {
+                $blockers = @(Invoke-GitHubRest -Method Get -Path "$issuePath/dependencies/blocked_by?per_page=100&page=$page" | ForEach-Object { $_ })
+                foreach ($blocker in $blockers) {
+                    Write-Output "Blocked by $($blocker.html_url) ($($blocker.state)): $($blocker.title)"
+                    if ($blocker.labels.name -contains 'owner-question' -and $blocker.repository_url -eq "https://api.github.com/repos/$($config.repository)") {
+                        $reply = Get-BoardComments -IssueNumber $blocker.number | Where-Object { $_.user.type -ne 'Bot' -and $_.body -notmatch '^\s*<!--\s*(gnome-agent|gnome-ticket-usage|VIKUNJA-COMMENT)' } | Select-Object -Last 1
+                        if ($reply.user.login -eq 'ionpunk') { Write-Output "Owner decision $($reply.html_url): $($reply.body)" }
+                    }
+                }
+                if ($blockers.Count -lt 100) { break }
+            }
             $boardComments = @(Get-BoardComments -IssueNumber $issue.number)
             foreach ($boardComment in $boardComments) {
                 Write-Output "[Comment $($boardComment.id) by $($boardComment.user.login) at $($boardComment.created_at)]"
@@ -196,16 +225,16 @@ switch ($Action) {
         }
     }
     'SetStatus' {
-        if ($TicketId -le 0 -or [string]::IsNullOrWhiteSpace($Status)) { throw 'Provide -TicketId and -Status.' }
+        if ((-not $IssueNumber -and $TicketId -le 0) -or -not $Status) { throw 'Provide a ticket or issue number and -Status.' }
         $snapshot = Get-ProjectSnapshot
-        $item = Get-BoardItem -Snapshot $snapshot -Id $TicketId
+        $item = Get-BoardItem -Snapshot $snapshot -Id $TicketId -Number $IssueNumber
         Set-ProjectStatus -Snapshot $snapshot -Item $item -Value $Status
-        Write-Output "Moved [GNOME-$TicketId] $($item.content.title) to $Status."
+        Write-Output "Moved #$($item.content.number) $($item.content.title) to $Status."
     }
     'ReviewNote' {
-        if ($TicketId -le 0 -or [string]::IsNullOrWhiteSpace($Comment)) { throw 'Provide -TicketId and -Comment.' }
+        if ((-not $IssueNumber -and $TicketId -le 0) -or [string]::IsNullOrWhiteSpace($Comment)) { throw 'Provide a ticket or issue number and -Comment.' }
         $snapshot = Get-ProjectSnapshot
-        $item = Get-BoardItem -Snapshot $snapshot -Id $TicketId
+        $item = Get-BoardItem -Snapshot $snapshot -Id $TicketId -Number $IssueNumber
         $body = $Comment
         if ($SourceCommentId -gt 0) { $body += "`n`n[Steering handled: $SourceCommentId]" }
         $created = Invoke-GitHubRest -Method Post -Path "repos/$($config.repository)/issues/$($item.content.number)/comments" -Body @{ body = $body }
