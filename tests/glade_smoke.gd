@@ -763,14 +763,25 @@ func _check_camera_follow(parent_directory: String) -> void:
 
 	glade.stop_follow_button.pressed.emit()
 	check(not glade.stop_follow_button.visible, "the stop control ends camera follow")
-	var sleeper: GladeResident = glade.world.cast[0]
-	var prior_intent := sleeper.intent
-	var prior_trail := sleeper.trail.duplicate()
-	sleeper.intent = "den"
-	sleeper.trail.clear()
+	var prior_sleep_states: Array[Dictionary] = []
+	for resident: GladeResident in glade.world.cast:
+		prior_sleep_states.append({"intent": resident.intent, "trail": resident.trail.duplicate()})
+		resident.intent = "den"
+		resident.trail.clear()
 	glade._refresh_sleep_cues()
+	check(glade.world.cast.size() == 6, "the smoke fixture covers the full resident cast")
+	for resident: GladeResident in glade.world.cast:
+		var cue := resident.get_node("SleepCue") as GladeSleepCue
+		check(cue.visible and cue.get_child_count() == 3,
+			"sleep bubbles appear for %s while resting at destination" % resident.id)
+	var sleeper: GladeResident = glade.world.cast[0]
 	var sleep_cue := sleeper.get_node("SleepCue") as GladeSleepCue
-	check(sleep_cue.visible, "the Zzz label appears for a resident resting at its destination")
+	var main_bubble := sleep_cue.get_child(0) as Sprite2D
+	var alpha_bounds := main_bubble.texture.get_image().get_used_rect()
+	var bubble_bottom := sleep_cue.position.y + main_bubble.position.y \
+		- main_bubble.texture.get_height() * main_bubble.scale.y * 0.5 \
+		+ alpha_bounds.end.y * main_bubble.scale.y
+	check(bubble_bottom <= -16.0, "sleep bubbles stay above each resident's 32-pixel head")
 	sleeper.trail = [sleeper.position + Vector2(24, 0)]
 	glade._refresh_sleep_cues()
 	check(not sleep_cue.visible, "the sleep cue hides while the resident is walking")
@@ -778,8 +789,10 @@ func _check_camera_follow(parent_directory: String) -> void:
 	sleeper.intent = "garden"
 	glade._refresh_sleep_cues()
 	check(not sleep_cue.visible, "the sleep cue hides as soon as the activity changes")
-	sleeper.intent = prior_intent
-	sleeper.trail = prior_trail
+	for index in glade.world.cast.size():
+		var resident: GladeResident = glade.world.cast[index]
+		resident.intent = prior_sleep_states[index].intent
+		resident.trail = prior_sleep_states[index].trail
 	glade._refresh_sleep_cues()
 	glade._open_resident(2)
 	var double_click := InputEventMouseButton.new()
