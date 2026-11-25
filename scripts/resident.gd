@@ -44,6 +44,7 @@ var label: String
 var species: String
 var spot: Vector2
 var trail: Array[Vector2] = []
+var last_action_result := ""
 var intent := ""
 var goal_activity := ""
 var goal_target := ""

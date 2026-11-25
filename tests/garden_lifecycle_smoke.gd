@@ -172,7 +172,7 @@ func _check_routine_actions() -> void:
 	world.open_world(directory, false)
 	var himp: GladeResident = world.cast[0]
 	himp.hunger = 70.0
-	_check(world._routine(himp) == "forage", "hungry Himp keeps the berry fallback while every carrot bed is empty")
+	_check(world._can_do(himp, "forage"), "hungry Himp keeps berries available while every carrot bed is empty")
 	himp.hunger = 0.0
 	world.garden_plot_growth = [0, 3, 3]
 	_check(not world._can_do(himp, "harvest"), "Himp cannot harvest when he is not hungry")
@@ -182,7 +182,7 @@ func _check_routine_actions() -> void:
 		_check(world.garden_plot_growth == [expected_stage, 3, 3],
 			"each garden arrival advances only the selected eligible bed to stage %d" % expected_stage)
 	himp.hunger = 70.0
-	_check(world._routine(himp) == "harvest", "hungry Himp selects a ripe bed for a meal")
+	_check(world._can_do(himp, "harvest"), "hungry Himp may select a ripe bed for a meal")
 	var meals_before: int = int(world.meals_eaten.carrot)
 	himp.hunger = 70.0
 	himp.intent = "harvest"

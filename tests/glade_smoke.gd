@@ -316,9 +316,9 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	pip.hunger = 70.0
 	reopened.foods = reopened.forage_ecology.reset(reopened.minute)
 	reopened.last_lookout_visit_day = -1
-	check(reopened._routine(pip) in ["graze", "eat_clover_sprig"], "Fluffy's hunger takes priority over the lookout")
+	check(reopened._can_do(pip, "graze"), "Fluffy's hunger takes priority over the lookout")
 	reopened.minute = 21 * 60
-	check(reopened._routine(pip) == "den", "Fluffy's night rest takes priority over the lookout")
+	check(reopened._can_do(pip, "den"), "Fluffy's night rest takes priority over the lookout")
 	reopened.free()
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
@@ -1084,7 +1084,7 @@ func _check_carrot_meal(parent_directory: String) -> void:
 	himp.hunger = 70.0
 	var offered: bool = "harvest" in reopened.perception(false)[0].get("offered_actions", [])
 	check(offered, "hungry Himp is offered a harvest from the ripe garden")
-	check(reopened._routine(himp) == "harvest", "offline routine prefers a ripe carrot meal")
+	check(reopened._can_do(himp, "harvest"), "the model may select a ripe carrot meal")
 	var hunger_before := himp.hunger
 	var harvest_start := reopened.minute
 	var ticks := 0
@@ -1628,7 +1628,7 @@ func _check_broader_cast(parent_directory: String) -> void:
 		"Moss is a frog resident with a saved marsh home")
 	world.minute = 12 * 60
 	moss.hunger = 60.0
-	check(world._routine(moss) == "forage_insects" and world._can_do(moss, "forage_insects"),
+	check(world._can_do(moss, "forage_insects"),
 		"the frog follows a species-specific insect-foraging routine")
 	world._choose(moss, "forage_insects")
 	check(moss.hunger < 10.0 and _count_events(world, "Moss caught an insect in the fern marsh") == 1,

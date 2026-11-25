@@ -47,39 +47,38 @@ const THOUGHT_LANDMARK_NAMES := {
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine"
 }
 const ACTIONS := {
-	"rest": ["home", "Resting at the hut", "The hut smells faintly of rain.", 85],
-	"garden": ["garden", "Tending the garden", "The carrots have put on another leaf.", 23],
-	"sort_seeds": ["garden", "Sorting garden seeds", "The seeds are ready for the next bed.", 20],
-	"harvest": ["garden", "Harvesting a carrot", "A carrot would make a good little meal.", 17],
-	"read": ["post", "Checking the letter post", "A letter makes the grove feel a little less far away.", 13],
-	"forage": ["berries", "Foraging for berries", "The darkest berries are always the sweetest.", 17],
-	"graze": ["clover", "Nibbling clover", "The clover is still cool underneath.", 17],
-	"eat_clover_sprig": ["clover", "Eating a saved clover sprig", "I kept this tender sprig for a hungry moment.", 12],
-	"social": ["stump", "Visiting the meeting stump", "I wonder who will come by the stump today.", 36],
-	"brook": ["brook", "Listening by the brook", "The water has its own slow conversation.", 21],
-	"den": ["den", "Resting under the roots", "The roots keep the wind away.", 75],
-	"fern": ["fern", "Exploring the fern trail", "There is always something moving under the ferns.", 22],
-	"western_walk": ["western_pines", "Resting among the western pines", "The pines keep the afternoon quiet.", 16],
-	"lookout": ["lookout", "Watching the brook from the lookout", "The brook winds quietly below the trees.", 28],
-	"notice_rustle": ["shaken_tree", "Taking a moment to notice a tree rustle", "", 8],
-	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn",
-		"", 12],
-	"forage_insects": ["marsh", "Catching insects in the reeds", "A bright wing darted over the water.", 13],
-	"marsh": ["marsh", "Exploring the fern marsh", "The reeds whisper against the water.", 24],
-	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", "The reeds make a soft roof over my head.", 70],
-	"pond_play": ["pond_shore", "Playing by the pond", "The ripples catch the light and run away.", 20],
-	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", "I tucked a few seeds into the open soil.", 20],
-	"flute": ["stump", "Playing a little flute tune", "A few flute notes drift gently over the stump.", 14],
-	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", "A clean slab of ridge stone came free for the forest path.", 24],
-	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", "The ridge stone settles snugly beside the forest path.", 18],
-	"push_acorn_north": ["visitor_acorn", "Pushing the visitor acorn north", "The little acorn rolls north.", 8],
-	"push_acorn_south": ["visitor_acorn", "Pushing the visitor acorn south", "The little acorn rolls south.", 8],
-	"push_acorn_east": ["visitor_acorn", "Pushing the visitor acorn east", "The little acorn rolls east.", 8],
-	"push_acorn_west": ["visitor_acorn", "Pushing the visitor acorn west", "The little acorn rolls west.", 8],
-	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", "The small pebble rolls north.", 8],
-	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", "The small pebble rolls south.", 8],
-	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", "The small pebble rolls east.", 8],
-	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", "The small pebble rolls west.", 8]
+	"rest": ["home", "Resting at the hut", 85],
+	"garden": ["garden", "Tending the garden", 23],
+	"sort_seeds": ["garden", "Sorting garden seeds", 20],
+	"harvest": ["garden", "Harvesting a carrot", 17],
+	"read": ["post", "Checking the letter post", 13],
+	"forage": ["berries", "Foraging for berries", 17],
+	"graze": ["clover", "Nibbling clover", 17],
+	"eat_clover_sprig": ["clover", "Eating a saved clover sprig", 12],
+	"social": ["stump", "Visiting the meeting stump", 36],
+	"brook": ["brook", "Listening by the brook", 21],
+	"den": ["den", "Resting under the roots", 75],
+	"fern": ["fern", "Exploring the fern trail", 22],
+	"western_walk": ["western_pines", "Resting among the western pines", 16],
+	"lookout": ["lookout", "Watching the brook from the lookout", 28],
+	"notice_rustle": ["shaken_tree", "Taking a moment to notice a tree rustle", 8],
+	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn", 12],
+	"forage_insects": ["marsh", "Catching insects in the reeds", 13],
+	"marsh": ["marsh", "Exploring the fern marsh", 24],
+	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", 70],
+	"pond_play": ["pond_shore", "Playing by the pond", 20],
+	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", 20],
+	"flute": ["stump", "Playing a little flute tune", 14],
+	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", 24],
+	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", 18],
+	"push_acorn_north": ["visitor_acorn", "Pushing the visitor acorn north", 8],
+	"push_acorn_south": ["visitor_acorn", "Pushing the visitor acorn south", 8],
+	"push_acorn_east": ["visitor_acorn", "Pushing the visitor acorn east", 8],
+	"push_acorn_west": ["visitor_acorn", "Pushing the visitor acorn west", 8],
+	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
+	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
+	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
+	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", 8]
 }
 const MOVABLE_ITEM_PUSHES := {
 	"push_acorn_north": {"item": "visitor_acorn", "direction": Vector2i(0, -1), "name": "acorn_north", "direction_name": "north"},
@@ -157,6 +156,8 @@ const OWL_USUAL_SCHEDULE := [
 ]
 const MODEL_SCHEDULE_POLICY := {
 	"diurnal": [
+		{"start": 0, "end": 360, "actions": ["rest", "den", "marsh_rest"]},
+		{"start": 1260, "end": 1440, "actions": ["rest", "den", "marsh_rest"]},
 		{"start": 360, "end": 1260, "allow_offered": true},
 	],
 	"nocturnal": [
@@ -548,18 +549,15 @@ func advance() -> void:
 	forage_ecology.advance_to(minute, foods)
 	for actor in cast:
 		if actor is POND_FISH:
-			if inference_available and actor.advance_in_pond(minute, minute % DAY, _interactive and not _catching_up):
+			if actor.advance_in_pond(minute):
 				record("Ripple caught a midge in the pond shallows.")
 			continue
 		actor.hunger = minf(100.0, actor.hunger + 0.56)
-		if inference_available and actor.trail.is_empty() and actor.until <= minute:
-			_choose(actor, _routine(actor))
 		if not actor.trail.is_empty():
 			actor.begin_visual_step(actor.trail.pop_front())
 			if actor.trail.is_empty():
 				_arrive(actor)
-	if inference_available:
-		_check_social()
+	_check_social()
 	_observe_weather_memories()
 
 func _observe_weather_memories() -> void:
@@ -570,52 +568,6 @@ func _observe_weather_memories() -> void:
 		present_residents.append({"id": actor.id, "intent": actor.intent, "outdoors": true,
 			"region": terrain.region_name_at(actor.spot)})
 	weather_memory_system.observe_minute(minute, present_residents, weather_memory_facts)
-
-func _routine(actor: GladeResident) -> String:
-	var hour := minute % DAY / 60.0
-	if actor.id == "moss":
-		if hour < 6 or hour >= 21:
-			return "marsh_rest"
-		if actor.hunger >= 45.0:
-			return "forage_insects"
-		return "marsh" if hour < 15 or hour >= 19 else "pond_play"
-	if bool(actor.get_meta("nocturnal_schedule", false)):
-		if hour >= 6.0 and hour < 18.0:
-			return "den"
-		if actor.hunger >= 45.0 and _can_do(actor, "forage"):
-			return "forage"
-		var night_choices: Array[String] = ["fern", "brook", "social"]
-		var first_choice := (int(minute / 23.0) + maxi(0, cast.find(actor))) % night_choices.size()
-		for offset in night_choices.size():
-			var night_action: String = night_choices[(first_choice + offset) % night_choices.size()]
-			if _can_do(actor, night_action):
-				return night_action
-		return "den"
-	if hour < 6 or hour >= 21:
-		return "rest" if actor.id == "himp" else "den"
-	if actor.hunger >= 45:
-		if actor.id == "pip" and has_pocket_clover_sprig:
-			return "eat_clover_sprig"
-		if _can_do(actor, "harvest"):
-			return "harvest"
-		var meal := "graze" if actor.id == "pip" else "forage"
-		if _can_do(actor, meal):
-			return meal
-	if hour >= 10 and hour < 14 and minute - last_social > 65:
-		return "social"
-	if actor.id == "himp" and _can_do(actor, "flute"):
-		return "flute"
-	if _can_do(actor, "western_walk"):
-		return "western_walk"
-	if actor.id == "pip" and _can_do(actor, "lookout"):
-		return "lookout"
-	if actor.id == "pip" and _can_do(actor, "spread_seeds"):
-		return "spread_seeds"
-	if actor.id == "himp":
-		return "garden" if hour < 11 or actor.intent != "garden" else "brook"
-	var choices := ["fern", "brook", "graze"] if actor.id == "pip" else ["brook", "fern", "forage"]
-	var action: String = choices[(int(minute / 23.0) + cast.find(actor)) % choices.size()]
-	return action if _can_do(actor, action) else "fern"
 
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
@@ -813,8 +765,6 @@ func _set_inventory_count(actor_id: String, item_id: String, quantity: int) -> v
 	resident_inventory[actor_id] = updated_items
 
 func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
-	if action == "spread_seeds":
-		return false
 	if action == "read" and _unread_note() >= 0:
 		return _can_do(actor, action)
 	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
@@ -857,6 +807,7 @@ func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 
 func _choose(actor: GladeResident, action: String) -> void:
 	if actor is POND_FISH:
+		actor.choose_pond_action(action, minute)
 		return
 	var route := _route_for_action(actor, action)
 	if route.is_empty():
@@ -975,8 +926,10 @@ func _cell(point: Vector2) -> Vector2i:
 
 func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
+	var event_before: Dictionary = events.front() if not events.is_empty() else {}
+	actor.last_action_result = "%s was unavailable on arrival." % action
 	if MOVABLE_ITEM_PUSHES.has(action):
-		actor.until = minute + int(ACTIONS[action][3])
+		actor.until = minute + int(ACTIONS[action][2])
 		if not _push_movable_world_item(actor, action):
 			actor.until = minute + 4
 			return
@@ -996,8 +949,8 @@ func _arrive(actor: GladeResident) -> void:
 	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
 		return
 	var details: Array = ACTIONS[action]
-	actor.until = minute + int(details[3])
-	var final_thought: String = details[2]
+	actor.until = minute + int(details[2])
+	actor.last_action_result = "Reached %s." % actor.goal_target
 	var trace_action := ""
 	match action:
 		"forage", "graze":
@@ -1006,9 +959,7 @@ func _arrive(actor: GladeResident) -> void:
 				trace_action = action
 				actor.hunger = maxf(0.0, actor.hunger - 58.0)
 				meals_eaten[food] = int(meals_eaten[food]) + 1
-				var memory := _remember_item(actor, action)
-				if not memory.is_empty():
-					final_thought = memory
+				actor.last_item_action = action
 				record("%s ate %s." % [actor.label, food])
 				request_character_sound(&"clover_nibble" if action == "graze" else &"meal", to_global(actor.spot))
 				if actor.id == "himp" and action == "forage" \
@@ -1029,47 +980,30 @@ func _arrive(actor: GladeResident) -> void:
 							try_remove_inventory_item(actor.id, "clover_sprig")
 			else:
 				actor.until = minute + 4
-				final_thought = "Something has got here before me."
 		"eat_clover_sprig":
 			if not try_remove_inventory_item(actor.id, "clover_sprig"):
 				actor.until = minute + 4
 				return
 			actor.hunger = maxf(0.0, actor.hunger - 58.0)
 			meals_eaten.clover = int(meals_eaten.clover) + 1
-			var memory := _remember_item(actor, "graze")
-			if not memory.is_empty():
-				final_thought = memory
+			actor.last_item_action = "graze"
 			record("Pip ate a saved clover sprig.")
 			request_character_sound(&"clover_nibble", to_global(actor.spot))
 		"garden":
 			garden += 1
 			var plot_index := _next_garden_plot()
-			var newly_ripe := false
 			if plot_index >= 0:
 				var bed_id: String = GardenLifecycle.BED_IDS[plot_index]
-				var previous_stage: int = garden_plot_growth[plot_index]
 				var first_crop_id := GardenLifecycle.crop_for_season(current_season())
 				if garden_lifecycle.tend_existing_crop(bed_id, first_crop_id):
 					trace_action = action
 					garden_plot_growth = garden_lifecycle.growth_stages()
-					newly_ripe = previous_stage < CARROT_TENDINGS \
-						and garden_plot_growth[plot_index] == CARROT_TENDINGS
-			var memory := _remember_item(actor, action)
-			if not memory.is_empty():
-				final_thought = memory
-			if newly_ripe:
-				final_thought = "A bit of orange is showing through the soil."
+			actor.last_item_action = action
 			record("Himp tended the carrot patch.")
 		"sort_seeds":
-			var sorted_bed := _sort_garden_seeds(actor)
-			if sorted_bed >= 0:
-				var bed_crop: String = str(garden_lifecycle.beds[
-					GardenLifecycle.BED_IDS[sorted_bed]].get("crop_id", "carrot"))
-				final_thought = "The %s seeds are sorted for garden bed %d, ready for tending." % [
-					bed_crop, sorted_bed + 1]
-			else:
+			if _sort_garden_seeds(actor) < 0:
 				actor.until = minute + 4
-				final_thought = "That garden bed is not ready for seed sorting."
+				actor.last_action_result = "Seed sorting was unavailable on arrival."
 		"harvest":
 			var ripe_plot := _first_ripe_garden_plot()
 			if _can_do(actor, action) and ripe_plot >= 0:
@@ -1084,35 +1018,23 @@ func _arrive(actor: GladeResident) -> void:
 				actor.hunger = maxf(0.0, actor.hunger - 58.0)
 				meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
 				var recollection_action := "turnip_harvest" if crop_id == "turnip" else action
-				final_thought = "That turnip was sweet and just right." if crop_id == "turnip" else "That carrot was sweet and just right."
-				var memory := _remember_item(actor, recollection_action)
-				if not memory.is_empty():
-					final_thought = memory
+				actor.last_item_action = recollection_action
 				record("Himp harvested and ate a turnip." if crop_id == "turnip" else "Himp harvested and ate a carrot.")
 				request_character_sound(&"meal", to_global(actor.spot))
 			else:
 				actor.until = minute + 4
-				final_thought = "I'll leave this carrot for later."
-		"social":
-			var companion := _remembered_companion(actor)
-			if not companion.is_empty():
-				final_thought = "I remember sitting here with %s." % companion
 		"read":
 			var index := _unread_note()
 			if index >= 0:
 				notes[index]["read"] = true
-				notes[index]["reply"] = "Thank you for leaving me a note. It was a lovely surprise on my walk."
 				record("Himp read your note.")
-				final_thought = "Someone stopped here and thought of me."
 			if has_visitor_acorn and not himp_noticed_visitor_acorn:
 				himp_noticed_visitor_acorn = true
 				himp_visitor_acorn_notice_position = visitor_acorn_position
 				if _visitor_acorn_is_at_post():
 					record("Himp noticed the acorn beside the letter post.")
-					final_thought = "A little acorn was waiting beside the letter post."
 				else:
 					record("Himp noticed the acorn you left nearby.")
-					final_thought = "A little acorn was waiting nearby."
 		"western_walk":
 			var visit_day := int(minute / DAY)
 			if actor.spot == LANDMARKS.western_pines and last_western_visit_day != visit_day:
@@ -1138,15 +1060,12 @@ func _arrive(actor: GladeResident) -> void:
 			record("Moss caught an insect in the fern marsh.")
 		"den":
 			trace_action = "nest" if actor is OWL_RESIDENT else "den"
-			if actor is OWL_RESIDENT:
-				final_thought = "My nest is a quiet place to rest."
 		"inspect_cairn":
 			if actor.spot.distance_to(RIDGE_CAIRN_POSITION) > 4.0:
 				actor.until = minute + 4
 				return
 			record("%s inspected the Rocky Ridge trail cairn." % actor.label)
 		"notice_rustle":
-			final_thought = "A nearby tree gave a little rustle. It seems quiet again."
 			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
@@ -1156,24 +1075,18 @@ func _arrive(actor: GladeResident) -> void:
 			request_character_sound(&"flute", to_global(actor.spot))
 		"mine_work":
 			if _quarry_ridge_stone(actor):
-				var memory := _remember_item(actor, action)
-				if not memory.is_empty():
-					final_thought = memory
+				actor.last_item_action = action
 			else:
 				actor.until = minute + 4
-				final_thought = "I have no room to carry another ridge stone right now."
 		"lay_ridge_stone":
 			if _lay_ridge_stone_on_shared_path(actor):
-				var memory := _remember_item(actor, action)
-				if not memory.is_empty():
-					final_thought = memory
+				actor.last_item_action = action
 			else:
 				actor.until = minute + 4
-				final_thought = "The forest path does not need another stone today."
 	if not trace_action.is_empty():
 		resident_trace_ledger.record(trace_action, actor.id, actor.spot, minute)
-	if not final_thought.is_empty():
-		_set_thought(actor, final_thought)
+	if not events.is_empty() and events[0] != event_before:
+		actor.last_action_result = str(events[0].text)
 	if action == "notice_rustle" and _interactive:
 		persist()
 
@@ -1201,13 +1114,6 @@ func _push_movable_world_item(actor: GladeResident, action: String) -> bool:
 	changed.emit()
 	return true
 
-
-func _remember_item(actor: GladeResident, action: String) -> String:
-	var memory := ""
-	if actor.last_item_action == action:
-		memory = ITEM_RECOLLECTIONS[action]
-	actor.last_item_action = action
-	return memory
 
 func _sort_garden_seeds(actor: GladeResident) -> int:
 	if not _can_do(actor, "sort_seeds"):
@@ -1373,7 +1279,7 @@ func _check_social() -> void:
 	var company: Array[GladeResident] = []
 	var himp_present := false
 	for actor in cast:
-		if actor.spot.distance_to(LANDMARKS.stump) <= 20.0 and actor.intent == "social" and actor.trail.is_empty():
+		if actor.spot.distance_to(LANDMARKS.stump) <= 20.0 and actor.intent == "social" and actor.trail.is_empty() and actor.until > minute:
 			company.append(actor)
 			himp_present = himp_present or actor.id == "himp"
 	if company.size() >= 2:
@@ -1403,10 +1309,6 @@ func _check_social() -> void:
 				actor.preferred_companion_id = ""
 				continue
 			names.append(actor.label)
-			if actor.last_companion_id == companion.id:
-				_set_thought(actor, "It's good to sit with %s again." % companion.label)
-			else:
-				_set_thought(actor, "It's pleasant sitting with %s." % companion.label)
 			actor.last_companion_id = companion.id
 			actor.preferred_companion_id = ""
 		var group_names := ", ".join(names)
@@ -1541,9 +1443,7 @@ func _share_pocket_berry(company: Array[GladeResident]) -> void:
 			_increase_bond(actor, recipient)
 			break
 	recipient.hunger = maxf(0.0, recipient.hunger - 24.0)
-	var memory := _remember_item(recipient, "shared_berries")
-	if not memory.is_empty():
-		_set_thought(recipient, memory)
+	recipient.last_item_action = "shared_berries"
 	meals_eaten.berries = int(meals_eaten.berries) + 1
 	record("Himp shared his saved portion of berries with %s at the stump." % recipient.label)
 	request_character_sound(&"meal", to_global(recipient.spot))
@@ -1655,7 +1555,14 @@ func _visitor_acorn_is_at_post() -> bool:
 func _is_static_visitor_acorn_target_valid(target: Vector2) -> bool:
 	return _is_movable_item_target_valid("visitor_acorn", target)
 
+func ready_for_decision(actor: GladeResident) -> bool:
+	if actor is POND_FISH:
+		return actor.ready_in_pond(minute)
+	return actor.trail.is_empty() and actor.until <= minute
+
 func activity(actor: GladeResident) -> String:
+	if ready_for_decision(actor):
+		return "Waiting for the next decision"
 	if actor is POND_FISH:
 		return actor.pond_activity()
 	if not ACTIONS.has(actor.intent):
@@ -1726,9 +1633,11 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 				peer.label, SHARED_PATH_PROJECT_LOCATION, completion_day + 1]
 	return ""
 
-func perception(share_note: bool) -> Array[Dictionary]:
+func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
 	for actor in cast:
+		if ready_only and not ready_for_decision(actor):
+			continue
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
@@ -1737,6 +1646,10 @@ func perception(share_note: bool) -> Array[Dictionary]:
 					and _has_action_route(actor, action):
 				actions.append(action)
 				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
+		if actor is POND_FISH:
+			for action: String in actor.ROUTINES:
+				actions.append(action)
+				offered_goals.append({"activity": action, "target": "pond_water"})
 		var character := {
 			"voice": actor.thought_voice(),
 			"personality": actor.profile_personality(),
@@ -1893,6 +1806,7 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"movable_items": _movable_item_context(actor),
 		"ground_clues": _thought_ground_clues(actor),
 		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
+		"last_action_result": actor.last_action_result,
 		"location": _thought_location(actor),
 		"region": terrain.region_name_at(actor.spot),
 		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type),
@@ -1914,23 +1828,20 @@ func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
 		"description": "A nearby tree rustled after the visitor touched it."}
 
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
-	var current := _thought_situation(actor)
-	for fact: String in ["activity", "mood", "time_period", "relationships",
-			"nearby", "inventory", "movable_items", "ground_clues", "goal", "location", "region", "weather",
-			"day", "recent_thoughts", "visitor_disturbance"]:
-		if current.get(fact) != request.get(fact):
-			return false
-	var current_needs: Dictionary = current.needs
-	var request_needs: Dictionary = request.get("needs", {})
-	if current_needs.get("hunger_level") != request_needs.get("hunger_level"):
-		return false
-	return true
+	# A slow model may cross a hunger threshold or see a neighbor walk away.
+	# Recheck the selected interaction separately against the live simulation.
+	return request.get("recent_thoughts") == actor.recent_thoughts() \
+		and request.get("activity") == activity(actor) \
+		and request.get("weather") == WEATHER_CYCLE.weather_name(weather_cycle.weather_type) \
+		and request.get("day") == int(minute / DAY) + 1
 
 func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary = {},
 		outcomes: Array[Dictionary] = []) -> int:
 	outcomes.clear()
 	var applied := 0
 	for actor in cast:
+		if not requests.is_empty() and not requests.has(actor.id):
+			continue
 		var outcome := {"resident": actor.id, "applied": false, "result": "rejected", "reason": ""}
 		outcomes.append(outcome)
 		if not batch.has(actor.id):
@@ -1942,43 +1853,47 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			outcome.reason = "Expected an object with a string thought"
 			continue
 		var request: Dictionary = requests.get(actor.id, {})
-		if not requests.is_empty() and not _thought_request_is_current(actor, request):
+		if not ready_for_decision(actor):
 			outcome.reason = "Resident state changed while inference was running"
 			continue
 		var thought_text: String = entry.thought.strip_edges().replace("\r\n", " ") \
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
 		thought_text = _remove_recent_thought_sentences(actor, thought_text)
-		if not thought_text.is_empty():
+		if not thought_text.is_empty() and (request.is_empty() or _thought_request_is_current(actor, request)):
 			_set_thought(actor, thought_text)
 			applied += 1
 			outcome.applied = true
 			outcome.result = "applied"
 			outcome.reason = "Current thought and history updated%s" % \
 				("; bubble visible" if actor.thought_bubble.visible else "; bubble not shown")
-		else:
+		elif thought_text.is_empty():
 			outcome.reason = "Thought was empty or repeated recent sentences"
+		else:
+			outcome.reason = "Resident state changed while inference was running"
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
+		var goal: Variant = entry.get("goal")
+		var proposed: Variant = entry.get("action", goal if goal is String else "")
+		if actor is POND_FISH:
+			if goal is Dictionary and goal.get("target") == "pond_water":
+				proposed = goal.get("activity")
+			if proposed is String and proposed in allowed and actor.ROUTINES.has(proposed):
+				_choose(actor, proposed)
+				outcome["action"] = proposed
+			continue
 		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
+		if action.is_empty() and goal is String and goal in allowed:
+			action = goal
+		if action == "notice_rustle" and not request.is_empty() and request.get("visitor_disturbance", {}).get("sequence") != visitor_tree_rustle.get("sequence"):
+			continue
 		if action == "notice_rustle" and requests.is_empty():
 			var expected_goal := RESIDENT_SUGGESTION.goal_for(
 				action, ACTIONS, _goal_target_overrides(actor))
 			if entry.get("goal", {}) != expected_goal:
 				continue
-		if _model_schedule_allows(actor, action) and actor.hunger < 65.0 \
-				and (_unread_note() < 0 or action == "read") \
-				and action in allowed and _can_do(actor, action) \
-				and _has_action_route(actor, action):
-			var scheduled_walk := action == "western_walk" or (action == "lookout" and actor.id == "pip")
-			if scheduled_walk and _routine(actor) != action:
-				continue
-			if action == "social" and (actor.trail.is_empty() or actor.intent == "social"):
-				actor.preferred_companion_id = _social_preference_for_suggestion(
-					actor, entry, action, allowed)
-			elif actor.trail.is_empty():
-				actor.preferred_companion_id = ""
-			if actor.trail.is_empty() and (actor.intent != action \
-					or (action == "read" and actor.until <= minute)):
-				_choose(actor, action)
+		if action in allowed and _can_do(actor, action) and _model_schedule_allows(actor, action) and _has_action_route(actor, action):
+			actor.preferred_companion_id = _social_preference_for_suggestion(actor, entry, action, allowed) if action == "social" else ""
+			_choose(actor, action)
+			outcome["action"] = action
 	changed.emit()
 	return applied
 
@@ -2129,6 +2044,7 @@ func persist() -> bool:
 			"last_companion_id": actor.last_companion_id,
 			"preferred_companion_id": actor.preferred_companion_id,
 			"last_item_action": actor.last_item_action,
+			"last_action_result": actor.last_action_result,
 			"visitor_disturbance_sequence": actor.visitor_disturbance_sequence,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
@@ -2215,12 +2131,12 @@ func _restore(saved: Dictionary) -> void:
 	var actors: Dictionary = saved.get("actors", {})
 	for actor in cast:
 		actor.relationships.clear()
-		if actor is POND_FISH:
-			var pond_state: Variant = actors.get(actor.id, {})
-			if pond_state is Dictionary and not pond_state.is_empty():
-				actor.restore_pond_state(pond_state)
-			continue
 		var state: Dictionary = actors.get(actor.id, {})
+		actor.last_action_result = str(state.get("last_action_result", ""))
+		if actor is POND_FISH:
+			if not state.is_empty():
+				actor.restore_pond_state(state)
+			continue
 		if state.is_empty():
 			continue
 		if actor is OWL_RESIDENT:

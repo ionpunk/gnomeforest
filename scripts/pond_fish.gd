@@ -9,9 +9,9 @@ const SWIM_STOPS: Array[Vector2] = [
 ]
 const SWIM_STEP := 13.0
 const ROUTINES := {
-	"pond_swim": ["Drifting between ripples", "A little current runs all around the pool.", 3],
-	"pond_feed": ["Feeding in the shallows", "A midge touched the water by the lilies.", 8],
-	"pond_rest": ["Sheltering in the quiet pool", "Even the lilies are still now.", 34],
+	"pond_swim": ["Drifting between ripples", 3],
+	"pond_feed": ["Feeding in the shallows", 8],
+	"pond_rest": ["Sheltering in the quiet pool", 34],
 }
 
 var habitat := DEFAULT_HABITAT
@@ -32,29 +32,33 @@ func movement_speed() -> float:
 func portrait_texture() -> Texture2D:
 	return sprite_frames.get_frame_texture("idle_right", 0)
 
-func advance_in_pond(minute: int, clock_minute: int, show_bubble: bool) -> bool:
+func ready_in_pond(minute: int) -> bool:
+	return intent.is_empty() or (spot == _destination() and minute >= until)
+
+func choose_pond_action(action: String, minute: int) -> void:
+	if not ROUTINES.has(action):
+		return
+	intent = action
+	goal_activity = action
+	if action == "pond_swim":
+		_swim_index = (_swim_index + 1) % SWIM_STOPS.size()
+	if spot == _destination():
+		_finish_in_pond(minute)
+
+func advance_in_pond(minute: int) -> bool:
 	hunger = minf(100.0, hunger + 0.32)
-	var starting := intent.is_empty() or (spot == _destination() and minute >= until)
-	if starting:
-		if clock_minute < 6 * 60 or clock_minute >= 21 * 60:
-			intent = "pond_rest"
-		elif hunger >= 45.0:
-			intent = "pond_feed"
-		else:
-			intent = "pond_swim"
-			_swim_index = (_swim_index + 1) % SWIM_STOPS.size()
-		goal_activity = intent
-		add_thought(ROUTINES[intent][1], show_bubble)
-	var destination := _destination()
-	if not starting and spot == destination:
+	if intent.is_empty() or spot == _destination():
 		return false
-	spot = spot.move_toward(destination, SWIM_STEP)
-	if spot != destination:
-		return false
-	until = minute + int(ROUTINES[intent][2])
+	spot = spot.move_toward(_destination(), SWIM_STEP)
+	return spot == _destination() and _finish_in_pond(minute)
+
+func _finish_in_pond(minute: int) -> bool:
+	until = minute + int(ROUTINES[intent][1])
+	last_action_result = ROUTINES[intent][0]
 	if intent == "pond_feed":
 		hunger = maxf(0.0, hunger - 58.0)
 		last_item_action = intent
+		last_action_result = "Caught a midge in the pond shallows."
 		return true
 	return false
 

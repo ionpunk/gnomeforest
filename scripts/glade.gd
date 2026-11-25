@@ -1669,7 +1669,9 @@ func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
 func _request_thoughts() -> void:
 	if is_paused or brain.in_flight:
 		return
-	var context := world.perception(bool(brain.settings.share_note))
+	var context := world.perception(bool(brain.settings.share_note), true)
+	if context.is_empty():
+		return
 	if brain.request_thoughts(context):
 		thought_requests.clear()
 		for entry in context:
@@ -1711,7 +1713,7 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 			else:
 				resident_outcome.reason += "; available in resident thought panel"
 		brain.report_resident_update(resident_outcomes)
-		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied)):
+		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied) and not item.has("action")):
 			brain_status = "No new current thoughts"
 	world.set_inference_available(brain.available)
 	if outcome == "Model connected" and resident_outcomes.is_empty():

@@ -56,7 +56,7 @@ func _check_moss() -> bool:
 		moss.step_visual(0.05)
 		check(moss.animation == StringName("idle_" + direction), "Moss returns to the matching %s idle" % direction)
 	moss.hunger = 60.0
-	check(world._routine(moss) == "forage_insects", "redrawn Moss still forages for insects offline")
+	check(world._can_do(moss, "forage_insects"), "redrawn Moss can forage for insects")
 	moss.intent = "forage_insects"
 	world._arrive(moss)
 	check(moss.hunger < 10.0, "Moss still satisfies his hunger by catching an insect")

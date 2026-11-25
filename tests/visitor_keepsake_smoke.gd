@@ -102,7 +102,7 @@ func _initialize() -> void:
 	check(world.notes.size() == 1 and not bool(world.notes[0].read),
 		"leaving the keepsake preserves the existing unread-note flow")
 	var himp: GladeResident = world.cast[0]
-	check(world._can_do(himp, "read") and world._routine(himp) != "read",
+	check(world._can_do(himp, "read") and himp.intent != "read",
 		"the post remains available to inference without an authored read routine")
 	himp.spot = GladeWorld.LANDMARKS.post
 	himp.position = himp.spot

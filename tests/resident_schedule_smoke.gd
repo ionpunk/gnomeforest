@@ -67,7 +67,7 @@ func _initialize() -> void:
 		"model suggestion changes Pip's current route/activity for the invariance check")
 	pip.hunger = 100.0
 	world.foods.clover = 2
-	check(world._routine(pip) == "graze",
+	check(world._can_do(pip, "graze"),
 		"hunger priority can temporarily replace Pip's usual daytime activity")
 	pip.trail.assign([GladeWorld.LANDMARKS.lookout])
 	world.weather_cycle.weather_type = GladeWeatherCycle.WeatherType.DRIZZLE
@@ -77,7 +77,7 @@ func _initialize() -> void:
 	check(world.typical_schedule_hint(pip) == baseline,
 		"hint stays the same when the shared forage stock is empty")
 	world.minute = 22 * 60
-	check(world._routine(himp) == "rest" and world.typical_schedule_hint(himp).contains("rests at the hut"),
+	check(world._can_do(himp, "rest") and world.typical_schedule_hint(himp).contains("rests at the hut"),
 		"night-rest priority matches Himp's usual overnight window")
 	var unprofiled := GladeResident.new()
 	unprofiled.id = "unprofiled"
