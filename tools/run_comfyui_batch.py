@@ -1,6 +1,7 @@
 """Render a finite sprite manifest with the installed ComfyUI API."""
 
 import argparse
+import hashlib
 import json
 import re
 import struct
@@ -8,6 +9,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 
 
@@ -68,10 +70,18 @@ def wait_for_result(prompt_id: str, timeout_seconds: int = 300) -> dict:
     raise TimeoutError(f"ComfyUI did not finish prompt {prompt_id} within {timeout_seconds}s")
 
 
+def matches_png(png: bytes, size: tuple[int, int]) -> bool:
+    return (png.startswith(b"\x89PNG\r\n\x1a\n") and len(png) >= 45
+            and struct.unpack(">II", png[16:24]) == size
+            and png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--resume", action="store_true",
+                        help="Reuse matching results and collect previously queued prompts")
     args = parser.parse_args()
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -83,21 +93,46 @@ def main() -> None:
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) or name in ids:
             raise ValueError(f"Use distinct lowercase names for item IDs: {name!r}")
         ids.add(name)
-        if any(output_dir.glob(f"{name}.*")):
+        if not args.resume and any(output_dir.glob(f"{name}.*")):
             raise FileExistsError(f"{name} already has evidence in {output_dir}; use a fresh directory")
         for dimension in (item["width"], item["height"]):
             if not isinstance(dimension, int) or dimension < 16 or dimension % 8:
                 raise ValueError(f"{name}: ComfyUI dimensions must be multiples of 8 and at least 16")
-    queue = request_json("/queue")
-    if queue["queue_running"] or queue["queue_pending"]:
-        raise RuntimeError("ComfyUI is busy; let the existing queue finish before starting this batch")
     for item in items:
+        name = item["id"]
         graph = graph_for(manifest, item)
-        (output_dir / f"{item['id']}.workflow.json").write_text(
-            json.dumps(graph, indent=2), encoding="utf-8")
-        queued = request_json("/prompt", {"prompt": graph})
-        prompt_id = queued["prompt_id"]
-        print(f"queued {item['id']} prompt_id={prompt_id}", flush=True)
+        size = item["width"], item["height"]
+        workflow = output_dir / f"{name}.workflow.json"
+        receipt = output_dir / f"{name}.prompt.json"
+        record_path = output_dir / f"{name}.result.json"
+        image_path = output_dir / f"{name}.png"
+        if args.resume and any(output_dir.glob(f"{name}.*")):
+            if not workflow.exists() or json.loads(workflow.read_text(encoding="utf-8")) != graph:
+                raise ValueError(f"{name}: workflow differs or is missing; use a new item ID or output directory")
+            if record_path.exists():
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                png = image_path.read_bytes()
+                if (record["workflow"] != graph or not matches_png(png, size)
+                        or ("sha256" in record and hashlib.sha256(png).hexdigest() != record["sha256"])):
+                    raise ValueError(f"{name}: saved evidence differs from this render")
+                print(f"reused {name}", flush=True)
+                continue
+            if not receipt.exists():
+                raise RuntimeError(f"{name}: no prompt receipt; inspect ComfyUI history before retrying")
+            prompt_id = json.loads(receipt.read_text(encoding="utf-8"))["prompt_id"]
+            print(f"collecting {name} prompt_id={prompt_id}", flush=True)
+        else:
+            queue = request_json("/queue")
+            if queue["queue_running"] or queue["queue_pending"]:
+                raise RuntimeError("ComfyUI is busy; let the existing queue finish and run with --resume")
+            prompt_id = str(uuid.uuid4())
+            with workflow.open("x", encoding="utf-8") as file:
+                json.dump(graph, file, indent=2)
+            receipt.write_text(json.dumps({"prompt_id": prompt_id}), encoding="utf-8")
+            queued = request_json("/prompt", {"prompt": graph, "prompt_id": prompt_id})
+            if queued["prompt_id"] != prompt_id:
+                raise RuntimeError(f"{name}: server returned unexpected prompt ID {queued['prompt_id']}")
+            print(f"queued {name} prompt_id={prompt_id}", flush=True)
         result = wait_for_result(prompt_id)
         images = result.get("outputs", {}).get("8", {}).get("images", [])
         if len(images) != 1:
@@ -108,16 +143,17 @@ def main() -> None:
             "type": image.get("type", "output")})
         with urllib.request.urlopen(API + "/view?" + query, timeout=30) as response:
             png = response.read()
-        size = item["width"], item["height"]
-        if not png.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II", png[16:24]) != size:
+        if not matches_png(png, size):
             raise RuntimeError(f"{item['id']}: expected a PNG at {size}")
-        (output_dir / f"{item['id']}.png").write_bytes(png)
+        image_path.write_bytes(png)
         record = {
             "id": item["id"], "prompt_id": prompt_id, "requested_size": [item["width"], item["height"]],
             "server_image": image, "workflow": graph, "status": result.get("status"),
+            "sha256": hashlib.sha256(png).hexdigest(),
         }
-        (output_dir / f"{item['id']}.result.json").write_text(
-            json.dumps(record, indent=2), encoding="utf-8")
+        temporary = record_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(record, indent=2), encoding="utf-8")
+        temporary.replace(record_path)
         print(f"saved {item['id']}: {size[0]}x{size[1]}", flush=True)
 
 
