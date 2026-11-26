@@ -12,8 +12,6 @@ const GARDEN_NAVIGATION_BLOCKER := Rect2(215, 75, 91, 39)
 const SCENERY_NAVIGATION_CLEARANCE := 8.0
 const SHADOW_PILOT_TREE := Vector2i(-6, -4)
 const SHADOW_PILOT_FOOT := Vector2(48, 84)
-const SHADOW_PILOT_GROUND_MARK_TOP := 86
-const SHADOW_PILOT_GROUND_MARK_HEIGHT := 6
 const TILE_SET := preload("res://art/glade_terrain.tres")
 const FOREST_PROPS_ATLAS := preload("res://art/forest_props.png")
 const ROOT_NOOK_TEXTURE := preload("res://art/root_den.png")
@@ -25,6 +23,7 @@ const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
 const POND := preload("res://scripts/glade_pond.gd")
 const TALL_GRASS := preload("res://scripts/tall_grass.gd")
 const RESIDENT_TRACE_LAYER := preload("res://scripts/resident_trace_layer.gd")
+const DAYLIGHT_CAST_LAYER := preload("res://scripts/daylight_cast_layer.gd")
 const WEST_TRAIL := [
 	Vector2i(5, 5), Vector2i(4, 5), Vector2i(3, 5), Vector2i(2, 5),
 	Vector2i(1, 5), Vector2i(0, 5), Vector2i(0, 6), Vector2i(-1, 6),
@@ -327,8 +326,13 @@ static var _deep_forest_ground_texture: ImageTexture
 static var _berry_thicket_ground_texture: ImageTexture
 static var _rocky_ridge_ground_texture: ImageTexture
 static var _moonlit_clearing_ground_texture: ImageTexture
+static var _shadowless_tile_set: TileSet
 var state_tiles: TileMapLayer
 var daylight_shadow: Sprite2D
+var daylight_cast_layer: GladeDaylightCastLayer
+var shadowless_tile_set: TileSet
+var forest_props_atlas: Texture2D
+var flower_cast_keys: Array[String] = []
 var flower_stewardship_layer: TileMapLayer
 var prop_feedback: GladePropFeedback
 var tall_grass: GladeTallGrass
@@ -344,6 +348,8 @@ var seasonal_accent_atlas := Vector2i(-1, -1)
 func _ready() -> void:
 	z_index = -2
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadowless_tile_set = _tile_set_without_baked_contact_ellipses()
+	forest_props_atlas = (shadowless_tile_set.get_source(1) as TileSetAtlasSource).texture
 	var grass := _add_layer("Grass")
 	for y in range(BOUNDS.position.y, BOUNDS.end.y):
 		for x in range(BOUNDS.position.x, BOUNDS.end.x):
@@ -365,10 +371,12 @@ func _ready() -> void:
 	daylight_shadow.name = "VeteranTreeDaylightShadow"
 	daylight_shadow.hide()
 	add_child(daylight_shadow)
+	daylight_cast_layer = DAYLIGHT_CAST_LAYER.new() as GladeDaylightCastLayer
+	daylight_cast_layer.name = "DaylightCasts"
+	add_child(daylight_cast_layer)
 	var floor_details := _add_layer("ForestFloor")
 	var forest := _add_layer("Forest")
 	var old_growth := _add_layer("OldGrowth")
-	old_growth.tile_set = _tile_set_without_pilot_ground_mark()
 	_paint_old_growth(old_growth, trails, brook)
 	_paint_deep_forest_props(floor_details, trails, brook, old_growth)
 	_paint_mushroom_hollow(floor_details, trails, brook, old_growth)
@@ -384,6 +392,10 @@ func _ready() -> void:
 	root_nook.position = Vector2(88, 128)
 	root_nook.z_index = 1
 	add_child(root_nook)
+	var root_size := root_nook.texture.get_size()
+	_register_daylight_cast(root_nook.texture, Rect2(Vector2.ZERO, root_size),
+		root_nook.position + Vector2(0, root_size.y * 0.5),
+		Vector2(-root_size.x * 0.5, -root_size.y + 8.0), "root-nook")
 	shared_path_project_layer = _add_layer("SharedPathProject")
 	prop_feedback = PROP_FEEDBACK.new()
 	prop_feedback.name = "PropFeedback"
@@ -411,7 +423,7 @@ func _ready() -> void:
 	visitor_acorn = Sprite2D.new()
 	visitor_acorn.name = "VisitorAcorn"
 	var acorn_texture := AtlasTexture.new()
-	acorn_texture.atlas = FOREST_PROPS_ATLAS
+	acorn_texture.atlas = forest_props_atlas
 	acorn_texture.region = Rect2(Vector2(352, 192), Vector2(32, 32))
 	acorn_texture.filter_clip = true
 	visitor_acorn.texture = acorn_texture
@@ -424,7 +436,7 @@ func _ready() -> void:
 		var sprite := Sprite2D.new()
 		sprite.name = "WorldItem_" + item_id
 		var texture := AtlasTexture.new()
-		texture.atlas = FOREST_PROPS_ATLAS
+		texture.atlas = forest_props_atlas
 		texture.region = MOVABLE_ITEM_TEXTURE_REGIONS[item_id]
 		texture.filter_clip = true
 		sprite.texture = texture
@@ -439,6 +451,7 @@ func _ready() -> void:
 	var route_props := ROUTE_PROPS.new()
 	route_props.name = "BridgeAndLookout"
 	add_child(route_props)
+	_build_static_daylight_casts()
 
 	var canopy_light := Sprite2D.new()
 	canopy_light.name = "CanopyLight"
@@ -522,6 +535,7 @@ func set_season(season: String) -> void:
 		selected[best_cell] = true
 		seasonal_accent_cells.append(best_cell)
 		floor_details.set_cell(best_cell, 1, atlas)
+		_register_tile_cast(floor_details, best_cell, Vector2i.ONE)
 
 func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer,
 		floor_details: TileMapLayer, forest: TileMapLayer, old_growth: TileMapLayer) -> bool:
@@ -570,27 +584,114 @@ func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMap
 		if _scenery_fits(area, trails, brook, layer):
 			_stamp(layer, cell, Vector2i(14, 8), area.size)
 
-func _tile_set_without_pilot_ground_mark() -> TileSet:
-	var shadowless_tile_set := TILE_SET.duplicate(true) as TileSet
-	var local_tree_source := shadowless_tile_set.get_source(1) as TileSetAtlasSource
-	var tree_image := local_tree_source.texture.get_image()
-	var tree_atlas_cell: Vector2i = LOCAL_TREES[SHADOW_PILOT_TREE]
-	# The atlas ellipse under this tree is a contact mark, not part of its cast.
-	var mark_rect := Rect2i(tree_atlas_cell * TILE_SIZE
-		+ Vector2i(0, SHADOW_PILOT_GROUND_MARK_TOP),
-		Vector2i(3 * TILE_SIZE, SHADOW_PILOT_GROUND_MARK_HEIGHT))
-	tree_image.fill_rect(mark_rect, Color.TRANSPARENT)
-	local_tree_source.texture = ImageTexture.create_from_image(tree_image)
-	return shadowless_tile_set
+func _tile_set_without_baked_contact_ellipses() -> TileSet:
+	if _shadowless_tile_set != null:
+		return _shadowless_tile_set
+	var result := TILE_SET.duplicate(true) as TileSet
+	var terrain_source := result.get_source(0) as TileSetAtlasSource
+	var terrain_image := terrain_source.texture.get_image()
+	# Remove only the two authored, separable prop ovals. Their exact palette colors
+	# are distinct from the hut body and bench timber; never crop the sprite feet.
+	_clear_atlas_color(terrain_image, Rect2i(0, 96, 96, 96), Color8(59, 71, 49))
+	_clear_atlas_color(terrain_image, Rect2i(96, 96, 96, 64), Color8(61, 68, 45))
+	# The two older terrain-atlas trees use small gray pixels for the same footing.
+	var winter_tree_area := Rect2i(256, 96, 64, 64)
+	for color: Color in [Color8(105, 101, 102), Color8(104, 101, 101),
+			Color8(106, 101, 104), Color8(104, 101, 100), Color8(106, 102, 102)]:
+		_clear_atlas_color(terrain_image, winter_tree_area, color)
+	_clear_atlas_color(terrain_image, Rect2i(384, 96, 64, 64), Color8(95, 107, 98))
+	terrain_source.texture = ImageTexture.create_from_image(terrain_image)
+	var local_source := result.get_source(1) as TileSetAtlasSource
+	var local_image := local_source.texture.get_image()
+	# This translucent palette entry is the repeated contact oval under the forest
+	# tree atlas sprites; clearing that exact authored color preserves the tree pixels.
+	_clear_atlas_color(local_image, Rect2i(Vector2i.ZERO, local_image.get_size()),
+		Color8(25, 36, 28, 115))
+	local_source.texture = ImageTexture.create_from_image(local_image)
+	_shadowless_tile_set = result
+	return _shadowless_tile_set
+
+static func _clear_atlas_color(image: Image, area: Rect2i, color: Color) -> void:
+	var target := Color8(roundi(color.r * 255.0), roundi(color.g * 255.0),
+		roundi(color.b * 255.0), roundi(color.a * 255.0))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if image.get_pixel(x, y) == target:
+				image.set_pixel(x, y, Color.TRANSPARENT)
 
 func set_daylight_shadow(sun_angle_degrees: float, sunlight: float) -> void:
-	daylight_shadow.visible = daylight_shadow.texture != null
 	var cast_alpha := lerpf(0.20, 0.30, clampf(sunlight, 0.0, 1.0))
+	daylight_shadow.visible = daylight_shadow.texture != null
 	daylight_shadow.self_modulate = Color(0.10, 0.16, 0.13, cast_alpha)
 	# Project the upper silhouette behind the trunk and away from the sun.
 	var sweep := sin(deg_to_rad(sun_angle_degrees))
 	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, 0.32),
 		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + SHADOW_PILOT_FOOT)
+	daylight_cast_layer.set_sun(sun_angle_degrees, cast_alpha)
+
+func _register_daylight_cast(atlas: Texture2D, region: Rect2, origin: Vector2,
+		foot_offset: Vector2, cast_key := "") -> void:
+	var key := cast_key if not cast_key.is_empty() else "%d:%s:%s:%s" % [
+		atlas.get_instance_id(), region.position, region.size, origin]
+	daylight_cast_layer.register(atlas, region, origin, foot_offset, key)
+
+func _unregister_daylight_cast(cast_key: String) -> void:
+	daylight_cast_layer.unregister(cast_key)
+
+func _build_static_daylight_casts() -> void:
+	var forest := get_node("Forest") as TileMapLayer
+	for cell in forest.get_used_cells():
+		var atlas_cell := forest.get_cell_atlas_coords(cell)
+		if forest.get_cell_source_id(cell) == 0 and atlas_cell.y == 3 \
+				and atlas_cell.x in [6, 8, 10, 12]:
+			_register_tile_cast(forest, cell, Vector2i(2, 2))
+	var floor_details := get_node("ForestFloor") as TileMapLayer
+	for cell in floor_details.get_used_cells():
+		var source_id := floor_details.get_cell_source_id(cell)
+		var atlas_cell := floor_details.get_cell_atlas_coords(cell)
+		if source_id == 1 and atlas_cell.y == LOCAL_PROPS_ROW:
+			_register_tile_cast(floor_details, cell, Vector2i.ONE)
+	for cell in [MUSHROOM_HOLLOW_LOG, BERRY_THICKET_LOG, MINE_TIMBER_ORIGIN]:
+		if floor_details.get_cell_source_id(cell) >= 0:
+			_register_tile_cast(floor_details, cell, Vector2i(2, 1))
+	var old_growth := get_node("OldGrowth") as TileMapLayer
+	for cell in NURSE_LOGS + ROOT_TANGLES:
+		if old_growth.get_cell_source_id(cell) >= 0:
+			_register_tile_cast(old_growth, cell, Vector2i(2, 1))
+	for cell in BERRY_THICKET_BUSHES:
+		if floor_details.get_cell_source_id(cell) == 0:
+			_register_tile_cast(floor_details, cell, Vector2i.ONE)
+	var pond_bank := get_node("PondBankPlantsAndStones") as TileMapLayer
+	for cell in pond_bank.get_used_cells():
+		if pond_bank.get_cell_source_id(cell) == 1 \
+				and pond_bank.get_cell_atlas_coords(cell).y == LOCAL_PROPS_ROW:
+			_register_tile_cast(pond_bank, cell, Vector2i.ONE)
+	var landmarks := get_node("Landmarks") as TileMapLayer
+	for cell in LANDMARK_CELLS:
+		_register_tile_cast(landmarks, cell, Vector2i.ONE)
+	for prop: Dictionary in prop_feedback.props:
+		if prop.kind not in [&"tree", &"mushroom"]:
+			continue
+		var sprite := prop.sprite as Sprite2D
+		var pivot := prop.pivot as Node2D
+		var atlas_texture := sprite.texture as AtlasTexture
+		var size := atlas_texture.region.size
+		var foot_offset := Vector2(-size.x * 0.5, -size.y + (12.0 if prop.kind == &"tree" else 5.0))
+		_register_daylight_cast(atlas_texture.atlas, atlas_texture.region, pivot.position, foot_offset,
+			"%s:%s" % [str(prop.kind), str(prop.key)])
+
+func _register_tile_cast(layer: TileMapLayer, cell: Vector2i, size: Vector2i) -> void:
+	var source_id := layer.get_cell_source_id(cell)
+	if source_id < 0:
+		return
+	var source := layer.tile_set.get_source(source_id) as TileSetAtlasSource
+	if source == null:
+		return
+	var region := Rect2(Vector2(layer.get_cell_atlas_coords(cell) * TILE_SIZE),
+		Vector2(size * TILE_SIZE))
+	var foot := Vector2(cell * TILE_SIZE) + Vector2(size.x * 16.0, size.y * TILE_SIZE - 4.0)
+	_register_daylight_cast(source.texture, region, foot,
+		Vector2(-region.size.x * 0.5, -region.size.y + 8.0))
 
 func _scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer, layer: TileMapLayer) -> bool:
 	return not _crosses_route(area, trails, brook) and not _crosses_landmarks(area) and not _has_tiles(area, layer)
@@ -794,6 +895,9 @@ func take_hut_sprite() -> Sprite2D:
 	var foot := Vector2(47, 79)
 	hut.position = Vector2(HUT_FOOTPRINT.position * TILE_SIZE) + foot
 	hut.offset = -foot
+	_register_daylight_cast(source.texture,
+		Rect2(Vector2(hut_atlas_cell * TILE_SIZE), Vector2(HUT_FOOTPRINT.size * TILE_SIZE)),
+		hut.position, hut.offset, "hut")
 	var lantern_atlas_cell := state_tiles.get_cell_atlas_coords(LANTERN_CELL)
 	var lantern := _landmark_sprite(source.texture, Rect2i(lantern_atlas_cell, Vector2i.ONE))
 	lantern.name = "Lantern"
@@ -839,10 +943,14 @@ func region_name_at(world_position: Vector2) -> String:
 func set_visitor_acorn_visible(is_visible: bool) -> void:
 	if is_instance_valid(visitor_acorn):
 		visitor_acorn.visible = is_visible
+		if not is_visible:
+			_unregister_daylight_cast("visitor-acorn")
 
 func set_visitor_acorn_position(world_position: Vector2) -> void:
 	if is_instance_valid(visitor_acorn):
 		visitor_acorn.position = world_position
+		_register_daylight_cast(forest_props_atlas, Rect2(Vector2(352, 192), Vector2(32, 32)),
+			world_position + Vector2(0, 14), Vector2(-16, -28), "visitor-acorn")
 		_clear_seasonal_accent_at(world_position)
 
 func update_movable_items(items: Dictionary) -> void:
@@ -856,7 +964,12 @@ func update_movable_items(items: Dictionary) -> void:
 		sprite.visible = state is GladeMovableItem
 		if state is GladeMovableItem:
 			sprite.position = state.position
+			var region: Rect2 = MOVABLE_ITEM_TEXTURE_REGIONS[item_id]
+			_register_daylight_cast(forest_props_atlas, region, state.position + Vector2(0, 14),
+				Vector2(-16, -28), "item:" + item_id)
 			_clear_seasonal_accent_at(state.position)
+		else:
+			_unregister_daylight_cast("item:" + item_id)
 
 func _clear_seasonal_accent_at(world_position: Vector2) -> void:
 	var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
@@ -878,6 +991,7 @@ func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) ->
 				state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
 			else:
 				state_tiles.erase_cell(cell)
+			_unregister_daylight_cast("garden:%d" % plot_index)
 		elif str(crop_beds.get("bed_%d" % plot_index, {}).get("crop_id", "carrot")) == "turnip":
 			var atlas_column := plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
 			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 11))
@@ -886,13 +1000,23 @@ func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) ->
 		else:
 			var atlas_column := 6 + plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
 			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 10))
+		if stage > 0:
+			var atlas_source := state_tiles.tile_set.get_source(state_tiles.get_cell_source_id(cell)) as TileSetAtlasSource
+			_register_daylight_cast(atlas_source.texture,
+				Rect2(Vector2(state_tiles.get_cell_atlas_coords(cell) * TILE_SIZE), Vector2.ONE * TILE_SIZE),
+				Vector2(cell * TILE_SIZE) + Vector2(16, 28), Vector2(-16, -25),
+				"garden:%d" % plot_index)
 
 func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bool,
 		visitor_position: Vector2) -> void:
 	flower_stewardship_layer.clear()
+	var next_flower_cast_keys: Array[String] = []
 	var normalized_stage := clampi(stage, 0, FLOWER_STEWARDSHIP_COUNTS.size() - 1)
 	var target_count := FLOWER_STEWARDSHIP_COUNTS[normalized_stage]
 	if target_count == 0:
+		for cast_key in flower_cast_keys:
+			_unregister_daylight_cast(cast_key)
+		flower_cast_keys.clear()
 		return
 	var trails := get_node("Trails") as TileMapLayer
 	var brook := get_node("Brook") as TileMapLayer
@@ -930,6 +1054,17 @@ func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bo
 		var atlas_source := 0 if (cell.x + cell.y) % 2 == 0 else 1
 		var atlas_cell := Vector2i(2, 6) if atlas_source == 0 else Vector2i(10, LOCAL_PROPS_ROW)
 		flower_stewardship_layer.set_cell(cell, atlas_source, atlas_cell)
+		var source := flower_stewardship_layer.tile_set.get_source(atlas_source) as TileSetAtlasSource
+		var cast_key := "flower:%d:%d" % [cell.x, cell.y]
+		_register_daylight_cast(source.texture,
+			Rect2(Vector2(atlas_cell * TILE_SIZE), Vector2.ONE * TILE_SIZE),
+			Vector2(cell * TILE_SIZE) + Vector2(16, 28), Vector2(-16, -25),
+			cast_key)
+		next_flower_cast_keys.append(cast_key)
+	for cast_key in flower_cast_keys:
+		if not next_flower_cast_keys.has(cast_key):
+			_unregister_daylight_cast(cast_key)
+	flower_cast_keys = next_flower_cast_keys
 
 func _flower_stewardship_cell_is_clear(cell: Vector2i, trails: TileMapLayer,
 		brook: TileMapLayer, landmarks: TileMapLayer, floor_details: TileMapLayer,
@@ -959,7 +1094,7 @@ func _stamp(layer: TileMapLayer, cell: Vector2i, atlas_origin: Vector2i, size: V
 func _add_layer(layer_name: String) -> TileMapLayer:
 	var layer := TileMapLayer.new()
 	layer.name = layer_name
-	layer.tile_set = TILE_SET
+	layer.tile_set = shadowless_tile_set
 	layer.collision_enabled = false
 	layer.navigation_enabled = false
 	add_child(layer)

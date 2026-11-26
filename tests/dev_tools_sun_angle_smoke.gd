@@ -41,17 +41,17 @@ func _check_override(glade: Control) -> void:
 	world.minute = 8 * world.DAY + 480
 	world._refresh_decor()
 	slider.set_value(-90.0)
-	var contact_transform: Transform2D = resident.ground_shadow.transform
+	var resident_cast := resident.directional_shadow
+	var left_resident_cast: Transform2D
 	var left_static: Transform2D = static_shadow.transform
 	check(world.manual_sun_angle_active and is_equal_approx(world.manual_sun_angle_degrees, -90.0),
 		"the left endpoint applies immediately as a transient override")
-	check(resident.ground_shadow.position == GladeResident.SHADOW_OFFSET
-		and resident.ground_shadow.transform == contact_transform,
-		"resident contact shadows stay centered and unchanged at the left angle endpoint")
+	left_resident_cast = resident_cast.transform
+	check(resident_cast.texture != null and is_equal_approx(resident_cast.transform[1].x, -0.92),
+		"resident directional casts follow the left angle endpoint")
 	slider.set_value(90.0)
-	check(resident.ground_shadow.position == GladeResident.SHADOW_OFFSET
-		and resident.ground_shadow.transform == contact_transform,
-		"resident contact shadows remain unchanged at the right angle endpoint")
+	check(resident_cast.transform[1].x > left_resident_cast[1].x,
+		"resident directional casts sweep right at the right angle endpoint")
 	check(static_shadow.transform[1].x > left_static[1].x,
 		"static-scene shadows sweep right when the sun angle moves right")
 	check(static_shadow.transform[1].y > 0.0,

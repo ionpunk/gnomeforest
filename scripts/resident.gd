@@ -5,11 +5,8 @@ const ROWS := ["down", "left", "right", "up"]
 const VISUAL_STEP_SECONDS := 0.55
 const PATH_NODE_SPACING := 8.0
 const THOUGHT_HISTORY_LIMIT := 10
-# Native-pixel contact shadow: 26 x 11 world pixels, drawn crisp under the feet.
-const SHADOW_SIZE := Vector2i(26, 11)
-const SHADOW_OFFSET := Vector2(0, 3)
-const SHADOW_TINT := Color(0.13, 0.17, 0.12)
-const SHADOW_ALPHA_STEPS: Array[float] = [0.50, 0.34, 0.16]
+const DAYLIGHT_SHADOW_OFFSET := Vector2(0, 5)
+const DAYLIGHT_SHADOW_ALPHA := 0.28
 const PROFILE_TRAITS: Array[String] = ["Chattiness", "Openness", "Conscientiousness", "Extraversion",
 	"Agreeableness", "Neuroticism"]
 
@@ -54,8 +51,7 @@ var thought := ""
 var thought_history: Array[String] = []
 var thought_bubble: PanelContainer
 var thought_bubble_label: Label
-var ground_shadow: Sprite2D
-static var _shared_ground_shadow: ImageTexture
+var directional_shadow: Sprite2D
 var _thought_bubble_remaining := 0.0
 var last_companion_id := ""
 var preferred_companion_id := ""
@@ -87,42 +83,36 @@ func configure(identity: String, display_name: String, kind: String, sheet: Text
 				frame_texture.region = Rect2(column * 32, row * 32, 32, 32)
 				frame_texture.filter_clip = true
 				sprite_frames.add_frame(clip, frame_texture)
-	_build_ground_shadow()
 	play("idle_down")
+	_build_directional_shadow()
+	animation_changed.connect(_sync_directional_shadow)
+	frame_changed.connect(_sync_directional_shadow)
 	_build_thought_bubble()
 
-func _build_ground_shadow() -> void:
-	if _shared_ground_shadow == null:
-		_shared_ground_shadow = _author_ground_shadow()
-	ground_shadow = Sprite2D.new()
-	ground_shadow.name = "GroundShadow"
-	ground_shadow.texture = _shared_ground_shadow
-	ground_shadow.position = SHADOW_OFFSET
-	ground_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# A y-sorted child at z_index -1 still draws over the frame; this keeps it under the feet.
-	ground_shadow.show_behind_parent = true
-	add_child(ground_shadow)
+func _build_directional_shadow() -> void:
+	directional_shadow = Sprite2D.new()
+	directional_shadow.name = "DirectionalShadow"
+	directional_shadow.position = DAYLIGHT_SHADOW_OFFSET
+	directional_shadow.centered = false
+	directional_shadow.offset = Vector2(-16, -27)
+	directional_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	directional_shadow.self_modulate = Color(0.10, 0.16, 0.13, DAYLIGHT_SHADOW_ALPHA)
+	# This sprite uses the resident's current native frame; it is not a ground ellipse.
+	directional_shadow.show_behind_parent = true
+	add_child(directional_shadow)
+	_sync_directional_shadow()
 
-func set_sun_angle(_angle_degrees: float) -> void:
-	# Resident contact shadows stay centered; only the tree's cast responds to the sun.
-	ground_shadow.rotation = 0.0
+func _sync_directional_shadow() -> void:
+	if directional_shadow == null or sprite_frames == null or animation.is_empty():
+		return
+	directional_shadow.texture = sprite_frames.get_frame_texture(animation, frame)
 
-static func _author_ground_shadow() -> ImageTexture:
-	var image := Image.create_empty(SHADOW_SIZE.x, SHADOW_SIZE.y, false, Image.FORMAT_RGBA8)
-	var center := (Vector2(SHADOW_SIZE) - Vector2.ONE) * 0.5
-	var radius := Vector2(SHADOW_SIZE) * 0.5
-	for y in SHADOW_SIZE.y:
-		for x in SHADOW_SIZE.x:
-			var distance := Vector2((x - center.x) / radius.x, (y - center.y) / radius.y).length()
-			var alpha := 0.0
-			if distance < 0.55:
-				alpha = SHADOW_ALPHA_STEPS[0]
-			elif distance < 0.82:
-				alpha = SHADOW_ALPHA_STEPS[1]
-			elif distance < 1.0:
-				alpha = SHADOW_ALPHA_STEPS[2]
-			image.set_pixel(x, y, Color(SHADOW_TINT, alpha))
-	return ImageTexture.create_from_image(image)
+func set_sun_angle(angle_degrees: float) -> void:
+	if directional_shadow == null:
+		return
+	var sweep := sin(deg_to_rad(angle_degrees))
+	directional_shadow.transform = Transform2D(Vector2.RIGHT,
+		Vector2(sweep * 0.92, 0.32), DAYLIGHT_SHADOW_OFFSET)
 
 func profile_rating(trait_name: String) -> int:
 	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})

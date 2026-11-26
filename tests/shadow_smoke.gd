@@ -1,8 +1,9 @@
 extends SceneTree
 
-# Focused GNOME-4 checks: resident contact shadows and the piloted daylight casts.
+# Focused GNOME-4 checks: directional resident casts and scene-wide prop shadows.
 
 const WORLD := preload("res://scripts/world.gd")
+const GLADE_TERRAIN := preload("res://scripts/glade_terrain.gd")
 const GROUND_RESIDENTS: Array[String] = ["himp", "pip", "bramble", "moss", "owl"]
 
 var failed := 0
@@ -19,6 +20,7 @@ func _initialize() -> void:
 
 	_check_contact_shadows(world)
 	_check_shadow_grounding(world)
+	_check_scene_daylight_casts(world)
 	_check_daylight_cast(world)
 	_check_lantern(world)
 	_check_firefly_shadows(world)
@@ -29,45 +31,26 @@ func _initialize() -> void:
 	quit(1 if failed > 0 else 0)
 
 func _check_contact_shadows(world: GladeWorld) -> void:
-	var textures: Array[Texture2D] = []
+	var resident_count := 0
 	for actor in world.cast:
-		var shadow: Sprite2D = actor.get_node_or_null("GroundShadow")
-		check(shadow != null, "%s keeps a named GroundShadow child" % actor.id)
+		if not actor is GladeResident:
+			continue
+		resident_count += 1
+		var resident := actor as GladeResident
+		var shadow := resident.get_node_or_null("DirectionalShadow") as Sprite2D
+		check(resident.get_node_or_null("GroundShadow") == null,
+			"%s has no default ellipse child" % resident.id)
+		check(shadow != null, "%s keeps its directional cast child" % resident.id)
 		if shadow == null:
 			continue
-		var ground_resident := actor.id in GROUND_RESIDENTS
-		check(shadow.visible == ground_resident,
-			"%s contact shadow visibility matches its species" % actor.id)
+		check(shadow.visible == (resident.id in GROUND_RESIDENTS),
+			"%s directional cast visibility matches its habitat" % resident.id)
 		check(shadow.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST,
-			"%s contact shadow stays pixel-crisp at the native zoom" % actor.id)
-		check(shadow.show_behind_parent and shadow.z_index == 0,
-			"%s contact shadow draws beneath the resident art" % actor.id)
-		check(shadow.position == GladeResident.SHADOW_OFFSET and is_zero_approx(shadow.rotation),
-			"%s contact shadow stays centered and unrotated" % actor.id)
-		var size: Vector2 = shadow.texture.get_size()
-		check(size == Vector2(26, 11), "%s contact shadow is a small ground patch" % actor.id)
-		if ground_resident:
-			textures.append(shadow.texture)
-	check(textures.size() >= GROUND_RESIDENTS.size(),
-		"every ground resident has a contact shadow")
-	if not textures.is_empty():
-		var image: Image = textures[0].get_image()
-		var tint := image.get_pixel(12, 5)
-		var core := tint.a
-		var middle := image.get_pixel(20, 5).a
-		var rim := image.get_pixel(24, 5).a
-		check(absf(core - 0.50) < 0.01 and absf(middle - 0.34) < 0.01 and absf(rim - 0.16) < 0.01,
-			"the shadow steps down from a readable core to a soft rim")
-		check(not is_zero_approx(middle) and middle < core and rim < middle,
-			"the contact shadow keeps a soft falloff instead of a hard disc")
-		check(is_zero_approx(image.get_pixel(0, 0).a) and is_zero_approx(image.get_pixel(25, 10).a),
-			"the contact shadow has transparent corners")
-		var tint_luminance := tint.r * 0.2126 + tint.g * 0.7152 + tint.b * 0.0722
-		var ground_luminance := 0.40
-		var blended := ground_luminance * (1.0 - core) + tint_luminance * core
-		var darkening := 1.0 - blended / ground_luminance
-		check(darkening > 0.15 and darkening < 0.55,
-			"the core reads as ground shadow at native scale without going pitch black")
+			"%s cast stays pixel-crisp at native size" % resident.id)
+		check(shadow.show_behind_parent and shadow.texture == resident.sprite_frames.get_frame_texture(
+			resident.animation, resident.frame),
+			"%s cast uses the active native sprite frame behind the resident" % resident.id)
+	check(resident_count >= GROUND_RESIDENTS.size(), "ground residents carry directional casts")
 
 func _check_shadow_grounding(world: GladeWorld) -> void:
 	var actor: GladeResident = null
@@ -77,17 +60,15 @@ func _check_shadow_grounding(world: GladeWorld) -> void:
 	if actor == null:
 		check(false, "Bramble exists for the grounding check")
 		return
-	var shadow := actor.get_node("GroundShadow") as Sprite2D
-	# The 32 px frame sits 11 px above the node, so its feet rest near y = +5.
-	check(shadow.position.y >= 0.0 and shadow.position.y <= 6.0 and absf(shadow.position.x) <= 1.0,
-		"the contact shadow sits under the resident's feet")
+	var shadow := actor.get_node("DirectionalShadow") as Sprite2D
+	check(shadow.position == GladeResident.DAYLIGHT_SHADOW_OFFSET,
+		"the resident cast origin sits under the resident's feet")
 	var before := shadow.global_position
 	actor.position += Vector2(48, -32)
 	await process_frame
 	check(shadow.global_position == before + Vector2(48, -32),
-		"the contact shadow follows the resident without drifting")
-	check(actor.get_rect().position.y < shadow.get_rect().position.y,
-		"the resident art starts above the contact shadow")
+		"the resident cast follows the resident without drifting")
+	check(shadow.texture.get_size() == Vector2(32, 32), "the resident cast uses native 32 px art")
 
 func _check_daylight_cast(world: GladeWorld) -> void:
 	var shadow: Sprite2D = world.terrain.daylight_shadow
@@ -98,13 +79,14 @@ func _check_daylight_cast(world: GladeWorld) -> void:
 		var silhouette := shadow.texture.get_image()
 		check(silhouette.get_size() == Vector2i(96, 96),
 			"the cast uses the native 3 x 3 tree silhouette")
-		var ground_mark_pixels := 0
-		for y in range(86, 92):
+		var original_shadow_color := Color8(25, 36, 28, 115)
+		var baked_oval_pixels := 0
+		for y in range(silhouette.get_height()):
 			for x in silhouette.get_width():
-				if silhouette.get_pixel(x, y).a > 0.0:
-					ground_mark_pixels += 1
-		check(ground_mark_pixels == 0,
-			"the broad baked ground mark is removed without losing the upper tree silhouette")
+				if silhouette.get_pixel(x, y) == original_shadow_color:
+					baked_oval_pixels += 1
+		check(baked_oval_pixels == 0,
+			"the repeated tree contact-oval pixels are removed from the shared atlas")
 		var upper_silhouette_pixels := 0
 		for y in range(10, 86):
 			for x in silhouette.get_width():
@@ -112,11 +94,10 @@ func _check_daylight_cast(world: GladeWorld) -> void:
 					upper_silhouette_pixels += 1
 		check(upper_silhouette_pixels > 1000,
 			"the retained canopy and trunk remain a recognizable cast silhouette")
-	var contact_transforms: Dictionary = {}
+	var resident_cast_transforms: Dictionary = {}
 	for actor: Node in world.cast:
-		if actor is GladeResident:
-			var resident := actor as GladeResident
-			contact_transforms[resident.id] = resident.ground_shadow.transform
+		if actor is GladeResident and actor.id in GROUND_RESIDENTS:
+			resident_cast_transforms[actor.id] = actor.directional_shadow.transform
 	var casts: Array[Vector2] = []
 	for minute: int in [480, 720, 1050, 1320]:
 		world.minute = minute
@@ -127,16 +108,88 @@ func _check_daylight_cast(world: GladeWorld) -> void:
 		check(absf(shadow.self_modulate.a - expected_alpha) < 0.01,
 			"tree cast alpha is %.0f%% at %d" % [expected_alpha * 100.0, minute])
 		for actor: Node in world.cast:
-			if actor is GladeResident:
+			if actor is GladeResident and actor.id in GROUND_RESIDENTS:
 				var resident := actor as GladeResident
-				check(resident.ground_shadow.transform == contact_transforms[resident.id],
-					"%s contact shadow is unchanged as the sun moves at %d"
-						% [resident.id, minute])
+				check(resident.directional_shadow.transform != resident_cast_transforms[resident.id],
+					"%s directional cast follows the sun at %d" % [resident.id, minute])
+				resident_cast_transforms[resident.id] = resident.directional_shadow.transform
 	check(casts[0].x > 35.0 and absf(casts[1].x) < 0.1 and casts[2].x < -35.0,
 		"the cast sweeps opposite the left-to-right sun")
 	check(casts[0].y < 0.0 and casts[1].y < 0.0 and casts[2].y < 0.0,
 		"the projected cast extends behind the tree, away from the camera")
 	check(is_equal_approx(casts[1].y, -25.6), "the projected cast keeps a finite length")
+	check(world.terrain.daylight_cast_layer.alpha >= 0.20,
+		"the expanded scene casts keep the pilot's tested night fade floor")
+	check(world.terrain.daylight_cast_layer.sun_angle_degrees == world.natural_sun_angle_degrees(),
+		"the full-scene casts use the same clock-driven sun angle as the pilot")
+
+func _check_scene_daylight_casts(world: GladeWorld) -> void:
+	var layer := world.terrain.daylight_cast_layer
+	check(layer.get_index() > world.terrain.get_node("Brook").get_index()
+		and layer.get_index() < world.terrain.get_node("ForestFloor").get_index(),
+		"the batched casts render above ground and water, below scenery")
+	var tree_count := 0
+	var mushroom_count := 0
+	var garden_casts := 0
+	var flat_tile_casts := 0
+	var terrain_atlas := (GLADE_TERRAIN.TILE_SET.get_source(0) as TileSetAtlasSource).texture
+	var sanitized_terrain := (world.terrain.shadowless_tile_set.get_source(0) as TileSetAtlasSource).texture.get_image()
+	var sanitized_forest := (world.terrain.shadowless_tile_set.get_source(1) as TileSetAtlasSource).texture
+	var mushrooms_share_sanitized_atlas := false
+	for prop: Dictionary in world.terrain.prop_feedback.props:
+		if prop.kind == &"mushroom":
+			var mushroom_sprite := prop.get("sprite") as Sprite2D
+			mushrooms_share_sanitized_atlas = mushroom_sprite != null \
+				and mushroom_sprite.texture.atlas == sanitized_forest
+			break
+	check(_count_color(sanitized_terrain, Rect2i(0, 96, 96, 96), Color8(59, 71, 49)) == 0
+		and _count_color(sanitized_terrain, Rect2i(96, 96, 96, 64), Color8(61, 68, 45)) == 0,
+		"the hut and bench lose only their authored oval palette pixels")
+	var legacy_tree_footing_pixels := _count_color(sanitized_terrain,
+		Rect2i(384, 96, 64, 64), Color8(95, 107, 98))
+	for color: Color in [Color8(105, 101, 102), Color8(104, 101, 101),
+			Color8(106, 101, 104), Color8(104, 101, 100), Color8(106, 102, 102)]:
+		legacy_tree_footing_pixels += _count_color(sanitized_terrain,
+			Rect2i(256, 96, 64, 64), color)
+	check(legacy_tree_footing_pixels == 0,
+		"legacy tree footing pixels are removed without cropping canopy or roots")
+	check(sanitized_forest != GLADE_TERRAIN.FOREST_PROPS_ATLAS and mushrooms_share_sanitized_atlas,
+		"forest props and extracted mushrooms share one sanitized atlas texture")
+	check(world.terrain._tile_set_without_baked_contact_ellipses() == world.terrain.shadowless_tile_set,
+		"sanitized atlas and TileSet copies are cached across repeated use")
+	for key: Variant in layer.casts:
+		var label := str(key)
+		if label.begins_with("tree:"):
+			tree_count += 1
+		elif label.begins_with("mushroom:"):
+			mushroom_count += 1
+		elif label.begins_with("garden:"):
+			garden_casts += 1
+	for cast: Dictionary in layer.casts.values():
+		if cast.atlas == terrain_atlas and cast.region.position.y in [256, 288] \
+				and cast.region.position.x < 320:
+			flat_tile_casts += 1
+	check(layer.casts.size() > 100,
+		"the whole glade contributes finite casts for above-ground scenery")
+	check(tree_count >= 10 and mushroom_count > 0,
+		"extracted trees and mushrooms join the forest-wide casts")
+	check(layer.casts.has("hut") and layer.casts.has("root-nook"),
+		"the hut and shared root nook cast with the forest props")
+	check(flat_tile_casts == 0,
+		"flat floor and garden-bed atlas tiles do not cast solid rectangular shadows")
+	check(layer.get_child_count() == 0,
+		"the scenery casts share one CanvasItem instead of adding shadow nodes")
+	var original_casts := layer.casts.duplicate(true)
+	world._refresh_decor()
+	check(layer.casts == original_casts,
+		"a repeated world refresh reuses unchanged cast records")
+	world.terrain.update_garden_plots([1, 0, 0])
+	for value: Variant in layer.casts.keys():
+		if str(value).begins_with("garden:"):
+			garden_casts += 1
+	check(garden_casts > 0, "growing garden crops receive small daylight casts")
+	world.terrain.update_garden_plots([0, 0, 0])
+	check(not layer.casts.has("garden:0"), "empty garden beds do not retain crop casts")
 
 func _check_lantern(world: GladeWorld) -> void:
 	var occluder := world.get_node_or_null("HutLanternOccluder") as LightOccluder2D
@@ -210,3 +263,11 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func _count_color(image: Image, area: Rect2i, color: Color) -> int:
+	var count := 0
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if image.get_pixel(x, y) == color:
+				count += 1
+	return count

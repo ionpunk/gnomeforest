@@ -4,7 +4,6 @@ extends Node2D
 signal interaction_feedback_requested(prop_kind: StringName, source: StringName, world_position: Vector2)
 
 const TILE_SIZE := 32
-const FOREST_ATLAS := preload("res://art/forest_props.png")
 const MUSHROOM_COLUMNS := [0, 1, 6]
 const CLICK_RADIUS := 30.0
 const CONTACT_RADIUS := 19.0
@@ -26,8 +25,10 @@ var _pressed_prop_key := ""
 var _resident_contacts: Dictionary = {}
 var _foreground_hut: Sprite2D
 var _foreground_oak: Sprite2D
+var _forest_atlas: Texture2D
 
 func initialize(floor_layer: TileMapLayer, old_growth: TileMapLayer) -> void:
+	_forest_atlas = (floor_layer.tile_set.get_source(1) as TileSetAtlasSource).texture
 	_extract_mushrooms(floor_layer)
 	_extract_trees(old_growth)
 
@@ -134,7 +135,8 @@ func _extract_mushrooms(layer: TileMapLayer) -> void:
 		layer.erase_cell(cell)
 		var key := "mushroom:%d:%d" % [cell.x, cell.y]
 		var position := Vector2(cell * TILE_SIZE) + Vector2(16.0, 16.0)
-		_add_prop(&"mushroom", key, FOREST_ATLAS, Rect2(atlas_cell * TILE_SIZE, Vector2i.ONE * TILE_SIZE), position)
+		_add_prop(&"mushroom", key, _forest_atlas,
+			Rect2(atlas_cell * TILE_SIZE, Vector2i.ONE * TILE_SIZE), position)
 
 func _extract_trees(layer: TileMapLayer) -> void:
 	var cells := layer.get_used_cells()

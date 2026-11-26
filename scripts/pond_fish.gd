@@ -19,7 +19,7 @@ var _swim_index := SWIM_STOPS.size() - 1
 
 func start_in_pond() -> void:
 	configure("ripple", "Ripple", "fish", preload("res://art/fish.png"))
-	ground_shadow.hide()
+	directional_shadow.hide()
 	offset = Vector2.ZERO
 	spot = habitat
 	position = spot
