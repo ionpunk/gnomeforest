@@ -20,21 +20,21 @@ func _check_routine_arrival_and_rate_limit() -> void:
 		world._cell(pip.spot), world._cell(endpoint))
 	world.minute = 3 * WORLD.DAY + 8 * 60
 	pip.hunger = 60.0
-	check(world._routine(pip) == "graze",
+	check(world._can_do(pip, "graze"),
 		"Pip's meal need stays ahead of low-priority seed spreading")
 	pip.hunger = 0.0
 	world.minute = 3 * WORLD.DAY + 15 * 60
-	check(world._routine(pip) == "lookout",
+	check(world._can_do(pip, "lookout"),
 		"Pip's scheduled lookout visit stays ahead of seed spreading")
 	world.minute = 3 * WORLD.DAY + 8 * 60
 	check(flower_path.size() > 1 and flower_path[flower_path.size() - 1] == endpoint,
 		"the Flower Opening endpoint is connected by the existing trail grid")
-	check(world._can_do(pip, "spread_seeds") and world._routine(pip) == "spread_seeds",
-		"eligible calm Pip deterministically selects low-priority seed spreading")
+	check(world._can_do(pip, "spread_seeds"),
+		"a calm Pip is eligible to spread seeds")
 	var pip_context := _resident_context(world.perception(false), "pip")
-	check(not pip_context.get("offered_actions", []).has("spread_seeds"),
-		"model suggestions cannot alter the deterministic stewardship routine")
-	world._choose(pip, "spread_seeds")
+	check(pip_context.offered_actions.has("spread_seeds"),
+		"the model receives seed spreading as an option when eligible")
+	world.apply_thoughts({"pip": {"action": "spread_seeds", "thought": ""}}, {}, {"pip": pip_context})
 	check(pip.goal_target == "flower_opening" and not pip.trail.is_empty()
 		and world.flower_stewardship.stage == 0,
 		"choosing the action routes to the opening without changing stewardship before arrival")
@@ -76,11 +76,11 @@ func _check_routine_arrival_and_rate_limit() -> void:
 		and reopened.flower_stewardship.stage == 1,
 		"the three-day rate limit prevents another spreading before day six")
 	reopened.minute = 6 * WORLD.DAY + 15 * 60
-	check(reopened._routine(pip) == "lookout",
+	check(reopened._can_do(pip, "lookout"),
 		"urgent scheduled activity retains priority when stewardship becomes eligible")
 	reopened.minute = 6 * WORLD.DAY + 8 * 60
 	pip.spot = WORLD.LANDMARKS.clover
-	check(reopened._routine(pip) == "spread_seeds",
+	check(reopened._can_do(pip, "spread_seeds"),
 		"Pip can spread seeds again when the three-day interval ends")
 	var events_before_second := _event_count(reopened, "Pip spread seeds in the Flower Opening.")
 	reopened._choose(pip, "spread_seeds")

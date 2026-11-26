@@ -35,8 +35,8 @@ func _initialize() -> void:
 		and reopened.inventory_count("pip", "clover_sprig") == 2,
 		"Pip's stacked sprigs survive reopening")
 	pip_again.hunger = 55.0
-	check(reopened._routine(pip_again) == "eat_clover_sprig",
-		"a hungry Pip chooses the saved sprig before shared forage")
+	check(reopened._can_do(pip_again, "eat_clover_sprig"),
+		"a hungry Pip can choose the saved sprig")
 	var stock_before: int = int(reopened.foods.clover)
 	pip_again.intent = "eat_clover_sprig"
 	reopened._arrive(pip_again)

@@ -44,7 +44,7 @@ func _check_offline_routines() -> void:
 		"terrestrial navigation keeps the swim area blocked")
 	var context: Array[Dictionary] = world.perception(false).filter(func(actor: Dictionary) -> bool:
 		return actor.id == fish.id)
-	check(context.size() == 1 and context[0].offered_actions.is_empty() and context[0].offered_goals.is_empty(),
+	check(context.size() == 1 and context[0].offered_actions.size() == 3 and "pond_swim" in context[0].offered_actions,
 		"Ripple receives thought context without terrestrial action offers")
 	world.apply_thoughts({fish.id: {"thought": "I can see ripples.", "action": "social"}}, {fish.id: ["social"]})
 	world._choose(fish, "den")
@@ -54,7 +54,13 @@ func _check_offline_routines() -> void:
 	var stays_in_water := true
 	var fed := false
 	var rested_at_home := false
+	var decisions := ["pond_swim", "pond_feed", "pond_rest"]
+	var issued := 0
 	for tick in GladeWorld.DAY * 2:
+		if world.ready_for_decision(fish):
+			var choice: String = decisions[issued % decisions.size()]
+			world.apply_thoughts({fish.id: {"thought": "At the pond.", "action": choice}}, {fish.id: [choice]})
+			issued += 1
 		world.advance()
 		fish.step_visual(GladeWorld.STEP * 0.35)
 		stays_in_water = stays_in_water and fish.trail.is_empty() and FISH.SWIM_BOUNDS.has_point(fish.spot) \
@@ -74,6 +80,7 @@ func _check_save_and_reopen() -> void:
 	var original := _open_world()
 	var fish := original.get_node("Ripple") as FISH
 	fish.habitat = Vector2(840, 85)
+	original._choose(fish, "pond_swim")
 	original.advance()
 	check(fish.intent == "pond_swim" and fish.spot != FISH.SWIM_STOPS[0] and original.persist(),
 		"save Ripple partway through a swim with a distinct habitat")

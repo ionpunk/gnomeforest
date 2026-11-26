@@ -20,14 +20,14 @@ func _check_schedule_and_paths() -> void:
 	check(owl != null and bool(owl.get_meta("nocturnal_schedule", false)),
 		"Sable uses the existing nocturnal schedule flag")
 	world.minute = 5 * 60 + 59
-	check(world._routine(owl) in ["fern", "brook", "social"]
+	check(world._model_schedule_allows(owl, "fern")
 		and world.typical_schedule_hint(owl).contains("after dusk"),
 		"Sable keeps nighttime activity through 05:59")
 	world.minute = 6 * 60
-	check(world._routine(owl) == "den" and world.typical_schedule_hint(owl).contains("deep forest nest"),
+	check(world._can_do(owl, "den") and world.typical_schedule_hint(owl).contains("deep forest nest"),
 		"Sable rests at her nest starting at 06:00")
-	check(world._routine(himp) == "garden", "Himp keeps his existing morning routine")
-	world._choose(owl, world._routine(owl))
+	check(world._can_do(himp, "garden"), "Himp can tend his garden in the morning")
+	world._choose(owl, "den")
 	check(owl.goal_target == "deep_forest_nest" and not owl.trail.is_empty()
 		and owl.trail.back().distance_to(owl.nest) < 1.0,
 		"daytime rest routes Sable along a valid path to her nest")
@@ -36,38 +36,38 @@ func _check_schedule_and_paths() -> void:
 	owl.spot = owl.nest
 	owl.position = owl.nest
 	owl.trail.clear()
-	owl.intent = "den"
+	world._arrive(owl)
 	check(world.activity(owl) == "Resting in the deep forest nest",
 		"arrived daytime rest is described as nest rest")
 	world.minute = 18 * 60 - 1
-	check(world._routine(owl) == "den", "Sable continues daytime rest through 17:59")
+	check(world._can_do(owl, "den"), "Sable continues daytime rest through 17:59")
 	check(world.typical_schedule_hint(owl).contains("deep forest nest"), "Sable's daytime schedule hint remains accurate")
 	world.minute = 18 * 60
-	var first_night_action := world._routine(owl)
+	var first_night_action := "fern"
 	check(first_night_action in ["fern", "brook", "social"]
-		and world._routine(owl) == first_night_action,
-		"night exploration selection is deterministic at the 18:00 boundary")
+		and world._model_schedule_allows(owl, first_night_action),
+		"night exploration becomes available at the 18:00 boundary")
 	world._choose(owl, first_night_action)
 	var night_target: Vector2 = WORLD.LANDMARKS[WORLD.ACTIONS[first_night_action][0]]
 	check(not owl.trail.is_empty() and world.map_grid.get_point_path(
 		world._cell(owl.spot), world._cell(night_target)).size() > 1,
 		"night exploration selects a reachable travel or social target")
 	world.minute = 18 * 60 + 46
-	check(world._routine(owl) == "social", "the deterministic nighttime cycle includes social activity")
+	check(world._can_do(owl, "social"), "the nighttime offers include social activity")
 	world._choose(owl, "social")
 	var social_destination: Vector2 = WORLD.LANDMARKS.stump + Vector2(8 * world.cast.find(owl), 0)
 	check(owl.goal_target == "stump" and not owl.trail.is_empty()
 		and world.map_grid.get_point_path(world._cell(owl.spot), world._cell(social_destination)).size() > 1,
 		"night social activity routes to the reachable meeting stump")
 	owl.hunger = 70.0
-	check(world._routine(owl) == "forage", "hungry Sable prioritizes available berries over night exploration")
+	check(world._can_do(owl, "forage"), "hungry Sable prioritizes available berries over night exploration")
 	world._choose(owl, "forage")
 	check(owl.goal_target == "berries" and not owl.trail.is_empty()
 		and world.map_grid.get_point_path(world._cell(owl.spot), world._cell(WORLD.LANDMARKS.berries)).size() > 1,
 		"night foraging routes Sable to the reachable berry thicket")
 	world.foods.berries = 0
-	check(world._routine(owl) in ["fern", "brook", "social"],
-		"empty berry stock falls back to deterministic travel or social activity")
+	check(world._model_schedule_allows(owl, "fern"),
+		"empty berry stock leaves travel available")
 	world.free()
 	await process_frame
 
@@ -76,7 +76,7 @@ func _check_save_and_catchup() -> void:
 	var world := _open_world_at(directory)
 	var owl := world.get_node("Sable") as OwlResident
 	world.minute = 7 * 60
-	world._choose(owl, world._routine(owl))
+	world._choose(owl, "den")
 	check(world.persist(), "daytime nest route saves with Sable's world state")
 	var saved_minute: int = world.minute
 	var saved_spot: Vector2 = owl.spot

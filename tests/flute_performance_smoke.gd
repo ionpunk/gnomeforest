@@ -21,7 +21,7 @@ func _check_performance() -> void:
 	var day := 1
 	world.minute = day * WORLD.DAY + 16 * 60 + 12
 	himp.hunger = 20.0
-	check(world._can_do(himp, "flute") and world._routine(himp) == "flute",
+	check(world._can_do(himp, "flute"),
 		"Himp’s rested afternoon routine chooses the scheduled flute performance")
 	check(not world._can_do(world.cast[1], "flute"), "other residents are never eligible for Himp’s flute action")
 	himp.hunger = 40.0

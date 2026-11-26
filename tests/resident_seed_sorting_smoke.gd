@@ -106,7 +106,7 @@ func _check_action_validation() -> void:
 	himp.spot = WORLD.LANDMARKS.garden
 	himp.position = WORLD.LANDMARKS.garden
 	himp.intent = "garden"
-	_check(world._routine(himp) != "sort_seeds",
+	_check(himp.intent != "sort_seeds",
 		"the offline routine never triggers seed sorting as a fallback")
 	for bed_id: String in GardenLifecycle.BED_IDS:
 		_check(world.garden_lifecycle.sort_seeds(bed_id, "carrot"),

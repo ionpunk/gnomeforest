@@ -130,8 +130,8 @@ func _check_world_memory() -> void:
 		and shared_records[0].day == 4 and shared_records[0].region == "Glade",
 		"a qualifying stump meeting shares only the companion's firsthand fact with provenance")
 	_check(himp.hunger == 72.0 and bramble.hunger == 10.0
-		and himp.thought.contains("sitting with Bramble"),
-		"weather sharing preserves hunger and the existing meeting thought")
+		and himp.last_companion_id == bramble.id and himp.thought.is_empty(),
+		"weather sharing preserves hunger and records the companion without writing a thought")
 	var himp_context: Dictionary = world.perception(false)[0]
 	_check(himp_context.get("memories", []).has(shared_records[0].fact)
 		and not himp_context.has("visitor_note"),

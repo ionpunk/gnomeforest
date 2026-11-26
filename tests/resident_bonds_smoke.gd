@@ -31,6 +31,8 @@ func _initialize() -> void:
 	himp.intent = "social"
 	pip.intent = "social"
 	world.minute += 60
+	for actor in [himp, pip]:
+		actor.until = world.minute + 36
 	world._check_social()
 	check(world._bond_score(himp, pip) == 1 and world._bond_score(pip, himp) == 1,
 		"a witnessed stump meeting raises both residents' bond scores")
@@ -38,6 +40,8 @@ func _initialize() -> void:
 		"a two-resident meeting records reciprocal companion memories")
 	for _meeting in range(GladeWorld.MAX_BOND_SCORE + 2):
 		world.minute += 46
+		for actor in [himp, pip]:
+			actor.until = world.minute + 36
 		world._check_social()
 	check(world._bond_score(himp, pip) == GladeWorld.MAX_BOND_SCORE
 		and world._bond_score(pip, himp) == GladeWorld.MAX_BOND_SCORE,
@@ -104,6 +108,8 @@ func _initialize() -> void:
 	reopened_bramble.spot = GladeWorld.LANDMARKS.stump
 	reopened_bramble.intent = "social"
 	reopened.minute += 60
+	for actor in [reopened_himp, reopened_bramble]:
+		actor.until = reopened.minute + 36
 	reopened._check_social()
 	check(reopened_himp.last_companion_id == reopened_bramble.id
 		and reopened._bond_score(reopened_himp, reopened_bramble) == 1,
@@ -116,6 +122,8 @@ func _initialize() -> void:
 	reopened_pip.intent = "social"
 	reopened_himp.last_companion_id = ""
 	reopened_himp.preferred_companion_id = reopened_pip.id
+	for actor in [reopened_himp, reopened_pip, reopened_bramble]:
+		actor.until = reopened.minute + 36
 	reopened._check_social()
 	check(reopened_himp.last_companion_id == reopened_pip.id,
 		"an accepted preference breaks an equal-bond tie among residents at the stump")

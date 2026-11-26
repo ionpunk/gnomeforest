@@ -218,8 +218,7 @@ func _check_validation_and_offline_rule() -> void:
 		if himp.intent in ["mine_work", "lay_ridge_stone"]:
 			break
 	_check(himp.intent not in ["mine_work", "lay_ridge_stone"]
-		and world._routine(himp) not in ["mine_work", "lay_ridge_stone"]
-		and world.inventory_count("himp", "ridge_stone") == 0,
+				and world.inventory_count("himp", "ridge_stone") == 0,
 		"unavailable inference never invents offline mine work or stone laying")
 	world.free()
 	await _cleanup(directory)

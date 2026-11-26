@@ -30,7 +30,6 @@ func _check_live_reply() -> bool:
 	himp.relationships["pip"] = 2
 	world.cast[1].relationships["himp"] = 2
 	world._set_thought(himp, "I was already thinking about the garden.")
-	world._choose(himp, "garden")
 	world.set_manual_weather(0)
 	var brain: GladeBrain = glade.brain
 	brain.configure({"mode": 1, "url": "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port(),
@@ -54,7 +53,7 @@ func _check_live_reply() -> bool:
 		and cloud_entry.world_context.needs.hunger_level == "satisfied"
 		and himp.recent_thoughts() == history, "cloud context and resident history keep full text")
 	check(cloud_entry.offered_goals.has({"activity": "brook", "target": "brook"})
-		and GladeBrain.SYSTEM.contains("goal copied from offered_goals")
+		and GladeBrain.SYSTEM.contains("action ID from offered_actions")
 		and cloud_entry.world_context.relationships == [{"resident": "Fluffy", "familiarity": 2}]
 		and GladeBrain.SYSTEM.contains("known relationships")
 		and GladeBrain.SYSTEM.contains("ID of a resident named in world_context.relationships"),
@@ -73,7 +72,6 @@ func _check_live_reply() -> bool:
 	]
 	trace_recent.reverse()
 	himp.restore_thought(trace_recent[0], trace_recent)
-	world._choose(himp, "garden")
 	var trace_response := "The carrots have put on another leaf. I'll check them again tomorrow. " \
 		+ "The hut smells faintly of rain. I'll keep tending them carefully."
 	var trace_outcome := await _reply(glade, server, {"himp": {"thought": trace_response}},
@@ -86,40 +84,31 @@ func _check_live_reply() -> bool:
 	check(glade.thought.text == "“%s”" % accepted_trace_thought
 		and glade.thought_history_label.text.contains(trace_recent[0]),
 		"the resident UI shows the accepted sentence as current and keeps prior text in history")
-	var first_line := "The glade feels like a good place to slow down."
-	var arrival_state := {"thought": ""}
-	var outcome := await _reply(glade, server, {"himp": {"thought": first_line, "action": "brook"}},
-		func() -> void:
-			check(glade.thought_requests.himp.activity.begins_with("Walking"), "timer captures the live traveling resident")
-			check("brook" in glade.thought_requests.himp.offered_actions, "the pending reply includes an offered action")
-			world._process(GladeWorld.STEP * 22 + 0.01)
-			check(himp.trail.is_empty() and world.activity(himp) == "Tending the garden", "the resident arrives during inference")
-			arrival_state.thought = himp.thought)
-	check(outcome, "the deterministic delayed inference fixture receives its response")
-	check(himp.thought == arrival_state.thought and himp.thought != first_line,
-		"a slow reply is discarded when the resident's activity and thought history have changed")
-	check(glade.brain_status == "No new current thoughts",
-		"discarding a stale batch is reported without replacing the last thought")
-	check(himp.intent == "garden", "a stale proposal cannot redirect the resident after arrival")
-	var current_line := "I can tend this patch a little longer."
-	outcome = await _reply(glade, server, {"himp": {"thought": current_line, "action": "brook"}},
-		func() -> void: check(world.leave_note("A new letter"), "an unread letter arrives during inference"))
-	check(outcome and himp.thought == current_line and himp.intent == "garden",
-		"the thought is delivered while the simulation independently rejects an action blocked by a new note")
-	var last_delivered := himp.thought
-	outcome = await _reply(glade, server, {"himp": {"thought": "The skies are clear."}},
-		func() -> void: world.set_manual_weather(1))
-	check(outcome and himp.thought == last_delivered and glade.brain_status == "No new current thoughts",
-		"a weather change rejects a stale reply and preserves the last delivered thought")
-	for note: Dictionary in world.notes:
-		note.read = true
-	var goal_line := "The brook can slow my thoughts for a while."
-	outcome = await _reply(glade, server, {"himp": {"thought": goal_line,
-		"goal": {"activity": "brook", "target": "brook"}}}, func() -> void: pass)
-	check(outcome and himp.thought == goal_line and himp.intent == "brook"
-		and himp.goal_activity == "brook" and himp.goal_target == "brook"
-		and not himp.trail.is_empty(),
-		"an inference goal with exact activity and target routes after current-state validation")
+	var decision := "I want to tend the garden."
+	var outcome := await _reply(glade, server, {"himp": {"thought": decision, "action": "garden"}},
+		func() -> void: world.advance())
+	check(outcome and himp.intent == "garden" and not himp.trail.is_empty() and himp.thought == decision,
+		"a model tick selects a reachable garden interaction")
+	var garden_before := world.garden
+	outcome = await _reply(glade, server, {"himp": {"thought": "Switching now.", "action": "brook"}},
+		func() -> void: check(not glade.thought_requests.has("himp"), "traveling residents skip the next batch"))
+	check(outcome and himp.intent == "garden" and himp.thought == decision, "unsolicited entries cannot interrupt a route")
+	for step in 130:
+		world.advance()
+	check(world.garden == garden_before + 1 and world.ready_for_decision(himp) and himp.thought == decision,
+		"one approved route delivers exactly one effect and waits without authoring a thought")
+	var next := world.perception(false, true)[0]
+	check(next.last_action_result.contains("tended") and next.recent_thoughts.back() == decision,
+		"the next tick sees the actual result and preceding intention")
+	var goal_line := "I want to stay by the carrots."
+	outcome = await _reply(glade, server, {"himp": {"thought": goal_line, "goal": {"activity": "garden", "target": "bogus"}}}, func() -> void: pass)
+	check(outcome and himp.thought == goal_line and world.ready_for_decision(himp) and world.garden == garden_before + 1,
+		"an unoffered target leaves Himp waiting")
+	outcome = await _reply(glade, server, {"himp": {"thought": decision, "action": "garden"}}, func() -> void: pass)
+	check(outcome and world.garden == garden_before + 2 and glade.brain.available,
+		"a repeated thought can accompany a new validated action at the same location")
+	for step in 25:
+		world.advance()
 	var catch_up_line := "The evening is quiet around my den."
 	check(himp.thought_bubble.visible, "the accepted inference thought is visible before catch-up")
 	outcome = await _reply(glade, server, {"himp": {"thought": catch_up_line}},
@@ -131,6 +120,14 @@ func _check_live_reply() -> bool:
 		and not himp.thought_bubble.visible,
 		"accepted raw thought updates history and selected UI without leaving the prior bubble visible during catch-up")
 	world._catching_up = false
+	var garden_after := world.garden
+	outcome = await _reply(glade, server, {"himp": {"action": "garden"}}, func() -> void:
+		world.minute = 22 * 60)
+	check(outcome and world.garden == garden_after and world.ready_for_decision(himp)
+		and himp.thought == catch_up_line, "an action from the daytime offer cannot start after dark")
+	outcome = await _reply(glade, server, {"himp": {"action": "rest"}}, func() -> void: pass)
+	check(outcome and himp.intent == "rest" and not world.ready_for_decision(himp)
+		and himp.thought == catch_up_line, "a valid action can arrive without a new thought")
 	glade.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(absolute_directory):

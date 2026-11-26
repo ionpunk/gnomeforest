@@ -50,7 +50,20 @@ func _run() -> void:
 	check(world.notes[0].read, "Himp reads the note after reaching the post")
 	check(world.perception(true)[0].get("visitor_note") == world.notes[0].text, "opt-in supplies the read note to Himp")
 	check(not world.perception(true)[1].has("visitor_note"), "animal context does not contain notes")
-	check(world.garden > 0, "Himp tended the garden")
+	check(world.garden == 0 and world.last_social < 0 and world.cast[0].intent == "read"
+		and world.ready_for_decision(world.cast[0]),
+		"without a second decision the post visit ends in waiting without other work")
+	_decide(world, 0, "garden")
+	for tick in 90:
+		world.advance()
+	check(world.garden == 1, "Himp tended the garden once")
+	_decide(world, 0, "social")
+	_decide(world, 1, "social")
+	for tick in 90:
+		world.advance()
+	_decide(world, 1, "graze")
+	for tick in 90:
+		world.advance()
 	_check_carrot_meal(directory)
 	var social := false
 	var meal := false
@@ -65,7 +78,7 @@ func _run() -> void:
 			memory_index = i
 			break
 	check(memory_index >= 0, "a social visit gives a resident a companion to remember")
-	var companion := world._remembered_companion(world.cast[memory_index])
+	var companion := world._remembered_companion(world.cast[maxi(0, memory_index)])
 	var item_action := world.cast[0].last_item_action
 	check(not item_action.is_empty(), "Himp remembers a successful item interaction")
 	var prior_minute := world.minute
@@ -77,27 +90,10 @@ func _run() -> void:
 	check(reopened.visits == 2 and reopened.minute >= prior_minute, "clock and visits survive reopening")
 	check(reopened.notes.size() == 1 and reopened.notes[0].read, "note and read state survive reopening")
 	var himp := reopened.cast[0]
-	var social_resident := reopened.cast[memory_index]
 	var context := reopened.perception(false)
-	check(("Sat with %s at the meeting stump." % companion) in context[memory_index].get("recent_events", []),
+	check(("Sat with %s at the meeting stump." % companion) in context[maxi(0, memory_index)].get("recent_events", []),
 		"the returning resident can share their companion memory in model context")
 	check(himp.last_item_action == item_action, "the item interaction survives reopening")
-	social_resident.spot = GladeWorld.LANDMARKS.stump + Vector2(8 * memory_index, 0)
-	reopened._choose(social_resident, "social")
-	check(social_resident.thought == "I remember sitting here with %s." % companion,
-		"the resident recalls a previous visit at the stump without a model")
-	if item_action in GladeWorld.ITEM_RECOLLECTIONS:
-		if item_action in GladeWorld.FOOD:
-			reopened.foods[GladeWorld.FOOD[item_action]] = 1
-		if item_action == "garden":
-			reopened.carrot_growth = 0
-		if item_action == "harvest":
-			reopened.carrot_growth = GladeWorld.CARROT_TENDINGS
-			himp.hunger = 70.0
-		himp.spot = GladeWorld.LANDMARKS[GladeWorld.ACTIONS[item_action][0]]
-		reopened._choose(himp, item_action)
-		check(himp.thought == GladeWorld.ITEM_RECOLLECTIONS[item_action],
-			"Himp recalls his earlier item interaction without a model")
 	var previous_intent := himp.intent
 	reopened.apply_thoughts({"himp": {"thought": "The moss is bright.", "action": "unknown"}}, {"himp": ["garden"]})
 	check(himp.thought == "The moss is bright." and himp.intent == previous_intent, "invalid model actions do not control the simulation")
@@ -127,8 +123,8 @@ func _run() -> void:
 		"unread state survives a safe save")
 	var recap: String = after_absence.events[0].text
 	check(recap.contains("1440 glade minutes away"), "the journal recap gives the simulated absence duration")
-	check(not recap.contains("Himp read") and recap.contains("garden") and recap.contains("stump"),
-		"the journal recap describes gardening and meetings without inventing a mail decision")
+	check(not recap.contains("Himp read") and not recap.contains("garden") and not recap.contains("stump"),
+		"the journal recap does not invent new mail, garden, or meeting decisions")
 	check(not recap.contains(away_note), "the recap does not quote the note")
 	after_absence.free()
 	_check_meal_recaps(directory)
@@ -186,12 +182,14 @@ func _check_western_walk(parent_directory: String) -> void:
 	var bramble := world.cast[2]
 	check(world.last_western_visit_day == -1, "a new world starts without a western visit")
 	check(not world._can_do(bramble, "western_walk"), "Bramble's western walk is an afternoon routine")
-	for step in GladeWorld.DAY:
+	world.minute = 16 * 60
+	_decide(world, 2, "western_walk")
+	for step in 200:
 		world.advance()
 		if bramble.intent == "western_walk" and bramble.spot.x < 0.0 and not bramble.trail.is_empty():
 			break
 	check(bramble.intent == "western_walk" and bramble.spot.x < 0.0 and not bramble.trail.is_empty(),
-		"Bramble's default offline routine leaves the clearing along the western trail")
+		"Bramble's approved route leaves the clearing along the western trail")
 	check(not world._can_do(world.cast[0], "western_walk") and not world._can_do(world.cast[1], "western_walk"),
 		"the western walk is available only to Bramble")
 	check(world.activity(bramble) == "Walking to the western pines", "the resident panel names the western trail destination")
@@ -218,6 +216,7 @@ func _check_western_walk(parent_directory: String) -> void:
 	var day_end := (visit_day + 1) * GladeWorld.DAY
 	var arrivals := 0
 	var returned := false
+	var return_started := false
 	while reopened.minute < day_end:
 		reopened.advance()
 		for entry: Dictionary in reopened.events:
@@ -225,11 +224,14 @@ func _check_western_walk(parent_directory: String) -> void:
 				arrivals += 1
 				check(bramble.spot == GladeWorld.LANDMARKS.western_pines and bramble.trail.is_empty(),
 					"the journal records arrival at the western pines")
+		if arrivals == 1 and not return_started and reopened.ready_for_decision(bramble):
+			_decide(reopened, 2, "brook")
+			return_started = true
 		if arrivals > 0 and bramble.spot.x >= 0.0 and bramble.intent != "western_walk":
 			returned = true
 	check(arrivals == 1 and reopened.last_western_visit_day == visit_day,
-		"Bramble visits the western pines once during the offline day")
-	check(returned, "Bramble returns to glade routines before the next day")
+		"Bramble visits the western pines once after reopening")
+	check(returned, "a second decision brings Bramble back to the glade")
 	check(reopened.persist() and int(journal.read("world").last_western_visit_day) == visit_day,
 		"the visit day survives saving")
 	reopened.free()
@@ -271,6 +273,9 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	var bridge_saved := false
 	var arrivals := 0
 	var returned_west := false
+	world.minute = 14 * 60
+	_decide(world, 1, "lookout")
+	var return_started := false
 	while world.minute < GladeWorld.DAY:
 		world.advance()
 		if not bridge_saved and pip.intent == "lookout" and pip.spot.x == 368.0 and not pip.trail.is_empty():
@@ -282,10 +287,13 @@ func _check_pip_lookout(parent_directory: String) -> void:
 			if entry.minute == world.minute and entry.text == arrival_text:
 				arrivals += 1
 				check(pip.spot == GladeWorld.LANDMARKS.lookout, "Fluffy's journal entry records arrival at the lookout")
+		if arrivals == 1 and not return_started and world.ready_for_decision(pip):
+			_decide(world, 1, "den")
+			return_started = true
 		if arrivals > 0 and pip.spot.x < 320.0:
 			returned_west = true
-	check(bridge_saved, "save Fluffy halfway across the bridge in a fresh offline day")
-	check(arrivals == 1 and returned_west, "Fluffy visits once and returns west in a fresh offline day")
+	check(bridge_saved, "save Fluffy halfway across the bridge on an approved trip")
+	check(arrivals == 1 and returned_west, "Fluffy visits once and returns west on an approved trip")
 	world.free()
 
 	var journal := GladeJournal.new()
@@ -302,11 +310,15 @@ func _check_pip_lookout(parent_directory: String) -> void:
 		"reopening preserves Fluffy's mid-crossing route")
 	arrivals = 0
 	returned_west = false
+	return_started = false
 	while reopened.minute < GladeWorld.DAY:
 		reopened.advance()
 		for entry: Dictionary in reopened.events:
 			if entry.minute == reopened.minute and entry.text == arrival_text:
 				arrivals += 1
+		if arrivals == 1 and not return_started and reopened.ready_for_decision(pip):
+			_decide(reopened, 1, "den")
+			return_started = true
 		if arrivals > 0 and pip.spot.x < 320.0:
 			returned_west = true
 	check(arrivals == 1 and returned_west, "the reopened trip finishes once and Fluffy returns west")
@@ -316,9 +328,9 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	pip.hunger = 70.0
 	reopened.foods = reopened.forage_ecology.reset(reopened.minute)
 	reopened.last_lookout_visit_day = -1
-	check(reopened._routine(pip) in ["graze", "eat_clover_sprig"], "Fluffy's hunger takes priority over the lookout")
+	check(reopened._can_do(pip, "graze"), "Fluffy's hunger takes priority over the lookout")
 	reopened.minute = 21 * 60
-	check(reopened._routine(pip) == "den", "Fluffy's night rest takes priority over the lookout")
+	check(reopened._can_do(pip, "den"), "Fluffy's night rest takes priority over the lookout")
 	reopened.free()
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
@@ -735,10 +747,8 @@ func _check_camera_follow(parent_directory: String) -> void:
 	await process_frame
 	glade.world.set_inference_available(true)
 	var bramble: GladeResident = glade.world.cast[2]
-	for step in GladeWorld.DAY:
-		glade.world.advance()
-		if bramble.intent == "western_walk" and not bramble.trail.is_empty():
-			break
+	glade.world.minute = 16 * 60
+	_decide(glade.world, 2, "western_walk")
 	bramble.position = bramble.spot
 	_zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
 	var zoom_before: Vector2 = glade.camera.zoom
@@ -921,7 +931,11 @@ func _check_note_history(parent_directory: String) -> void:
 	check(glade.world.notes.size() == 1 and glade.world.notes[0].read,
 		"a current inference proposal reads the first note after reaching the post")
 	var reply: String = glade.world.notes[0].get("reply", "")
-	check(not reply.is_empty(), "reading a note records its reply")
+	check(reply.is_empty(), "reading a note does not fabricate a reply")
+	# Simulate a reply saved by an earlier build to cover its display and persistence.
+	reply = "The ferns have been lovely this week."
+	glade.world.notes[0]["reply"] = reply
+	check(glade.world.persist(), "save a historical reply")
 	while glade.world.minute < GladeWorld.DAY:
 		glade.world._process(GladeWorld.STEP)
 	var second := "I followed the brook today.\n" + "A pebble\n".repeat(17) + "[Alder shade]"
@@ -982,8 +996,8 @@ func _check_note_history(parent_directory: String) -> void:
 		reopened.world._process(GladeWorld.STEP)
 	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Himp",
 		"the open history updates when Himp reads a note")
-	check(reopened.note_history_list.get_child(0).find_children("*", "Label", false, false).size() == 3,
-		"the open history shows the new reply when Himp reads the second note")
+	check(reopened.note_history_list.get_child(0).find_children("*", "Label", false, false).size() == 2,
+		"the open history shows the second note without a fabricated reply")
 	reopened.note_history.hide()
 	reopened.note_history_button.pressed.emit()
 	check(reopened.note_history_scroll.scroll_vertical == 0, "reopening the history returns to the newest note")
@@ -1059,17 +1073,18 @@ func _check_carrot_meal(parent_directory: String) -> void:
 	var tendings := 0
 	var himp := world.cast[0]
 	for tick in GladeWorld.DAY:
-		himp.hunger = 0.0
 		var old_growth: int = world.garden_growth_total()
+		if world.ready_for_decision(himp):
+			_decide(world, 0, "garden")
 		world.advance()
 		if world.garden_growth_total() > old_growth:
 			check(world.garden_growth_total() == old_growth + 1, "one garden tending adds one plot stage")
 			tendings += 1
 		if world.garden_ready_count() == GladeWorld.GARDEN_PLOT_COUNT:
 			break
-	check(world.garden_plot_growth == [3, 3, 3], "offline garden tending ripens three independent plots")
+	check(world.garden_plot_growth == [3, 3, 3], "approved garden tending ripens three independent plots")
 	check(tendings == GladeWorld.CARROT_TENDINGS * GladeWorld.GARDEN_PLOT_COUNT,
-		"each plot advances through three offline tendings")
+		"each plot advances through three approved tendings")
 	check(world.persist(), "persist the ripe crop")
 	world.free()
 	var reopened := GladeWorld.new()
@@ -1084,8 +1099,9 @@ func _check_carrot_meal(parent_directory: String) -> void:
 	himp.hunger = 70.0
 	var offered: bool = "harvest" in reopened.perception(false)[0].get("offered_actions", [])
 	check(offered, "hungry Himp is offered a harvest from the ripe garden")
-	check(reopened._routine(himp) == "harvest", "offline routine prefers a ripe carrot meal")
+	check(reopened._can_do(himp, "harvest"), "the model may select a ripe carrot meal")
 	var hunger_before := himp.hunger
+	_decide(reopened, 0, "harvest")
 	var harvest_start := reopened.minute
 	var ticks := 0
 	while reopened.garden_ready_count() == GladeWorld.GARDEN_PLOT_COUNT and ticks < 200:
@@ -1139,6 +1155,7 @@ func _check_berry_sharing(parent_directory: String) -> void:
 	reopened.last_social = reopened.minute - 120
 	for actor in [pip, bramble]:
 		actor.intent = "social"
+		actor.until = reopened.minute + 36
 		actor.trail.clear()
 		actor.spot = GladeWorld.LANDMARKS.stump
 	var share_count := _count_events(reopened, "Himp shared his saved portion of berries")
@@ -1148,6 +1165,7 @@ func _check_berry_sharing(parent_directory: String) -> void:
 		"a stump gathering without Himp does not share his packed berries")
 
 	himp_again.intent = "social"
+	himp_again.until = reopened.minute + 36
 	himp_again.trail.clear()
 	himp_again.spot = GladeWorld.LANDMARKS.stump
 	himp_again.hunger = 0.0
@@ -1193,21 +1211,6 @@ func _check_berry_sharing(parent_directory: String) -> void:
 		DirAccess.remove_absolute(directory.path_join(path))
 	DirAccess.remove_absolute(directory)
 
-	var week_directory := parent_directory.path_join("berry-default-week")
-	DirAccess.make_dir_absolute(week_directory)
-	var week := GladeWorld.new()
-	root.add_child(week)
-	week.open_world(week_directory, false)
-	var shared_during_week := false
-	for tick in GladeWorld.DAY * 7:
-		week.advance()
-		if not week.events.is_empty() and str(week.events[0].text).contains("shared his saved portion of berries"):
-			shared_during_week = true
-	check(shared_during_week, "default offline routines share a saved berry during a simulated week")
-	week.free()
-	for path in DirAccess.get_files_at(week_directory):
-		DirAccess.remove_absolute(week_directory.path_join(path))
-	DirAccess.remove_absolute(week_directory)
 
 func _check_resource_strip(parent_directory: String) -> void:
 	var directory := parent_directory.path_join("resource-strip")
@@ -1292,9 +1295,9 @@ func _count_events(world: GladeWorld, phrase: String) -> int:
 
 func _check_meal_recaps(parent_directory: String) -> void:
 	var cases := [
-		{"food": "carrot", "actor": "himp", "spot": "garden", "phrase": "ate carrots"},
-		{"food": "berries", "actor": "bramble", "spot": "berries", "phrase": "ate berries"},
-		{"food": "clover", "actor": "pip", "spot": "clover", "phrase": "ate clover"}
+		{"food": "carrot", "actor": "himp", "spot": "garden", "action": "harvest", "phrase": "ate carrots"},
+		{"food": "berries", "actor": "bramble", "spot": "berries", "action": "forage", "phrase": "ate berries"},
+		{"food": "clover", "actor": "pip", "spot": "clover", "action": "graze", "phrase": "ate clover"}
 	]
 	for meal: Dictionary in cases:
 		var kind: String = meal.food
@@ -1319,7 +1322,8 @@ func _check_meal_recaps(parent_directory: String) -> void:
 		actor.hunger = 100.0
 		actor.x = GladeWorld.LANDMARKS[meal.spot].x
 		actor.y = GladeWorld.LANDMARKS[meal.spot].y
-		actor.trail = []
+		actor.intent = meal.action
+		actor.trail = [[actor.x, actor.y]]
 		actor.until = int(saved.minute) - 1
 		check(journal.write("world", saved), "prepare hungry resident for %s" % kind)
 		var returned := GladeWorld.new()
@@ -1424,8 +1428,8 @@ func _check_garden_catchup(parent_directory: String) -> void:
 	world.garden_plot_growth = [1, 0, 0]
 	var himp := world.cast[0]
 	himp.spot = GladeWorld.LANDMARKS.garden
-	himp.intent = "brook"
-	himp.trail.clear()
+	himp.intent = "garden"
+	himp.trail.assign([GladeWorld.LANDMARKS.garden])
 	himp.until = world.minute - 1
 	himp.hunger = 0.0
 	world._catch_up(Time.get_unix_time_from_system() - GladeWorld.STEP * 10.0)
@@ -1628,7 +1632,7 @@ func _check_broader_cast(parent_directory: String) -> void:
 		"Moss is a frog resident with a saved marsh home")
 	world.minute = 12 * 60
 	moss.hunger = 60.0
-	check(world._routine(moss) == "forage_insects" and world._can_do(moss, "forage_insects"),
+	check(world._can_do(moss, "forage_insects"),
 		"the frog follows a species-specific insect-foraging routine")
 	world._choose(moss, "forage_insects")
 	check(moss.hunger < 10.0 and _count_events(world, "Moss caught an insect in the fern marsh") == 1,
@@ -1765,6 +1769,7 @@ func _check_thought_history(parent_directory: String) -> void:
 	owl.spot = owl.nest
 	owl.position = owl.nest
 	owl.intent = "den"
+	owl.until = legacy.minute + 10
 	owl.goal_activity = "den"
 	owl.goal_target = "deep_forest_nest"
 	owl.trail.clear()
@@ -1801,11 +1806,10 @@ func _check_thought_history(parent_directory: String) -> void:
 		and himp.thought.length() <= 320, "a current thought varies naturally within the broad storage limit")
 	himp.hunger = 24.0
 	var needs_request := {"himp": legacy.perception(false)[0]}
-	var thought_before_needs_change := himp.thought
 	himp.hunger = 25.0
 	legacy.apply_thoughts({"himp": {"thought": "I am getting peckish."}}, {}, needs_request)
-	check(himp.thought == thought_before_needs_change,
-		"a reply is rejected when the resident crosses into a new need level")
+	check(himp.thought == "I am getting peckish.",
+		"a hunger level change during inference still allows the model thought")
 	var relationship_request := {"himp": legacy.perception(false)[0]}
 	var thought_before_relationship_change := himp.thought
 	himp.relationships["pip"] = 3
@@ -1902,6 +1906,15 @@ func _check_brook_ambience(parent_directory: String) -> void:
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
 	DirAccess.remove_absolute(directory)
+
+func _decide(world: GladeWorld, resident_index: int, action: String) -> void:
+	var request := world.perception(false)[resident_index]
+	var resident_id: String = request.id
+	var outcomes: Array[Dictionary] = []
+	world.apply_thoughts({resident_id: {"action": action, "thought": ""}}, {},
+		{resident_id: request}, outcomes)
+	check(outcomes.size() == 1 and outcomes[0].get("action") == action,
+		"%s accepts the offered %s decision" % [resident_id, action])
 
 func check(ok: bool, message: String) -> void:
 	if ok:

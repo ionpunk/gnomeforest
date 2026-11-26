@@ -109,6 +109,7 @@ func _run_source_checks() -> void:
 		actor.spot = WORLD.LANDMARKS.stump
 		actor.position = actor.spot
 		actor.intent = "social"
+		actor.until = world.minute + 36
 		actor.trail.clear()
 	world.shared_path_project = {"pair": ["himp", "pip"], "first_meeting_day": 1,
 		"start_day": 2, "last_progress_day": 4, "stage": 2, "completion_day": -1}
