@@ -35,15 +35,14 @@ func portrait_texture() -> Texture2D:
 func ready_in_pond(minute: int) -> bool:
 	return intent.is_empty() or (spot == _destination() and minute >= until)
 
-func choose_pond_action(action: String, minute: int) -> void:
+func choose_pond_action(action: String, minute: int) -> bool:
 	if not ROUTINES.has(action):
-		return
+		return false
 	intent = action
 	goal_activity = action
 	if action == "pond_swim":
 		_swim_index = (_swim_index + 1) % SWIM_STOPS.size()
-	if spot == _destination():
-		_finish_in_pond(minute)
+	return spot == _destination() and _finish_in_pond(minute)
 
 func advance_in_pond(minute: int) -> bool:
 	hunger = minf(100.0, hunger + 0.32)

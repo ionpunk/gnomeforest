@@ -30,11 +30,11 @@ func _check_routine_arrival_and_rate_limit() -> void:
 	check(flower_path.size() > 1 and flower_path[flower_path.size() - 1] == endpoint,
 		"the Flower Opening endpoint is connected by the existing trail grid")
 	check(world._can_do(pip, "spread_seeds"),
-		"eligible calm Pip deterministically selects low-priority seed spreading")
+		"a calm Pip is eligible to spread seeds")
 	var pip_context := _resident_context(world.perception(false), "pip")
-	check(not pip_context.get("offered_actions", []).has("spread_seeds"),
-		"model suggestions cannot alter the deterministic stewardship routine")
-	world._choose(pip, "spread_seeds")
+	check(pip_context.offered_actions.has("spread_seeds"),
+		"the model receives seed spreading as an option when eligible")
+	world.apply_thoughts({"pip": {"action": "spread_seeds", "thought": ""}}, {}, {"pip": pip_context})
 	check(pip.goal_target == "flower_opening" and not pip.trail.is_empty()
 		and world.flower_stewardship.stage == 0,
 		"choosing the action routes to the opening without changing stewardship before arrival")

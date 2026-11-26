@@ -807,7 +807,8 @@ func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 
 func _choose(actor: GladeResident, action: String) -> void:
 	if actor is POND_FISH:
-		actor.choose_pond_action(action, minute)
+		if actor.choose_pond_action(action, minute):
+			record("Ripple caught a midge in the pond shallows.")
 		return
 	var route := _route_for_action(actor, action)
 	if route.is_empty():
@@ -1828,10 +1829,10 @@ func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
 		"description": "A nearby tree rustled after the visitor touched it."}
 
 func _thought_request_is_current(actor: GladeResident, request: Dictionary) -> bool:
-	# A slow model may cross a hunger threshold or see a neighbor walk away.
-	# Recheck the selected interaction separately against the live simulation.
+	# Hunger changes while the model is thinking. Live action checks still enforce meal requirements.
 	return request.get("recent_thoughts") == actor.recent_thoughts() \
 		and request.get("activity") == activity(actor) \
+		and request.get("relationships") == _thought_relationships(actor) \
 		and request.get("weather") == WEATHER_CYCLE.weather_name(weather_cycle.weather_type) \
 		and request.get("day") == int(minute / DAY) + 1
 
@@ -1849,14 +1850,14 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			outcome.reason = "No response entry for this resident"
 			continue
 		var entry: Variant = batch.get(actor.id)
-		if not entry is Dictionary or not entry.get("thought") is String:
+		if not entry is Dictionary or not entry.get("thought", "") is String:
 			outcome.reason = "Expected an object with a string thought"
 			continue
 		var request: Dictionary = requests.get(actor.id, {})
 		if not ready_for_decision(actor):
 			outcome.reason = "Resident state changed while inference was running"
 			continue
-		var thought_text: String = entry.thought.strip_edges().replace("\r\n", " ") \
+		var thought_text: String = str(entry.get("thought", "")).strip_edges().replace("\r\n", " ") \
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
 		thought_text = _remove_recent_thought_sentences(actor, thought_text)
 		if not thought_text.is_empty() and (request.is_empty() or _thought_request_is_current(actor, request)):
@@ -2131,7 +2132,8 @@ func _restore(saved: Dictionary) -> void:
 	var actors: Dictionary = saved.get("actors", {})
 	for actor in cast:
 		actor.relationships.clear()
-		var state: Dictionary = actors.get(actor.id, {})
+		var saved_actor: Variant = actors.get(actor.id)
+		var state: Dictionary = saved_actor if saved_actor is Dictionary else {}
 		actor.last_action_result = str(state.get("last_action_result", ""))
 		if actor is POND_FISH:
 			if not state.is_empty():

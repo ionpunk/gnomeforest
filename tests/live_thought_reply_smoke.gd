@@ -120,6 +120,14 @@ func _check_live_reply() -> bool:
 		and not himp.thought_bubble.visible,
 		"accepted raw thought updates history and selected UI without leaving the prior bubble visible during catch-up")
 	world._catching_up = false
+	var garden_after := world.garden
+	outcome = await _reply(glade, server, {"himp": {"action": "garden"}}, func() -> void:
+		world.minute = 22 * 60)
+	check(outcome and world.garden == garden_after and world.ready_for_decision(himp)
+		and himp.thought == catch_up_line, "an action from the daytime offer cannot start after dark")
+	outcome = await _reply(glade, server, {"himp": {"action": "rest"}}, func() -> void: pass)
+	check(outcome and himp.intent == "rest" and not world.ready_for_decision(himp)
+		and himp.thought == catch_up_line, "a valid action can arrive without a new thought")
 	glade.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(absolute_directory):

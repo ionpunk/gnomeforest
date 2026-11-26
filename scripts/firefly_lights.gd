@@ -49,7 +49,7 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	for node: Node in get_tree().get_nodes_in_group(SHADOW_OCCLUDER_GROUP):
-		if node is Node2D:
+		if node is Node2D and get_parent().is_ancestor_of(node):
 			_shadow_occluders.append(node as Node2D)
 	var light_texture := _make_light_texture()
 	for index in FIREFLY_SPOTS.size():

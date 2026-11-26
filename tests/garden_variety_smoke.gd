@@ -199,11 +199,11 @@ func _check_world_roundtrip_and_carrot_behavior() -> void:
 	check(turnip_world.meals_eaten.turnip == 1 and turnip_world.meals_eaten.carrot == 0
 		and turnip_himp.hunger == 2.0
 		and turnip_himp.last_item_action == "turnip_harvest"
-		and turnip_himp.thought == "That turnip was sweet and just right."
+		and turnip_himp.thought.is_empty()
 		and _event_count(turnip_world, "Himp harvested and ate a turnip.") == turnip_events_before + 1,
 		"turnip harvest records one crop-specific event, memory key, count, and meal")
-	check(turnip_world._remember_item(turnip_himp, "turnip_harvest")
-		== "I remember the tender turnip I grew in the autumn garden."
+	check("I remember the tender turnip I grew in the autumn garden."
+		in turnip_world.recent_memories(turnip_himp)
 		and turnip_world.meals_eaten.turnip == 1,
 		"a later recollection names the turnip without incrementing its meal count")
 	var turnip_events_after := _event_count(turnip_world, "Himp harvested and ate a turnip.")

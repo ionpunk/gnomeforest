@@ -292,6 +292,8 @@ func report_resident_update(outcomes: Array[Dictionary]) -> void:
 		var reason := str(outcome.get("reason", ""))
 		if outcome.has("action"):
 			actions += 1
+			if not bool(outcome.get("applied", false)):
+				result = "action applied"
 			reason += "; accepted " + str(outcome.action)
 		details.append("%s: %s%s" % [resident_id, result,
 			" (%s)" % reason if not reason.is_empty() else ""])

@@ -114,8 +114,8 @@ func _initialize() -> void:
 	(glade.get("resident_tabs") as TabContainer).current_tab = 2
 	world._process(GladeWorld.STEP)
 	check(world.himp_noticed_visitor_acorn and world.notes[0].read
-		and not str(world.notes[0].get("reply", "")).is_empty(),
-		"one ordinary post visit notices the acorn and still reads/replies to the note")
+		and str(world.notes[0].get("reply", "")).is_empty(),
+		"one ordinary post visit notices the acorn and reads the note without fabricating a reply")
 	check(GladeWorld.MOVED_VISITOR_ACORN_MEMORY in world.recent_memories(himp),
 		"Himp's journal records the factual nearby keepsake memory")
 	check((glade.get("memory_text") as Label).text.contains(GladeWorld.MOVED_VISITOR_ACORN_MEMORY),
@@ -124,7 +124,7 @@ func _initialize() -> void:
 		and GladeWorld.MOVED_VISITOR_ACORN_MEMORY in world.recent_memories(himp),
 		"moving the acorn later does not rewrite Himp's earlier location memory")
 	check(not world._can_do(himp, "read"), "Himp does not repeatedly revisit an already noticed keepsake")
-	check(world.persist(), "save the noticed acorn and note reply")
+	check(world.persist(), "save the noticed acorn and read status")
 	glade.call("_refresh")
 	glade.queue_free()
 	await process_frame
@@ -141,8 +141,8 @@ func _initialize() -> void:
 		"the visible acorn and Himp's notice survive reopening")
 	check(GladeWorld.MOVED_VISITOR_ACORN_MEMORY in reopened_world.recent_memories(reopened_world.cast[0])
 		and bool(reopened_world.notes[0].read)
-		and not str(reopened_world.notes[0].get("reply", "")).is_empty(),
-		"the keepsake memory and existing note reply both survive reopening")
+		and str(reopened_world.notes[0].get("reply", "")).is_empty(),
+		"the keepsake memory and note read status both survive reopening")
 	reopened.queue_free()
 	await process_frame
 
