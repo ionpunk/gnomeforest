@@ -52,7 +52,9 @@ func _check_audio() -> bool:
 	check(not audio.play_cue(&"clover_nibble", Vector2.ZERO), "the same cue has a longer repetition limit")
 	var visitor_tree := _prop_spot(world.terrain.prop_feedback, &"tree")
 	world.terrain.prop_feedback.interact_at(visitor_tree, &"visitor")
-	check(not audio.playing, "visitor prop clicks do not play character cues")
+	check(audio.playing and audio.stream == ACTION_AUDIO._streams[&"tree_shake"],
+		"visitor tree clicks play the quiet scenery cue")
+	await _wait_milliseconds(ACTION_AUDIO.MIN_CUE_GAP_MS + 60)
 	var tree_spot := _prop_spot(world.terrain.prop_feedback, &"tree", 1)
 	pip.spot = tree_spot
 	world.terrain.prop_feedback.step_contacts([pip])

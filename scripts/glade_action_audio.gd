@@ -52,11 +52,11 @@ func play_cue(cue: StringName, world_position: Vector2) -> bool:
 	return true
 
 func on_prop_interaction(prop_kind: StringName, source: StringName, world_position: Vector2) -> void:
-	if source != &"resident":
-		return
-	if prop_kind == &"tree":
+	if prop_kind == &"tree" and source == &"visitor":
+		play_cue(&"tree_shake", world_position)
+	elif prop_kind == &"tree" and source == &"resident":
 		play_cue(&"leaf_rustle", world_position)
-	elif source == &"resident" and prop_kind == &"mushroom":
+	elif prop_kind == &"mushroom":
 		play_cue(&"mushroom_tap", world_position)
 
 static func _make_cue(cue: StringName) -> AudioStreamWAV:
