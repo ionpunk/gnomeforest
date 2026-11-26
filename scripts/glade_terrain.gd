@@ -244,6 +244,7 @@ const BERRY_THICKET_NOISE_SEED := 24821
 const BERRY_THICKET_TINT := Color(1.18, 0.86, 0.92)
 const DEEP_FOREST_GROUND_BOUNDS := Rect2i(-16, -1, 12, 13)
 const DEEP_FOREST_NOISE_SEED := 8387
+const DEEP_FOREST_TREE_SEED := 186
 
 const VETERAN_TREES := [
 	Vector2i(-6, -4), Vector2i(-2, -3), Vector2i(3, -3), Vector2i(8, -2),
@@ -344,6 +345,7 @@ var shared_path_project_stage := -1
 var seasonal_accent_cells: Array[Vector2i] = []
 var seasonal_accent_season := ""
 var seasonal_accent_atlas := Vector2i(-1, -1)
+var deep_forest_tree_seed := DEEP_FOREST_TREE_SEED
 
 func _ready() -> void:
 	z_index = -2
@@ -854,8 +856,14 @@ func _paint_forest(
 		var row_offset := absi(hash(y)) % 2
 		for x in range(BOUNDS.position.x + row_offset, BOUNDS.end.x - 1, 2):
 			var cell := Vector2i(x, y)
+			var base_footprint := Rect2i(cell, Vector2i(2, 2))
+			var deep_forest_candidate := base_footprint.intersects(DEEP_FOREST_BOUNDS)
+			if deep_forest_candidate:
+				cell += _deep_forest_tree_jitter(cell, deep_forest_tree_seed)
 			var variation := absi(hash(cell))
 			var footprint := Rect2i(cell, Vector2i(2, 2))
+			if deep_forest_candidate and not DEEP_FOREST_GROUND_BOUNDS.encloses(footprint):
+				continue
 			if footprint.intersects(POND_CLEARING):
 				continue
 			if footprint.intersects(MOONLIT_CLEARING_OPEN_AREA):
@@ -866,9 +874,14 @@ func _paint_forest(
 			if clearing_offset.length_squared() < 0.90 or variation % 7 == 0:
 				continue
 			if _crosses_route(footprint, trails, brook) or _has_tiles(footprint, old_growth) \
-					or _has_tiles(footprint, pocket_props):
+					or _has_tiles(footprint, pocket_props) or _has_tiles(footprint, layer):
 				continue
 			_stamp(layer, cell, Vector2i(6 + 2 * (variation % 4), 3), footprint.size)
+
+static func _deep_forest_tree_jitter(cell: Vector2i, seed_value: int) -> Vector2i:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(cell + Vector2i(seed_value, seed_value * 3))
+	return Vector2i(rng.randi_range(-1, 1), rng.randi_range(-1, 1))
 
 func _crosses_route(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer) -> bool:
 	return _has_tiles(area, trails) or _has_tiles(area, brook)
