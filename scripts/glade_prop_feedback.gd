@@ -11,6 +11,7 @@ const CONTACT_RELEASE_RADIUS := 28.0
 const EFFECT_COOLDOWN := 0.35
 const FOREGROUND_OAK := "tree:0:8"
 const FOREGROUND_TREE_VISUAL_ANCHOR := Vector2(6, 0)
+const SMALL_GROUND_TREE_REGION := Rect2(Vector2(96, 96), Vector2(96, 96))
 const COVERED_ALPHA := 0.45
 const TREE_OCCLUDER_ROW_STEP := 4
 const MUSHROOM_OCCLUDER_ROW_STEP := 2
@@ -26,6 +27,8 @@ var _pressed_prop_key := ""
 var _resident_contacts: Dictionary = {}
 var _foreground_hut: Sprite2D
 var _foreground_oak: Sprite2D
+var _foreground_nook: Sprite2D
+var _foreground_trees: Array[Dictionary] = []
 var _forest_atlas: Texture2D
 
 func initialize(floor_layer: TileMapLayer, old_growth: TileMapLayer) -> void:
@@ -36,26 +39,41 @@ func initialize(floor_layer: TileMapLayer, old_growth: TileMapLayer) -> void:
 func set_up_foreground(world: Node2D, hut: Sprite2D) -> void:
 	_foreground_hut = hut
 	world.add_child(hut)
-	var oak_index := _prop_index_for_key(FOREGROUND_OAK)
-	if oak_index < 0:
-		return
-	var pivot: Node2D = props[oak_index].pivot
-	pivot.reparent(world)
-	# A four-pixel overhang reaches the walkable edge south of the glade.
-	pivot.position += Vector2(4, 4)
-	_foreground_oak = props[oak_index].sprite
-	_foreground_oak.position += FOREGROUND_TREE_VISUAL_ANCHOR
-	var occluder := pivot.get_node_or_null("FireflyShadowOccluder") as LightOccluder2D
-	if occluder != null:
-		occluder.position += FOREGROUND_TREE_VISUAL_ANCHOR
-	var atlas_texture := _foreground_oak.texture as AtlasTexture
-	var terrain := get_parent() as Node
-	if terrain != null and atlas_texture != null:
-		var size := atlas_texture.region.size
-		terrain.call("_register_daylight_cast", atlas_texture.atlas, atlas_texture.region,
-			pivot.position - Vector2(4, 4) + FOREGROUND_TREE_VISUAL_ANCHOR,
-			Vector2(-size.x * 0.5, -size.y + 12.0),
-			"tree:%s" % str(props[oak_index].key))
+	for prop in props:
+		if prop.kind != &"tree":
+			continue
+		var sprite := prop.sprite as Sprite2D
+		var atlas_texture := sprite.texture as AtlasTexture
+		if atlas_texture == null or atlas_texture.region == SMALL_GROUND_TREE_REGION:
+			continue
+		var pivot := prop.pivot as Node2D
+		pivot.reparent(world)
+		_foreground_trees.append({"sprite": sprite, "pivot": pivot})
+		if str(prop.key) != FOREGROUND_OAK:
+			continue
+		# Keep the pilot's tested walkable overhang and align its visual shadow.
+		pivot.position += Vector2(4, 4)
+		_foreground_oak = sprite
+		_foreground_oak.position += FOREGROUND_TREE_VISUAL_ANCHOR
+		var occluder := pivot.get_node_or_null("FireflyShadowOccluder") as LightOccluder2D
+		if occluder != null:
+			occluder.position += FOREGROUND_TREE_VISUAL_ANCHOR
+		var terrain := get_parent() as Node
+		if terrain != null:
+			var size := atlas_texture.region.size
+			terrain.call("_register_daylight_cast", atlas_texture.atlas, atlas_texture.region,
+				pivot.position - Vector2(4, 4) + FOREGROUND_TREE_VISUAL_ANCHOR,
+				Vector2(-size.x * 0.5, -size.y + 12.0),
+				"tree:%s" % str(prop.key))
+	var terrain := get_parent() as Node2D
+	var nook := terrain.get_node_or_null("SharedRootNook") as Sprite2D if terrain != null else null
+	if nook != null:
+		nook.reparent(world)
+		var footing := nook.texture.get_height() * 0.5
+		nook.position.y += footing
+		nook.offset.y -= footing
+		nook.z_index = 0
+		_foreground_nook = nook
 
 func _process(delta: float) -> void:
 	var terrain := get_parent() as Node2D
@@ -67,9 +85,11 @@ func _process(delta: float) -> void:
 		step_contacts(actors as Array)
 		if _foreground_hut != null:
 			_fade_foreground(_foreground_hut, _foreground_hut.global_position.y, actors, delta)
-		if _foreground_oak != null:
-			var pivot := _foreground_oak.get_parent() as Node2D
-			_fade_foreground(_foreground_oak, pivot.global_position.y, actors, delta)
+		if _foreground_nook != null:
+			_fade_foreground(_foreground_nook, _foreground_nook.global_position.y, actors, delta)
+		for tree in _foreground_trees:
+			var pivot := tree.pivot as Node2D
+			_fade_foreground(tree.sprite as Sprite2D, pivot.global_position.y, actors, delta)
 	for prop in props:
 		prop.cooldown = maxf(0.0, float(prop.cooldown) - delta)
 

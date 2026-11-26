@@ -1,0 +1,111 @@
+{
+  "ticket": "GH-190",
+  "eligible": [
+    {
+      "id": "HimpHut",
+      "kind": "existing 3x3 landmark",
+      "sort_anchor": "existing foundation origin",
+      "coverage": "existing opaque roof test"
+    },
+    {
+      "id": "SharedRootNook",
+      "kind": "64x64 root den landmark",
+      "sort_anchor": "bottom foundation at x=88, y=160",
+      "coverage": "opaque-pixel resident samples"
+    },
+    {
+      "id": "tree:-6:-4",
+      "kind": "96x96 tree",
+      "atlas_origin": [96, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:-2:-3",
+      "kind": "96x96 tree",
+      "atlas_origin": [0, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:3:-3",
+      "kind": "96x96 tree",
+      "atlas_origin": [0, 96],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:13:-4",
+      "kind": "96x96 tree",
+      "atlas_origin": [384, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:-2:1",
+      "kind": "legacy terrain-atlas tree",
+      "atlas_origin": [96, 256],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:15:2",
+      "kind": "96x96 tree",
+      "atlas_origin": [288, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:0:8",
+      "kind": "96x96 tree",
+      "atlas_origin": [96, 0],
+      "footprint": "existing 3x3 navigation cells",
+      "note": "foreground fade pilot; its four-pixel walkable overhang stays intact"
+    },
+    {
+      "id": "tree:8:9",
+      "kind": "96x96 tree",
+      "atlas_origin": [192, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:-5:9",
+      "kind": "96x96 tree",
+      "atlas_origin": [384, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:44:-10",
+      "kind": "96x96 tree",
+      "atlas_origin": [0, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:48:-10",
+      "kind": "96x96 tree",
+      "atlas_origin": [96, 0],
+      "footprint": "existing 3x3 navigation cells"
+    },
+    {
+      "id": "tree:52:-10",
+      "kind": "96x96 tree",
+      "atlas_origin": [192, 0],
+      "footprint": "existing 3x3 navigation cells"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "tree:-3:12",
+      "kind": "compact native 32x32 snag in a legacy 96x96 slot",
+      "reason": "floor prop, too short to cover a resident body; keep on the terrain prop layer"
+    },
+    {
+      "kind": "mushrooms, logs, stumps, one-cell plants, stones, and small floor props",
+      "reason": "low contact-feedback props without a canopy-sized opaque overlap"
+    },
+    {
+      "kind": "grass, trails, brook, pond, garden, and regional ground images",
+      "reason": "walkable ground and terrain presentation; retain existing layers"
+    }
+  ],
+  "preserved": [
+    "all tall tree and snag nine-cell terrain stamps are erased before sprite rendering, so no duplicate remains",
+    "all tree navigation footprints stay at their existing 3x3 grid cells",
+    "firefly occluders and daylight cast registrations stay with the existing tree visuals",
+    "prop pivots remain available to touch feedback"
+  ]
+}
