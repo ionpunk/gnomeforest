@@ -4,6 +4,8 @@ const WORLD := preload("res://scripts/world.gd")
 const TERRAIN := preload("res://scripts/glade_terrain.gd")
 
 var failures := 0
+var capture_directory := ""
+var capture_camera: Camera2D
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -13,14 +15,25 @@ func _run() -> void:
 	var directory := ProjectSettings.globalize_path(
 		"res://.development/gnome-132/navigation-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(directory)
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		capture_directory = args[0]
+		DirAccess.make_dir_recursive_absolute(capture_directory)
 	_use_cached_ground_test_textures()
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
+	if not capture_directory.is_empty():
+		root.size = Vector2i(1200, 760)
+		capture_camera = Camera2D.new()
+		capture_camera.name = "MovementCaptureCamera"
+		world.add_child(capture_camera)
+		capture_camera.make_current()
+		await process_frame
 
 	_check_collision_sources(world)
 	_check_navigation(world)
-	_check_smooth_waypoints(world)
+	await _check_smooth_waypoints(world)
 	world.free()
 	await process_frame
 	await _check_save_and_catch_up(directory)
@@ -267,24 +280,95 @@ func _check_smooth_waypoints(world: GladeWorld) -> void:
 	var start := resident.spot
 	resident.reset_visual_position()
 	resident.intent = "brook"
-	resident.trail = [start + Vector2(8, 0), start + Vector2(16, 0)]
-	check(is_equal_approx(resident.movement_speed() * WORLD.STEP,
-		8.0 * sqrt(2.0)), "the displayed maximum pace matches a diagonal waypoint interval")
+	check(is_equal_approx(resident.movement_speed() * WORLD.STEP, 8.0),
+		"the displayed resident pace keeps the existing cardinal speed as its baseline")
+	if not capture_directory.is_empty():
+		resident.trail = [start + Vector2(8, 0), start + Vector2(16, 0)]
+		resident.advance_trail(WORLD.STEP * 0.5)
+		await _capture_movement(resident, "straight")
+		resident.spot = start
+		resident.position = start
+		resident.reset_visual_position()
+	resident.trail = [start + Vector2(8, 0)]
+	world.advance()
+	check(resident.spot == start + Vector2(8, 0) and resident.trail.is_empty()
+		and resident.position == resident.spot,
+		"a cardinal waypoint completes in one simulation tick")
 
+	resident.spot = start
+	resident.position = start
+	resident.reset_visual_position()
+	var diagonal := start + Vector2(8, 8)
+	resident.trail = [diagonal, diagonal + Vector2(8, 0)]
 	world.advance()
-	resident.step_visual(WORLD.STEP * 0.5)
-	check(resident.position.distance_to(start + Vector2(4, 0)) < 0.01
-		and resident.animation == &"walk_right",
-		"the resident animates continuously through the first half-waypoint")
-	resident.step_visual(WORLD.STEP * 0.5)
-	check(resident.position.distance_to(start + Vector2(8, 0)) < 0.01,
-		"the resident reaches the waypoint at the next simulation cadence")
-	var waypoint := resident.spot
+	check(resident.spot == start and resident.trail.front() == diagonal
+		and is_equal_approx(resident.position.distance_to(start), 8.0),
+		"a diagonal advances the same world distance as a cardinal tick")
+	if not capture_directory.is_empty():
+		await _capture_movement(resident, "diagonal")
+	resident.step_visual(0.0, 0.3)
+	check(resident.position.x > diagonal.x and resident.position.y > diagonal.y - 0.01,
+		"render interpolation carries leftover time around a diagonal turn")
+	if not capture_directory.is_empty():
+		await _capture_movement(resident, "turn")
 	world.advance()
-	resident.step_visual(0.05)
-	check(resident.position.distance_to(waypoint) > 0.01
-		and resident.animation == &"walk_right",
-		"the next waypoint starts immediately without a tile-stop gap")
+	check(resident.position.x > diagonal.x and resident.spot == diagonal
+		and not resident.trail.is_empty(),
+		"a diagonal turn carries leftover simulation time into the next edge")
+	world.advance()
+	check(resident.position == resident.spot and resident.spot == diagonal + Vector2(8, 0)
+		and resident.trail.is_empty(), "the mixed route reaches its final waypoint without drift")
+
+	var cardinal_route: Array[Vector2] = []
+	for step in range(1, 8):
+		cardinal_route.append(start + Vector2(step * 8, 0))
+	var diagonal_route: Array[Vector2] = []
+	for step in range(1, 6):
+		diagonal_route.append(start + Vector2(step * 8, step * 8))
+	var mixed_route: Array[Vector2] = []
+	for step in range(1, 5):
+		mixed_route.append(start + Vector2(step * 8, step * 8))
+	mixed_route.append(start + Vector2(40, 32))
+	var cardinal_ticks := _ticks_for_route(world, resident, cardinal_route, start)
+	var diagonal_ticks := _ticks_for_route(world, resident, diagonal_route, start)
+	var mixed_ticks := _ticks_for_route(world, resident, mixed_route, start)
+	var cardinal_seconds := cardinal_ticks * WORLD.STEP
+	var diagonal_seconds := diagonal_ticks * WORLD.STEP
+	var mixed_seconds := mixed_ticks * WORLD.STEP
+	check(absf(cardinal_seconds - diagonal_seconds) <= WORLD.STEP + 0.001
+		and absf(cardinal_seconds - mixed_seconds) <= WORLD.STEP + 0.001,
+		"equivalent-distance cardinal, diagonal, and mixed routes finish within one tick")
+	resident.spot = start
+	resident.position = start
+	resident.reset_visual_position()
+	resident.trail = [start + Vector2(8, 0)]
+	var paused_minute := world.minute
+	world._interactive = false
+	world._process(WORLD.STEP)
+	check(world.minute == paused_minute and resident.spot == start and not resident.trail.is_empty(),
+		"pausing freezes route progress")
+	world._interactive = true
+	world.advance()
+	check(resident.spot == start + Vector2(8, 0) and resident.trail.is_empty(),
+		"resuming continues at the unchanged cardinal pace")
+
+func _ticks_for_route(world: GladeWorld, resident: GladeResident, route: Array[Vector2], start: Vector2) -> int:
+	resident.spot = start
+	resident.position = start
+	resident.reset_visual_position()
+	resident.trail.assign(route)
+	var ticks := 0
+	while not resident.trail.is_empty() and ticks < 100:
+		world.advance()
+		ticks += 1
+	return ticks
+
+func _capture_movement(resident: GladeResident, label: String) -> void:
+	capture_camera.position = resident.position
+	capture_camera.force_update_scroll()
+	await process_frame
+	var path := capture_directory.path_join(label + ".png")
+	check(root.get_texture().get_image().save_png(path) == OK, "save %s movement capture" % label)
 
 func _check_save_and_catch_up(directory: String) -> void:
 	var world: GladeWorld = WORLD.new()

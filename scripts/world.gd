@@ -554,8 +554,7 @@ func advance() -> void:
 			continue
 		actor.hunger = minf(100.0, actor.hunger + 0.56)
 		if not actor.trail.is_empty():
-			actor.begin_visual_step(actor.trail.pop_front())
-			if actor.trail.is_empty():
+			if actor.advance_trail(STEP):
 				_arrive(actor)
 	_check_social()
 	_observe_weather_memories()

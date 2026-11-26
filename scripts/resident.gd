@@ -62,6 +62,7 @@ var facing := "down"
 var _visual_target := Vector2.ZERO
 var _visual_step_start := Vector2.ZERO
 var _visual_step_elapsed := VISUAL_STEP_SECONDS
+var _visual_step_active := false
 
 func configure(identity: String, display_name: String, kind: String, sheet: Texture2D) -> void:
 	id = identity
@@ -208,23 +209,82 @@ func _build_thought_bubble() -> void:
 	thought_bubble.hide()
 
 func begin_visual_step(next_spot: Vector2) -> void:
-	_visual_step_start = position
-	spot = next_spot
+	_visual_step_start = spot
 	_visual_target = next_spot
 	_visual_step_elapsed = 0.0
+	_visual_step_active = true
+
+func advance_trail(delta: float) -> bool:
+	var remaining := delta
+	while remaining > 0.0 and not trail.is_empty():
+		if not _visual_step_active:
+			begin_visual_step(trail.front())
+		var duration := _visual_target.distance_to(_visual_step_start) / movement_speed()
+		var time_to_arrival := duration - _visual_step_elapsed
+		var step_time := minf(remaining, time_to_arrival)
+		_visual_step_elapsed += step_time
+		remaining -= step_time
+		if _visual_step_elapsed + 0.000001 < duration:
+			break
+		spot = _visual_target
+		trail.pop_front()
+		_visual_step_start = spot
+		_visual_target = spot
+		_visual_step_elapsed = 0.0
+		_visual_step_active = false
+	_update_path_presentation(remaining)
+	return trail.is_empty() and not _visual_step_active
 
 func reset_visual_position() -> void:
 	position = spot
 	_visual_target = spot
 	_visual_step_start = spot
-	_visual_step_elapsed = VISUAL_STEP_SECONDS
+	_visual_step_elapsed = 0.0
+	_visual_step_active = false
 	play("idle_" + facing)
 
 func movement_speed() -> float:
-	# A* can advance diagonally, so this is the fastest per-step pace shown in Attributes.
-	return PATH_NODE_SPACING * sqrt(2.0) / VISUAL_STEP_SECONDS
+	return PATH_NODE_SPACING / VISUAL_STEP_SECONDS
+
+func _update_path_presentation(preview_seconds: float) -> void:
+	var start: Vector2 = spot
+	var target: Vector2 = _visual_target
+	if not _visual_step_active:
+		target = trail[0] if not trail.is_empty() else spot
+	var elapsed := _visual_step_elapsed if _visual_step_active else 0.0
+	var time_left: float = preview_seconds
+	var next_index := 1
+	while target != start:
+		var duration := start.distance_to(target) / movement_speed()
+		var available := duration - elapsed
+		if time_left + 0.000001 < available:
+			elapsed += time_left
+			time_left = 0.0
+			break
+		time_left = maxf(0.0, time_left - available)
+		start = target
+		if next_index >= trail.size():
+			target = start
+			break
+		target = trail[next_index]
+		next_index += 1
+		elapsed = 0.0
+	var movement := target - start
+	if movement.length_squared() > 0.0:
+		position = start.lerp(target, clampf(elapsed / (movement.length() / movement_speed()), 0.0, 1.0))
+		if absf(movement.x) > absf(movement.y):
+			facing = "left" if movement.x < 0 else "right"
+		else:
+			facing = "up" if movement.y < 0 else "down"
+		play("walk_" + facing)
+	else:
+		position = spot
+		play("idle_" + facing)
 
 func step_visual(delta: float, elapsed_in_step := -1.0) -> void:
+	if species != "fish":
+		_update_path_presentation(maxf(0.0, elapsed_in_step))
+		return
 	# Keep direct spot updates (including the pond fish) on the same smooth cadence.
 	if spot != _visual_target:
 		_visual_target = spot

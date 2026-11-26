@@ -247,7 +247,9 @@ func _check_western_walk(parent_directory: String) -> void:
 		"an earlier western walk stays out of a quiet return recap")
 	quiet_return.free()
 
-	saved["saved_at"] = Time.get_unix_time_from_system() - (saved_trail.size() + 2.2) * GladeWorld.STEP
+	var saved_position := Vector2(saved.actors.bramble.x, saved.actors.bramble.y)
+	saved["saved_at"] = Time.get_unix_time_from_system() - (
+		_route_tick_budget(saved_position, saved_trail) + 2.2) * GladeWorld.STEP
 	check(journal.write("world", saved), "age a save to finish the western walk during catch-up")
 	var caught_up := GladeWorld.new()
 	root.add_child(caught_up)
@@ -1560,12 +1562,12 @@ func _check_east_bridge(parent_directory: String) -> void:
 		"the brook remains impassable beside the bridge")
 	var visitor := world.cast[0]
 	world._choose(visitor, "lookout")
-	for step in visitor.trail.size() + 1:
+	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
 	check(visitor.spot == GladeWorld.LANDMARKS.lookout and visitor.trail.is_empty(),
 		"an offline resident crosses the bridge and reaches the lookout")
 	world._choose(visitor, "rest")
-	for step in visitor.trail.size() + 1:
+	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
 	check(visitor.spot == GladeWorld.LANDMARKS.home and visitor.trail.is_empty(),
 		"the resident returns to the glade over the same bridge")
@@ -1604,7 +1606,7 @@ func _check_pond(parent_directory: String) -> void:
 	var resident := world.cast[0]
 	resident.trail.assign(Array(path).slice(1))
 	resident.intent = "rest"
-	for step in path.size():
+	for step in _route_tick_budget(resident.spot, resident.trail):
 		world.advance()
 	check(resident.spot == shore and resident.trail.is_empty(), "resident walks from the glade to the pond shore offline")
 	resident.trail.clear()
@@ -1906,6 +1908,14 @@ func _check_brook_ambience(parent_directory: String) -> void:
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
 	DirAccess.remove_absolute(directory)
+
+func _route_tick_budget(start: Vector2, route: Array) -> int:
+	var distance := 0.0
+	var previous := start
+	for point: Vector2 in route:
+		distance += previous.distance_to(point)
+		previous = point
+	return ceili(distance / GladeResident.PATH_NODE_SPACING)
 
 func _decide(world: GladeWorld, resident_index: int, action: String) -> void:
 	var request := world.perception(false)[resident_index]
