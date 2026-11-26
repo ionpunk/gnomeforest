@@ -654,7 +654,7 @@ func _build_resident_ui(hud: Control) -> void:
 	attribute_content.add_theme_constant_override("separation", 5)
 	attribute_page.add_child(attribute_content)
 	var attributes := _resident_attribute_grid(attribute_content)
-	for label in ["Species", "Nocturnal", "Movement speed", "Abilities"]:
+	for label in ["Species", "Nocturnal", "Movement speed", "Wanderlust", "Abilities"]:
 		_add_resident_attribute(attributes, label)
 	attribute_content.add_child(HSeparator.new())
 	attribute_content.add_child(_label("Personality · 1 low, 5 high", 14, GOLD))
@@ -1379,6 +1379,7 @@ func _refresh() -> void:
 	resident_attributes["Species"].text = resident.species.capitalize()
 	resident_attributes["Nocturnal"].text = "Yes" if bool(resident.get_meta("nocturnal_schedule", false)) else "No"
 	resident_attributes["Movement speed"].text = "Up to %.0f px/s" % resident.movement_speed()
+	resident_attributes["Wanderlust"].text = "%.1f×" % world.wanderlust_multiplier(resident)
 	resident_attributes["Abilities"].text = resident.profile_abilities()
 	for trait_name in GladeResident.PROFILE_TRAITS:
 		resident_attributes[trait_name].text = "%d / 5" % resident.profile_rating(trait_name)

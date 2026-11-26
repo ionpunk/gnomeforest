@@ -7,6 +7,20 @@ signal character_sound_requested(cue: StringName, world_position: Vector2)
 const STEP := GladeResident.VISUAL_STEP_SECONDS
 const DAY := 1440
 const START := 7 * 60 + 20
+# The default reaches the threshold in 6.5 days; species scale this to about 5–8 days.
+const WANDERLUST_THRESHOLD := 6.5 * DAY
+const WANDERLUST_RAIN_RATE := 0.5
+const WANDERLUST_MIN_DISTANCE := 20.0 * 32.0
+const WANDERLUST_ACTION_MINUTES := 20
+const WANDERLUST_EXPLORATION_MINUTES := DAY
+const WANDERLUST_SPECIES_MULTIPLIERS := {"wolf": 1.3, "hedgehog": 0.8}
+const WANDERLUST_HOME_TARGETS := {
+	"himp": "home", "pip": "clover", "bramble": "den", "moss": "marsh"
+}
+const WANDERLUST_OUTBOUND := "outbound"
+const WANDERLUST_STAYING := "staying"
+const WANDERLUST_RETURNING := "returning"
+const WANDERLUST_RETURN_AFTER_ACTION := "return_after_action"
 const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
 const RIDGE_CAIRN_SIGHT_RADIUS := 96.0
 const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
@@ -97,7 +111,8 @@ const ACTIONS := {
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
-	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", 8]
+	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", 8],
+	"explore": ["distant woodland", "Exploring a distant part of the forest", WANDERLUST_ACTION_MINUTES]
 }
 const MOVABLE_ITEM_PUSHES := {
 	"push_acorn_north": {"item": "visitor_acorn", "direction": Vector2i(0, -1), "name": "acorn_north", "direction_name": "north"},
@@ -181,10 +196,10 @@ const MODEL_SCHEDULE_POLICY := {
 	],
 	"nocturnal": [
 		{"start": 360, "end": 1080, "actions": ["den"]},
-		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social",
+		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social", "explore",
 			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
 			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
-		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social",
+		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social", "explore",
 			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
 			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
 	],
@@ -292,6 +307,7 @@ var carrot_growth: int:
 		garden_plot_growth = [normalized_growth, normalized_growth, normalized_growth]
 		garden_lifecycle.sync_growth_stages(garden_plot_growth)
 var minute := START
+var wanderlust_seed := 0
 var manual_sun_angle_active := false
 var manual_sun_angle_degrees := 0.0
 var visits := 0
@@ -393,6 +409,11 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	_add_habitat_resident("wolfy", preload("res://art/wolfy.png"))
 	_add_habitat_resident("rowan", preload("res://art/rowan.png"))
 	var saved := journal.read("world")
+	var saved_wanderlust_seed: Variant = saved.get("wanderlust_seed")
+	if _is_exact_integer_variant(saved_wanderlust_seed):
+		wanderlust_seed = int(saved_wanderlust_seed)
+	elif wanderlust_seed == 0:
+		wanderlust_seed = randi()
 	var previous_minute := minute
 	var recap := ""
 	if not saved.is_empty():
@@ -566,6 +587,134 @@ func _seed_new_habitat_bonds(saved_actors: Dictionary) -> void:
 func set_inference_available(available: bool) -> void:
 	inference_available = available
 
+func wanderlust_multiplier(actor: GladeResident) -> float:
+	# Unlisted species use a neutral 1.0× baseline derived from stable species identity.
+	return float(WANDERLUST_SPECIES_MULTIPLIERS.get(actor.species, 1.0))
+
+func _wanderlust_home_target(actor: GladeResident) -> String:
+	if actor is OWL_RESIDENT:
+		return "deep_forest_nest"
+	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if not habitat.is_empty():
+		return str(habitat.home)
+	return str(WANDERLUST_HOME_TARGETS.get(actor.id, ""))
+
+func _wanderlust_home_position(actor: GladeResident) -> Vector2:
+	if actor is OWL_RESIDENT:
+		return actor.nest
+	var target := _wanderlust_home_target(actor)
+	return LANDMARKS.get(target, actor.spot)
+
+func _wanderlust_destination_candidates(actor: GladeResident) -> Array[Vector2]:
+	var home := _wanderlust_home_position(actor)
+	var minimum_distance_squared := WANDERLUST_MIN_DISTANCE * WANDERLUST_MIN_DISTANCE
+	var candidates: Array[Vector2] = []
+	for y in range(map_grid.region.position.y, map_grid.region.end.y):
+		for x in range(map_grid.region.position.x, map_grid.region.end.x):
+			var cell := Vector2i(x, y)
+			if map_grid.is_point_solid(cell):
+				continue
+			var destination := Vector2(cell) * map_grid.cell_size.x
+			if not GLADE_TERRAIN.WORLD_BOUNDS.has_point(destination) \
+					or destination.distance_squared_to(home) < minimum_distance_squared:
+				continue
+			candidates.append(destination)
+	return candidates
+
+func _choose_wanderlust_destination(actor: GladeResident) -> Variant:
+	var candidates := _wanderlust_destination_candidates(actor)
+	if candidates.is_empty():
+		return null
+	var random := RandomNumberGenerator.new()
+	random.seed = hash("%d:%s:%d" % [wanderlust_seed, actor.id, actor.wanderlust_trips])
+	return candidates[random.randi_range(0, candidates.size() - 1)]
+
+func _advance_wanderlust(actor: GladeResident) -> void:
+	match actor.wanderlust_phase:
+		WANDERLUST_OUTBOUND:
+			return
+		WANDERLUST_STAYING:
+			if minute >= actor.wanderlust_stay_until:
+				_begin_wanderlust_return(actor)
+			return
+		WANDERLUST_RETURN_AFTER_ACTION:
+			if actor.trail.is_empty() and actor.until <= minute:
+				_begin_wanderlust_return(actor)
+			return
+		WANDERLUST_RETURNING:
+			if actor.trail.is_empty():
+				_begin_wanderlust_return(actor)
+			return
+	var rain_rate := WANDERLUST_RAIN_RATE if _wanderlust_is_raining() else 1.0
+	actor.wanderlust_progress = minf(WANDERLUST_THRESHOLD,
+		actor.wanderlust_progress + wanderlust_multiplier(actor) * rain_rate)
+
+func _wanderlust_is_raining() -> bool:
+	if not _catching_up and weather_cycle.manual_override:
+		return weather_cycle.weather_type == WEATHER_CYCLE.WeatherType.DRIZZLE
+	return WEATHER_CYCLE.weather_for_day(int(minute / DAY)) == WEATHER_CYCLE.WeatherType.DRIZZLE
+
+func _start_wanderlust_trip(actor: GladeResident, destination: Vector2) -> bool:
+	var home_target := _wanderlust_home_target(actor)
+	var cell := _cell(destination)
+	if actor is POND_FISH or home_target.is_empty() or not GLADE_TERRAIN.WORLD_BOUNDS.has_point(destination) \
+			or not map_grid.region.has_point(cell) \
+			or destination.distance_to(_wanderlust_home_position(actor)) < WANDERLUST_MIN_DISTANCE \
+			or actor.wanderlust_phase != "":
+		return false
+	actor.wanderlust_trips += 1
+	actor.wanderlust_progress = 0.0
+	actor.wanderlust_phase = WANDERLUST_OUTBOUND
+	actor.wanderlust_destination = destination
+	actor.wanderlust_stay_until = -1
+	actor.intent = "explore"
+	actor.goal_activity = "explore"
+	actor.goal_target = "distant woodland (%d, %d)" % [cell.x, cell.y]
+	actor.last_action_result = "Set out for a distant part of the forest."
+	var route := map_grid.get_point_path(_cell(actor.spot), cell)
+	if route.is_empty():
+		actor.last_action_result = "The distant route was blocked; heading home."
+		record("%s could not reach a distant place and headed home." % actor.label)
+		_begin_wanderlust_return(actor)
+		return true
+	actor.trail.assign(Array(route).slice(1))
+	record("%s set out to explore a distant part of the forest." % actor.label)
+	if actor.trail.is_empty():
+		_arrive(actor)
+	return true
+
+func _begin_wanderlust_return(actor: GladeResident) -> void:
+	if actor.wanderlust_phase == WANDERLUST_RETURNING and not actor.trail.is_empty():
+		return
+	actor.wanderlust_phase = WANDERLUST_RETURNING
+	actor.wanderlust_stay_until = -1
+	actor.intent = "return_home"
+	actor.goal_activity = "return_home"
+	actor.goal_target = _wanderlust_home_target(actor)
+	actor.trail.clear()
+	var home := _wanderlust_home_position(actor)
+	if _cell(actor.spot) == _cell(home):
+		_finish_wanderlust_return(actor)
+		return
+	var route := map_grid.get_point_path(_cell(actor.spot), _cell(home))
+	if route.is_empty():
+		actor.until = minute + 1
+		return
+	actor.trail.assign(Array(route).slice(1))
+	if actor.trail.is_empty():
+		_finish_wanderlust_return(actor)
+
+func _finish_wanderlust_return(actor: GladeResident) -> void:
+	actor.wanderlust_phase = ""
+	actor.wanderlust_destination = Vector2.ZERO
+	actor.wanderlust_stay_until = -1
+	actor.intent = ""
+	actor.goal_activity = ""
+	actor.goal_target = ""
+	actor.until = minute
+	actor.last_action_result = "Returned home after exploring."
+	record("%s returned home after exploring." % actor.label)
+
 func _process(delta: float) -> void:
 	if not _interactive or cast.is_empty():
 		return
@@ -590,6 +739,7 @@ func advance() -> void:
 			if actor.advance_in_pond(minute):
 				record("Ripple caught a midge in the pond shallows.")
 			continue
+		_advance_wanderlust(actor)
 		actor.hunger = minf(100.0, actor.hunger + 0.56)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
@@ -609,6 +759,9 @@ func _observe_weather_memories() -> void:
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
 		return false
+	if action == "explore":
+		return not _wanderlust_home_target(actor).is_empty() and actor.wanderlust_phase.is_empty() \
+			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", habitat.food]:
 		return false
@@ -858,9 +1011,18 @@ func _choose(actor: GladeResident, action: String) -> void:
 		if actor.choose_pond_action(action, minute):
 			record("Ripple caught a midge in the pond shallows.")
 		return
+	if action == "explore":
+		var destination: Variant = _choose_wanderlust_destination(actor)
+		if destination is Vector2:
+			_start_wanderlust_trip(actor, destination)
+		return
 	var route := _route_for_action(actor, action)
 	if route.is_empty():
 		return
+	if actor.wanderlust_phase in [WANDERLUST_OUTBOUND, WANDERLUST_STAYING,
+			WANDERLUST_RETURNING] and action != "explore":
+		actor.wanderlust_phase = WANDERLUST_RETURN_AFTER_ACTION
+		actor.wanderlust_stay_until = -1
 	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
 	if action == "notice_rustle":
 		actor.visitor_disturbance_sequence = int(visitor_tree_rustle.sequence)
@@ -874,6 +1036,10 @@ func _choose(actor: GladeResident, action: String) -> void:
 func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
 	if not ACTIONS.has(action):
 		return PackedVector2Array()
+	if action == "explore":
+		if actor.wanderlust_phase != WANDERLUST_OUTBOUND:
+			return PackedVector2Array()
+		return map_grid.get_point_path(_cell(actor.spot), _cell(actor.wanderlust_destination))
 	if MOVABLE_ITEM_PUSHES.has(action):
 		var plan := _world_item_push_plan(actor, action)
 		if plan.is_empty():
@@ -922,6 +1088,8 @@ func _visitor_tree_rustle_is_active() -> bool:
 		and minute <= int(visitor_tree_rustle.get("expires_at", -1))
 
 func _has_action_route(actor: GladeResident, action: String) -> bool:
+	if action == "explore":
+		return _can_do(actor, action)
 	return not _route_for_action(actor, action).is_empty()
 
 func _world_item_push_plan(actor: GladeResident, action: String) -> Dictionary:
@@ -983,6 +1151,24 @@ func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
 	var event_before: Dictionary = events.front() if not events.is_empty() else {}
 	actor.last_action_result = "%s was unavailable on arrival." % action
+	if action == "return_home":
+		if actor.wanderlust_phase == WANDERLUST_RETURNING:
+			_finish_wanderlust_return(actor)
+		else:
+			actor.until = minute + 1
+		return
+	if action == "explore":
+		if actor.wanderlust_phase != WANDERLUST_OUTBOUND \
+				or _cell(actor.spot) != _cell(actor.wanderlust_destination):
+			actor.last_action_result = "The distant route ended early; heading home."
+			_begin_wanderlust_return(actor)
+			return
+		actor.wanderlust_phase = WANDERLUST_STAYING
+		actor.wanderlust_stay_until = minute + WANDERLUST_EXPLORATION_MINUTES
+		actor.until = minute + WANDERLUST_ACTION_MINUTES
+		actor.last_action_result = "Reached a distant part of the forest."
+		record("%s reached a distant part of the forest." % actor.label)
+		return
 	if MOVABLE_ITEM_PUSHES.has(action):
 		actor.until = minute + int(ACTIONS[action][2])
 		if not _push_movable_world_item(actor, action):
@@ -1627,6 +1813,11 @@ func ready_for_decision(actor: GladeResident) -> bool:
 	return actor.trail.is_empty() and actor.until <= minute
 
 func activity(actor: GladeResident) -> String:
+	if actor.wanderlust_phase == WANDERLUST_RETURNING or actor.intent == "return_home":
+		return "Returning home after exploring"
+	if actor.wanderlust_phase == WANDERLUST_STAYING and actor.intent == "explore" \
+			and not ready_for_decision(actor):
+		return "Exploring a distant part of the forest"
 	if ready_for_decision(actor):
 		return "Waiting for the next decision"
 	if actor is POND_FISH:
@@ -1747,6 +1938,15 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			"offered_goals": offered_goals
 		}
 		context.merge(_thought_situation(actor), true)
+		if not actor is POND_FISH:
+			var home_target := _wanderlust_home_target(actor)
+			context["wanderlust"] = {
+				"status": "ready" if actions.has("explore") else "building",
+				"progress_percent": roundi(100.0 * actor.wanderlust_progress / WANDERLUST_THRESHOLD),
+				"trait_multiplier": wanderlust_multiplier(actor),
+				"home": THOUGHT_LANDMARK_NAMES.get(home_target, "home"),
+				"minimum_distance_tiles": 20
+			}
 		if actions.has("sort_seeds"):
 			var seed_bed_index := garden_lifecycle.next_empty_bed()
 			if seed_bed_index >= 0:
@@ -1788,6 +1988,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
+	targets["explore"] = "distant woodland"
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
@@ -2143,6 +2344,12 @@ func persist() -> bool:
 			"last_item_action": actor.last_item_action,
 			"last_action_result": actor.last_action_result,
 			"visitor_disturbance_sequence": actor.visitor_disturbance_sequence,
+			"wanderlust_progress": actor.wanderlust_progress,
+			"wanderlust_phase": actor.wanderlust_phase,
+			"wanderlust_destination_x": actor.wanderlust_destination.x,
+			"wanderlust_destination_y": actor.wanderlust_destination.y,
+			"wanderlust_stay_until": actor.wanderlust_stay_until,
+			"wanderlust_trips": actor.wanderlust_trips,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
 			actors[actor.id].merge(actor.capture_pond_state())
@@ -2180,7 +2387,8 @@ func persist() -> bool:
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
 		"home_visit_open": home_visit_open,
-		"actors": actors, "saved_at": Time.get_unix_time_from_system()})
+		"actors": actors, "wanderlust_seed": wanderlust_seed,
+		"saved_at": Time.get_unix_time_from_system()})
 	return save_ok
 
 func _restore(saved: Dictionary) -> void:
@@ -2247,6 +2455,25 @@ func _restore(saved: Dictionary) -> void:
 		actor.goal_target = str(state.get("goal_target", ACTIONS[actor.intent][0] if ACTIONS.has(actor.intent) else ""))
 		actor.until = int(state.until)
 		actor.hunger = float(state.hunger)
+		var saved_wanderlust_progress: Variant = state.get("wanderlust_progress", 0.0)
+		if _finite_number(saved_wanderlust_progress):
+			actor.wanderlust_progress = clampf(float(saved_wanderlust_progress), 0.0,
+				WANDERLUST_THRESHOLD)
+		var saved_wanderlust_phase: Variant = state.get("wanderlust_phase", "")
+		if saved_wanderlust_phase is String and saved_wanderlust_phase in ["", WANDERLUST_OUTBOUND,
+				WANDERLUST_STAYING, WANDERLUST_RETURNING, WANDERLUST_RETURN_AFTER_ACTION]:
+			actor.wanderlust_phase = saved_wanderlust_phase
+		var saved_destination_x: Variant = state.get("wanderlust_destination_x", 0.0)
+		var saved_destination_y: Variant = state.get("wanderlust_destination_y", 0.0)
+		if _finite_number(saved_destination_x) and _finite_number(saved_destination_y):
+			actor.wanderlust_destination = Vector2(float(saved_destination_x),
+				float(saved_destination_y))
+		var saved_stay_until: Variant = state.get("wanderlust_stay_until", -1)
+		if _is_exact_integer_variant(saved_stay_until):
+			actor.wanderlust_stay_until = int(saved_stay_until)
+		var saved_trips: Variant = state.get("wanderlust_trips", 0)
+		if _is_exact_integer_variant(saved_trips):
+			actor.wanderlust_trips = maxi(0, int(saved_trips))
 		var thought_history: Array = state.get("thought_history", [])
 		actor.restore_thought(str(state.get("thought", actor.thought)), thought_history)
 		var companion_id: Variant = state.get("last_companion_id")
@@ -2275,7 +2502,52 @@ func _restore(saved: Dictionary) -> void:
 		for point: Array in state.get("trail", []):
 			actor.trail.append(Vector2(point[0], point[1]))
 	_reroute_restored_trails()
+	_restore_wanderlust_routes()
 	_normalize_relationships()
+
+func _restore_wanderlust_routes() -> void:
+	for actor: GladeResident in cast:
+		if actor is POND_FISH or actor.wanderlust_phase.is_empty():
+			continue
+		if actor.wanderlust_phase == WANDERLUST_OUTBOUND:
+			var destination_cell := _cell(actor.wanderlust_destination)
+			if not GLADE_TERRAIN.WORLD_BOUNDS.has_point(actor.wanderlust_destination) \
+					or not map_grid.region.has_point(destination_cell) \
+					or map_grid.is_point_solid(destination_cell) \
+					or actor.wanderlust_destination.distance_to(_wanderlust_home_position(actor)) \
+						< WANDERLUST_MIN_DISTANCE:
+				_begin_wanderlust_return(actor)
+				continue
+			var route := map_grid.get_point_path(_cell(actor.spot), destination_cell)
+			if route.is_empty():
+				actor.last_action_result = "The distant route was blocked; heading home."
+				_begin_wanderlust_return(actor)
+			else:
+				actor.intent = "explore"
+				actor.goal_activity = str(ACTIONS.explore[1])
+				actor.goal_target = "distant woodland (%d, %d)" % [destination_cell.x,
+					destination_cell.y]
+				actor.trail.assign(Array(route).slice(1))
+				if actor.trail.is_empty():
+					_arrive(actor)
+		elif actor.wanderlust_phase == WANDERLUST_STAYING:
+			if _cell(actor.spot) != _cell(actor.wanderlust_destination) \
+					or actor.wanderlust_stay_until < 0:
+				_begin_wanderlust_return(actor)
+			else:
+				actor.intent = "explore"
+		elif actor.wanderlust_phase == WANDERLUST_RETURNING:
+			actor.intent = "return_home"
+			actor.trail.clear()
+			_begin_wanderlust_return(actor)
+		elif actor.wanderlust_phase == WANDERLUST_RETURN_AFTER_ACTION:
+			if not actor.trail.is_empty():
+				var destination := _route_for_action(actor, actor.intent)
+				if destination.is_empty():
+					actor.trail.clear()
+					actor.until = minute
+				else:
+					actor.trail.assign(Array(destination).slice(1))
 
 func _reroute_restored_trails() -> void:
 	for actor: GladeResident in cast:
