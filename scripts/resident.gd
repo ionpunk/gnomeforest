@@ -18,6 +18,9 @@ const PROFILE_RATINGS := {
 	"moss": {"Chattiness": 3, "Openness": 5, "Conscientiousness": 2, "Extraversion": 3, "Agreeableness": 4, "Neuroticism": 1},
 	"ripple": {"Chattiness": 1, "Openness": 4, "Conscientiousness": 3, "Extraversion": 2, "Agreeableness": 3, "Neuroticism": 2},
 	"owl": {"Chattiness": 2, "Openness": 4, "Conscientiousness": 4, "Extraversion": 2, "Agreeableness": 4, "Neuroticism": 2},
+	"scratchy": {"Chattiness": 2, "Openness": 4, "Conscientiousness": 3, "Extraversion": 2, "Agreeableness": 3, "Neuroticism": 2},
+	"wolfy": {"Chattiness": 3, "Openness": 3, "Conscientiousness": 5, "Extraversion": 3, "Agreeableness": 4, "Neuroticism": 1},
+	"rowan": {"Chattiness": 4, "Openness": 5, "Conscientiousness": 2, "Extraversion": 4, "Agreeableness": 3, "Neuroticism": 3},
 }
 const PROFILE_ABILITIES := {
 	"himp": "Tends carrots, reads notes, and shares berries",
@@ -26,6 +29,9 @@ const PROFILE_ABILITIES := {
 	"moss": "Catches insects in the marsh and plays by the pond",
 	"ripple": "Swims the pond, catches midges, and shelters in a quiet pool",
 	"owl": "Keeps a nest along the deep forest trail",
+	"scratchy": "Watches the birch trail and catches insects in the marsh",
+	"wolfy": "Keeps watch on Rocky Ridge and forages for berries",
+	"rowan": "Explores the Berry Thicket and forages for berries",
 }
 const THOUGHT_VOICES := {
 	"himp": "Practical and neighborly. Notices work that needs doing and small ways to help.",
@@ -34,6 +40,9 @@ const THOUGHT_VOICES := {
 	"moss": "Curious and playful. Notices insects, damp ground, and places to splash.",
 	"ripple": "Quiet and sensory. Pays attention to currents, ripples, shelter, and movement in the water.",
 	"owl": "Patient and precise. Notices the light and the sounds of the deep forest. Uses an occasional image.",
+	"scratchy": "Dry and deliberate. Takes an interest in small movements, insects, and quiet lookout spots.",
+	"wolfy": "Steady and protective. Thinks about clear routes and keeping company without crowding anyone.",
+	"rowan": "Quick-witted and curious. Notices bends in trails and likes checking what changed since the last visit.",
 }
 
 var id: String
@@ -72,12 +81,16 @@ func configure(identity: String, display_name: String, kind: String, sheet: Text
 	sprite_frames = SpriteFrames.new()
 	offset = Vector2(0, -11)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var single_pose := sheet.get_size() == Vector2(32, 32)
 	for row in range(ROWS.size()):
 		var direction: String = ROWS[row]
 		for moving: bool in [false, true]:
 			var clip := ("walk_" if moving else "idle_") + direction
 			sprite_frames.add_animation(clip)
 			sprite_frames.set_animation_speed(clip, 7.0)
+			if single_pose:
+				sprite_frames.add_frame(clip, sheet)
+				continue
 			for column: int in ([0, 1, 2, 1] if moving else [1]):
 				var frame_texture := AtlasTexture.new()
 				frame_texture.atlas = sheet

@@ -40,12 +40,17 @@ func _check_live_reply() -> bool:
 		himp.add_thought("Earlier thought %d. " % i + "I should give that some more thought. ".repeat(6), false)
 	var source_context := world.perception(false)
 	var history := himp.recent_thoughts()
-	var local_entry: Dictionary = brain._prompt_context(source_context, 1)[0]
+	var small_context: Array[Dictionary] = [source_context[0]]
+	var local_entry: Dictionary = brain._prompt_context(small_context, 1)[0]
 	var local_history: Array = local_entry.world_context.recent_thoughts.items
 	var cloud_entry: Dictionary = brain._prompt_context(source_context, 2)[0]
 	check(local_history.size() == 10 and local_history.front().begins_with("Earlier thought 0.")
 		and local_history.back().begins_with("Earlier thought 9.") and local_history.back().length() <= 97,
-		"local prompt fits ten chronological history excerpts")
+		"a small local batch fits ten chronological history excerpts")
+	var large_local_entry: Dictionary = brain._prompt_context(source_context, 1)[0]
+	var large_local_history: Array = large_local_entry.world_context.recent_thoughts.items
+	check(large_local_history.size() == 1 and large_local_history[0].begins_with("Earlier thought 9.")
+		and large_local_history[0].length() <= 65, "a full local cast uses one short recent thought per resident")
 	check(cloud_entry.world_context.recent_thoughts.items == history
 		and cloud_entry.world_context.recent_thoughts.order == "oldest_to_newest"
 		and cloud_entry.character.name == himp.label
@@ -55,7 +60,7 @@ func _check_live_reply() -> bool:
 		and himp.recent_thoughts() == history, "cloud context and resident history keep full text")
 	check(cloud_entry.offered_goals.has({"activity": "brook", "target": "brook"})
 		and GladeBrain.SYSTEM.contains("action ID from offered_actions")
-		and cloud_entry.world_context.relationships == [{"resident": "Fluffy", "familiarity": 2}]
+		and cloud_entry.world_context.relationships == [{"id": "pip", "resident": "Fluffy", "familiarity": 2}]
 		and GladeBrain.SYSTEM.contains("known relationships")
 		and GladeBrain.SYSTEM.contains("ID of a resident named in world_context.relationships"),
 		"the model prompt explains grounded goal selection from resident context")

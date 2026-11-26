@@ -574,7 +574,7 @@ func _build_resident_ui(hud: Control) -> void:
 	resident_portrait.name = "SelectedResidentPortrait"
 	resident_portrait.custom_minimum_size = Vector2(64, 64)
 	resident_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	resident_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	resident_portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	resident_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	resident_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(resident_portrait)
@@ -1320,7 +1320,7 @@ func _refresh_portraits() -> void:
 			button.toggle_mode = true
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.add_theme_constant_override("icon_max_width", 44)
+			button.add_theme_constant_override("icon_max_width", 32)
 			button.add_theme_constant_override("h_separation", 2)
 			button.add_theme_font_size_override("font_size", 14)
 			button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1329,7 +1329,7 @@ func _refresh_portraits() -> void:
 			button.gui_input.connect(_on_portrait_gui_input.bind(index))
 			portrait_row.add_child(button)
 			portrait_buttons.append(button)
-		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 112.0 * portrait_buttons.size())
+		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 96.0 * portrait_buttons.size())
 	for index in portrait_buttons.size():
 		var button := portrait_buttons[index]
 		button.visible = index < world.cast.size()

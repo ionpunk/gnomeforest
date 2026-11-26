@@ -70,6 +70,7 @@ const BIRCH_TRAIL := [
 	Vector2i(7, 0), Vector2i(8, 0), Vector2i(9, 0), Vector2i(9, -1), Vector2i(10, -1),
 	Vector2i(10, -2), Vector2i(11, -2), Vector2i(11, -3), Vector2i(12, -3),
 ]
+const BIRCH_SHELTER_TRAIL := [Vector2i(11, -3), Vector2i(11, -4), Vector2i(11, -5)]
 const DEEP_FOREST_TRAIL := [
 	Vector2i(-7, 7), Vector2i(-8, 7), Vector2i(-9, 7), Vector2i(-10, 7), Vector2i(-10, 6),
 	Vector2i(-11, 6), Vector2i(-11, 5), Vector2i(-12, 5), Vector2i(-12, 4),
@@ -185,7 +186,7 @@ const MARSH_TRAIL := [
 	Vector2i(16, 10), Vector2i(16, 11), Vector2i(17, 11), Vector2i(17, 12),
 	Vector2i(18, 12), Vector2i(18, 13),
 ]
-const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, DEEP_FOREST_TRAIL,
+const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, BIRCH_SHELTER_TRAIL, DEEP_FOREST_TRAIL,
 	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
 	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, MINE_TRAIL, FLOWER_TRAIL,
 	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]

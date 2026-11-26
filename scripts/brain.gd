@@ -6,6 +6,7 @@ signal source_changed(source: String, detail: String)
 
 const LOCAL_STARTER_MODEL := "qwen3:4b-instruct-2507-q4_K_M"
 const LOCAL_HISTORY_EXCERPT_LENGTH := 96
+const LOCAL_LARGE_BATCH_HISTORY_EXCERPT_LENGTH := 64
 const TRACE_PATH := "user://inference-traces/latest.txt"
 const DEFAULTS := {
 	"mode": 0, "url": "http://127.0.0.1:11434/v1/chat/completions",
@@ -143,10 +144,14 @@ func _request_current_source() -> void:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if mode == 2 and not secret.is_empty():
 		headers.append("Authorization: Bearer " + secret)
+	var resident_ids := PackedStringArray()
+	for resident: Dictionary in _request_context:
+		resident_ids.append(str(resident.id))
+	var instruction := SYSTEM + "\nReturn one entry for every input resident in this order: %s." % ", ".join(resident_ids)
 	var body := {
 		"model": source.model,
 		"messages": [
-			{"role": "system", "content": SYSTEM},
+			{"role": "system", "content": instruction},
 			{"role": "user", "content": JSON.stringify(_prompt_context(_request_context, mode))}
 		],
 		"max_completion_tokens": 160 * _request_context.size(), "stream": false
@@ -173,17 +178,21 @@ func _request_current_source() -> void:
 
 func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]:
 	var prompt: Array[Dictionary] = []
+	var large_local_batch := mode == 1 and context.size() > 6
 	for resident: Dictionary in context:
 		var history: Array = resident.get("recent_thoughts", []).duplicate()
 		if mode == 1:
-			# The local starter's default context is 4K tokens. Keep ten chronological slots,
-			# but use short excerpts when a saved thought is unusually long.
+			# The 4K local starter uses fewer recent excerpts for a large cast.
+			if large_local_batch:
+				history = history.slice(-1)
+			var excerpt_length := LOCAL_LARGE_BATCH_HISTORY_EXCERPT_LENGTH if large_local_batch \
+				else LOCAL_HISTORY_EXCERPT_LENGTH
 			for index in range(history.size()):
 				var thought := str(history[index])
-				if thought.length() > LOCAL_HISTORY_EXCERPT_LENGTH:
-					var excerpt := thought.left(LOCAL_HISTORY_EXCERPT_LENGTH)
+				if thought.length() > excerpt_length:
+					var excerpt := thought.left(excerpt_length)
 					var last_space := excerpt.rfind(" ")
-					if last_space >= LOCAL_HISTORY_EXCERPT_LENGTH - 24:
+					if last_space >= excerpt_length - 24:
 						excerpt = excerpt.left(last_space)
 					history[index] = excerpt.strip_edges() + "…"
 		var character: Dictionary = resident.get("character", {})
@@ -218,6 +227,18 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 		var focus := _thought_focus(world_context, history)
 		if not focus.is_empty():
 			world_context["notice_this_time"] = focus
+		if mode == 1:
+			for key: String in ["last_action_result", "movable_items", "ground_clues", "relationships", "recent_events"]:
+				if world_context[key].is_empty():
+					world_context.erase(key)
+			if history.is_empty():
+				world_context.erase("recent_thoughts")
+			elif large_local_batch:
+				world_context["recent_thoughts"] = {"items": history}
+			if world_context.current_goal.get("activity", "").is_empty():
+				world_context.erase("current_goal")
+			if world_context.inventory.get("items", []).is_empty():
+				world_context.erase("inventory")
 		if resident.has("visitor_note"):
 			world_context["visitor_note"] = resident.visitor_note
 		if resident.has("garden_seed_sorting"):

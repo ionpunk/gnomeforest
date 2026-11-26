@@ -39,6 +39,7 @@ func _check_configured_batch(glade: Control) -> void:
 	var endpoint := "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
 	var model := "exact-player-selected-model"
 	glade.brain.configure({"mode": 1, "url": endpoint, "model": model}, "")
+	glade.world.minute = 19 * 60
 	var expected_ids: Array[String] = []
 	for actor: GladeResident in glade.world.cast:
 		expected_ids.append(actor.id)
@@ -55,9 +56,13 @@ func _check_configured_batch(glade: Control) -> void:
 		"request uses the exact configured endpoint and model")
 	check(prompt_ids == expected_ids and prompt_ids.size() == glade.world.cast.size(),
 		"one request batches every resident into a keyed context")
+	check(messages[0].content.contains(", ".join(expected_ids)),
+		"the model is asked to include every resident ID in its reply")
 	var replies := {}
 	for resident_id: String in expected_ids:
 		replies[resident_id] = {"thought": "I notice the quiet grove around %s." % resident_id}
+		if GladeWorld.HABITAT_RESIDENTS.has(resident_id):
+			replies[resident_id]["action"] = "survey_habitat"
 	var content := JSON.stringify(replies)
 	var response := JSON.stringify({"choices": [{"message": {"content": content}}]})
 	_send_reply(request.peer, response)
@@ -66,6 +71,10 @@ func _check_configured_batch(glade: Control) -> void:
 		return actor.thought == str(replies[actor.id].thought))
 	check(glade.brain.available and all_applied,
 		"one batched response applies a usable thought for every resident")
+	for actor: GladeResident in glade.world.cast:
+		if GladeWorld.HABITAT_RESIDENTS.has(actor.id):
+			check(actor.intent == "survey_habitat" and not actor.trail.is_empty(),
+				"%s starts its own patrol from the configured model's reply" % actor.label)
 	check(not server.is_connection_available(), "the resident batch sends exactly one request")
 	server.stop()
 
