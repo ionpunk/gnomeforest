@@ -64,14 +64,15 @@ func _initialize() -> void:
 			follow_null_events[0] += 1
 	)
 	camera.follow_resident(followed)
+	var position_before_observation: Vector2 = camera.position
 	var null_events_before_observation: int = follow_null_events[0]
 	glade._toggle_observation()
 	check(camera.observing and camera._followed_resident == followed,
 		"entering observation preserves the current follow target")
 	camera.stop_observing()
 	check(not camera.observing and camera._followed_resident == followed
-		and camera.is_processing() and camera.position == followed.position,
-		"ordinary observation exit immediately resumes following the same resident")
+		and camera.is_processing() and camera.position == position_before_observation,
+		"ordinary observation exit resumes the same resident follow without snapping")
 	check(follow_null_events[0] == null_events_before_observation,
 		"observation start and exit do not emit a false stop-follow signal")
 

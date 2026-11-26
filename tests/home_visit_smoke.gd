@@ -38,6 +38,9 @@ func _run() -> void:
 	glade.call("_pick_map_point", WORLD.LANDMARKS.home)
 	check(world.home_visit_open and visit_layer.visible,
 		"clicking the hut entrance opens the interior view")
+	check(camera.position.distance_to(WORLD.LANDMARKS.home) > 1.0,
+		"entering the interior begins with a camera transition")
+	await create_timer(0.4).timeout
 	check(home_scene != null and home_scene.texture != null
 		and home_scene.texture.get_size() == Vector2(128, 96),
 		"the interior shows its target-size pixel-art illustration")
@@ -61,6 +64,7 @@ func _run() -> void:
 	glade.call("_close_home_visit")
 	check(not world.home_visit_open and world.journal.read("world").get("home_visit_open", true) == false,
 		"exiting restores the exterior and saves that state")
+	await create_timer(0.4).timeout
 	check(camera.call("followed_resident") == himp,
 		"exiting hands the camera back to the followed resident")
 	glade.call("_pick_map_point", WORLD.LANDMARKS.home)
@@ -72,6 +76,7 @@ func _run() -> void:
 	root.add_child(reopened)
 	await process_frame
 	await process_frame
+	await create_timer(0.4).timeout
 	var reopened_world: GladeWorld = reopened.get("world") as GladeWorld
 	reopened_world.set_process(false)
 	(reopened.get("thought_timer") as Timer).stop()
@@ -81,6 +86,7 @@ func _run() -> void:
 		and reopened_camera.position.distance_to(WORLD.LANDMARKS.home) < 1.0,
 		"reopening restores the interior view at the hut")
 	reopened.call("_close_home_visit")
+	await create_timer(0.4).timeout
 	check(not reopened_world.home_visit_open
 		and reopened_camera.zoom.x >= CAMERA.MIN_ZOOM
 		and reopened_camera.position.distance_to(WORLD.LANDMARKS.home) > 1.0,

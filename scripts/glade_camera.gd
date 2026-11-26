@@ -11,6 +11,8 @@ const START_ZOOM := 2.6
 const MIN_ZOOM := 1.5
 const MAX_ZOOM := 4.0
 const ZOOM_FACTOR := 1.12
+const VIEW_TRANSITION_DURATION := 0.28
+const FOLLOW_RESPONSE := 12.0
 const KEYBOARD_PAN_DISTANCE := 96.0
 const DRAG_THRESHOLD := 7.0
 const OBSERVATION_RADIUS := Vector2(168.0, 104.0)
@@ -21,6 +23,10 @@ var _dragging := false
 var _press_position := Vector2.ZERO
 var _last_pointer_position := Vector2.ZERO
 var _followed_resident: GladeResident
+var _view_tween: Tween
+var _zoom_anchor_world := Vector2.ZERO
+var _zoom_anchor_screen := Vector2.ZERO
+var _zoom_anchored := false
 var observing := false
 var _observation_origin := Vector2.ZERO
 var _observation_time := 0.0
@@ -38,19 +44,30 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_on_viewport_size_changed()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _followed_resident != null and not is_instance_valid(_followed_resident):
+		_set_follow_target(null)
 	if observing:
-		_observation_time += _delta
+		_observation_time += delta
 		position = _observation_origin + Vector2(
 			OBSERVATION_RADIUS.x * sin(_observation_time * OBSERVATION_RATE),
 			OBSERVATION_RADIUS.y * sin(_observation_time * OBSERVATION_RATE * 0.71)
 		)
 		_clamp_to_world()
 		return
-	if not is_instance_valid(_followed_resident):
-		stop_following()
+	if _zoom_anchored:
+		position = _zoom_anchor_world - (_zoom_anchor_screen - get_viewport_rect().size * 0.5) / zoom
+		_clamp_to_world()
 		return
-	position = _followed_resident.position
+	if _view_tween != null and _view_tween.is_valid():
+		_clamp_to_world()
+		return
+	if not is_instance_valid(_followed_resident):
+		_set_follow_target(null)
+		_refresh_processing()
+		return
+	var weight := 1.0 - exp(-FOLLOW_RESPONSE * delta)
+	position = position.lerp(_followed_resident.position, weight)
 	_clamp_to_world()
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -66,6 +83,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if direction == Vector2.ZERO:
 		return
 	stop_observing()
+	_cancel_view_transition()
 	stop_following()
 	position += direction.normalized() * KEYBOARD_PAN_DISTANCE / zoom.x
 	_clamp_to_world()
@@ -98,6 +116,7 @@ func handle_pointer(event: InputEvent) -> void:
 		if not _dragging and motion.position.distance_to(_press_position) >= DRAG_THRESHOLD:
 			_dragging = true
 			stop_observing()
+			_cancel_view_transition()
 			stop_following()
 		if _dragging:
 			position -= (motion.position - _last_pointer_position) / zoom
@@ -111,35 +130,36 @@ func suppress_pending_click() -> void:
 
 func center_on_glade() -> void:
 	stop_observing()
-	zoom = Vector2.ONE * maxf(START_ZOOM, _minimum_zoom())
-	focus_on(START_POSITION)
+	focus_on(START_POSITION, maxf(START_ZOOM, _minimum_zoom()))
 
-func focus_on(point: Vector2) -> void:
+func focus_on(point: Vector2, target_zoom := -1.0) -> void:
 	stop_observing()
-	stop_following()
-	position = point
-	_clamp_to_world()
-	visitor_center_changed.emit(position)
+	var zoom_value := zoom.x if target_zoom < 0.0 else target_zoom
+	_set_follow_target(null)
+	_start_view_transition(point, zoom_value)
 
-func follow_resident(resident: GladeResident) -> void:
+func follow_resident(resident: GladeResident, target_zoom := -1.0) -> void:
 	stop_observing()
-	_followed_resident = resident
-	position = resident.position
-	_clamp_to_world()
+	_cancel_view_transition()
+	_set_follow_target(resident)
+	if target_zoom >= 0.0:
+		_start_view_transition(resident.position, target_zoom, false)
+		_followed_resident = resident
+		return
 	set_process(true)
-	follow_changed.emit(resident)
+	_clamp_to_world()
 
 func followed_resident() -> GladeResident:
 	return _followed_resident if is_instance_valid(_followed_resident) else null
 
 func stop_following() -> void:
-	if not is_processing():
+	if _followed_resident == null:
 		return
-	_followed_resident = null
-	set_process(false)
-	follow_changed.emit(null)
+	_set_follow_target(null)
+	_refresh_processing()
 
 func start_observing() -> void:
+	_cancel_view_transition()
 	_observation_origin = position
 	_observation_time = 0.0
 	observing = true
@@ -152,9 +172,6 @@ func stop_observing() -> void:
 	observing = false
 	var has_follow_target := is_instance_valid(_followed_resident)
 	set_process(has_follow_target)
-	if has_follow_target:
-		position = _followed_resident.position
-		_clamp_to_world()
 	_observation_origin = Vector2.ZERO
 	_observation_time = 0.0
 	observation_changed.emit(false)
@@ -164,20 +181,59 @@ func _zoom_at(screen_position: Vector2, multiplier: float) -> void:
 	var next_zoom := clampf(zoom.x * multiplier, _minimum_zoom(), maxf(MAX_ZOOM, _minimum_zoom()))
 	if is_equal_approx(next_zoom, zoom.x):
 		return
-	zoom = Vector2.ONE * next_zoom
-	if is_instance_valid(_followed_resident):
-		position = _followed_resident.position
-	else:
-		position += world_before - _screen_to_world(screen_position)
-	_clamp_to_world()
+	_cancel_view_transition()
+	_zoom_anchor_world = world_before
+	_zoom_anchor_screen = screen_position
+	_zoom_anchored = true
+	set_process(true)
+	_view_tween = create_tween().bind_node(self)
+	_view_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_view_tween.tween_property(self, "zoom", Vector2.ONE * next_zoom, VIEW_TRANSITION_DURATION)
+	_view_tween.finished.connect(_on_view_transition_finished)
 
 func _screen_to_world(screen_position: Vector2) -> Vector2:
-	var viewport_size := get_viewport_rect().size
-	return position + (screen_position - viewport_size * 0.5) / zoom
+	return get_viewport().get_canvas_transform().affine_inverse() * screen_position
+
+func _start_view_transition(point: Vector2, target_zoom: float, record_center := true) -> void:
+	_cancel_view_transition()
+	var next_zoom := clampf(target_zoom, _minimum_zoom(), maxf(MAX_ZOOM, _minimum_zoom()))
+	var target_position := _clamped_position(point, next_zoom)
+	set_process(true)
+	_view_tween = create_tween().bind_node(self)
+	_view_tween.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC).set_parallel(true)
+	_view_tween.tween_property(self, "position", target_position, VIEW_TRANSITION_DURATION)
+	_view_tween.tween_property(self, "zoom", Vector2.ONE * next_zoom, VIEW_TRANSITION_DURATION)
+	_view_tween.finished.connect(_on_view_transition_finished)
+	if record_center:
+		visitor_center_changed.emit(target_position)
+
+func _set_follow_target(resident: GladeResident) -> void:
+	if _followed_resident == resident:
+		return
+	_followed_resident = resident
+	follow_changed.emit(resident)
+
+func _cancel_view_transition() -> void:
+	if _view_tween != null and _view_tween.is_valid():
+		_view_tween.kill()
+	_view_tween = null
+	_zoom_anchored = false
+
+func _on_view_transition_finished() -> void:
+	_view_tween = null
+	_zoom_anchored = false
+	_refresh_processing()
+
+func _refresh_processing() -> void:
+	if _followed_resident != null and not is_instance_valid(_followed_resident):
+		_set_follow_target(null)
+	set_process(observing or is_instance_valid(_followed_resident)
+		or (_view_tween != null and _view_tween.is_valid()))
 
 func _on_viewport_size_changed() -> void:
 	var fit_zoom := _minimum_zoom()
 	if zoom.x < fit_zoom:
+		_cancel_view_transition()
 		zoom = Vector2.ONE * fit_zoom
 	_clamp_to_world()
 	force_update_scroll()
@@ -187,11 +243,14 @@ func _minimum_zoom() -> float:
 	return maxf(MIN_ZOOM, maxf(viewport_size.x / WORLD_BOUNDS.size.x, viewport_size.y / WORLD_BOUNDS.size.y))
 
 func _clamp_to_world() -> void:
-	var half_view := get_viewport_rect().size / (zoom * 2.0)
+	position = _clamped_position(position.round(), zoom.x)
+	force_update_scroll()
+
+func _clamped_position(point: Vector2, zoom_value: float) -> Vector2:
+	var half_view := get_viewport_rect().size / (Vector2.ONE * zoom_value * 2.0)
 	var min_center := WORLD_BOUNDS.position + half_view
 	var max_center := WORLD_BOUNDS.end - half_view
-	var clamped := position
-	clamped.x = WORLD_BOUNDS.get_center().x if min_center.x > max_center.x else clampf(position.x, min_center.x, max_center.x)
-	clamped.y = WORLD_BOUNDS.get_center().y if min_center.y > max_center.y else clampf(position.y, min_center.y, max_center.y)
-	position = clamped
-	force_update_scroll()
+	var clamped := point
+	clamped.x = WORLD_BOUNDS.get_center().x if min_center.x > max_center.x else clampf(point.x, min_center.x, max_center.x)
+	clamped.y = WORLD_BOUNDS.get_center().y if min_center.y > max_center.y else clampf(point.y, min_center.y, max_center.y)
+	return clamped

@@ -486,8 +486,8 @@ func _open_home_visit(restoring := false) -> void:
 		home_visit_previous_follow = null
 	camera.stop_observing()
 	camera.set_process_unhandled_key_input(false)
-	camera.zoom = Vector2.ONE * clampf(maxf(camera.zoom.x, 3.2), GLADE_CAMERA.MIN_ZOOM, GLADE_CAMERA.MAX_ZOOM)
-	camera.focus_on(GladeWorld.LANDMARKS.home)
+	camera.focus_on(GladeWorld.LANDMARKS.home,
+		clampf(maxf(camera.zoom.x, 3.2), GLADE_CAMERA.MIN_ZOOM, GLADE_CAMERA.MAX_ZOOM))
 	world.home_visit_open = true
 	home_visit_layer.show()
 	_refresh_home_visit()
@@ -501,11 +501,10 @@ func _close_home_visit() -> void:
 	world.home_visit_open = false
 	home_visit_layer.hide()
 	camera.set_process_unhandled_key_input(true)
-	camera.zoom = home_visit_previous_camera_zoom
 	if is_instance_valid(home_visit_previous_follow):
-		camera.follow_resident(home_visit_previous_follow)
+		camera.follow_resident(home_visit_previous_follow, home_visit_previous_camera_zoom.x)
 	else:
-		camera.focus_on(home_visit_previous_camera_position)
+		camera.focus_on(home_visit_previous_camera_position, home_visit_previous_camera_zoom.x)
 	world.persist()
 	map_surface.grab_focus()
 
