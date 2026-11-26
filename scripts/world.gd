@@ -302,6 +302,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	terrain.name = "Terrain"
 	add_child(terrain)
 	terrain.prop_feedback.interaction_feedback_requested.connect(_on_prop_interaction)
+	terrain.tall_grass.resident_brushed.connect(_on_tall_grass_brushed)
 	y_sort_enabled = true
 	terrain.prop_feedback.set_up_foreground(self, terrain.take_hut_sprite())
 	weather_cycle = WEATHER_CYCLE.new()
@@ -1451,6 +1452,9 @@ func _share_pocket_berry(company: Array[GladeResident]) -> void:
 func request_character_sound(cue: StringName, world_position: Vector2) -> void:
 	if _interactive and not _catching_up and can_process():
 		character_sound_requested.emit(cue, world_position)
+
+func _on_tall_grass_brushed(world_position: Vector2) -> void:
+	request_character_sound(&"leaf_rustle", world_position)
 
 func _unread_note() -> int:
 	for i in range(notes.size()):
