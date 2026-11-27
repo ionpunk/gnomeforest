@@ -32,6 +32,26 @@ def remove_isolated_specks(image):
     return removed
 
 
+def prepare(sprite, size, key, tolerance=20):
+    image = sprite.convert("RGBA")
+    if size[0] > image.width or size[1] > image.height:
+        raise ValueError("Target exceeds the source canvas; generate a larger source")
+    if image.width * size[1] != image.height * size[0]:
+        raise ValueError("Source and target must have the same aspect ratio; the full image is kept")
+    red, green, blue, alpha = image.split()
+    masks = [channel.point([255 if abs(value - target) <= tolerance else 0
+                            for value in range(256)])
+             for channel, target in zip((red, green, blue), key)]
+    background = ImageChops.darker(ImageChops.darker(masks[0], masks[1]), masks[2])
+    if not background.getbbox():
+        raise ValueError("Background key matched no pixels")
+    alpha.paste(0, mask=background)
+    image.putalpha(alpha)
+    if image.size != size:
+        image = image.resize(size, Image.Resampling.NEAREST)
+    return image, remove_isolated_specks(image)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -49,23 +69,10 @@ def main():
         parser.error("Use a new .png output path")
 
     with Image.open(args.source) as opened:
-        image = opened.convert("RGBA")
-    if size[0] > image.width or size[1] > image.height:
-        parser.error("Target exceeds the source canvas; generate a larger source")
-    if image.width * size[1] != image.height * size[0]:
-        parser.error("Source and target must have the same aspect ratio; the full image is kept")
-    red, green, blue, alpha = image.split()
-    masks = [channel.point([255 if abs(value - key) <= args.tolerance else 0
-                            for value in range(256)])
-             for channel, key in zip((red, green, blue), args.key)]
-    background = ImageChops.darker(ImageChops.darker(masks[0], masks[1]), masks[2])
-    if not background.getbbox():
-        parser.error("Background key matched no pixels")
-    alpha.paste(0, mask=background)
-    image.putalpha(alpha)
-    if image.size != size:
-        image = image.resize(size, Image.Resampling.NEAREST)
-    removed = remove_isolated_specks(image)
+        try:
+            image, removed = prepare(opened, size, args.key, args.tolerance)
+        except ValueError as error:
+            parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     image.save(args.output)
     print(f"Saved {image.width}x{image.height} {args.output}; removed {removed} isolated pixel(s)")

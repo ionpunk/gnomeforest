@@ -76,13 +76,13 @@ def matches_png(png: bytes, size: tuple[int, int]) -> bool:
             and png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82"))
 
 
-def main() -> None:
+def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--resume", action="store_true",
                         help="Reuse matching results and collect previously queued prompts")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))

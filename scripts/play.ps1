@@ -47,34 +47,7 @@ function Get-MainWorktree {
 
 function Sync-Main {
     param([Parameter(Mandatory)] [string]$MainPath)
-
-    $branch = (Invoke-Git -WorkingDirectory $MainPath -Arguments @('branch', '--show-current') `
-        -FailureMessage 'Could not read the main worktree branch.').Trim()
-    if ($branch -ne 'main') { throw "The main worktree is on '$branch', not 'main'." }
-
-    & git -C $MainPath fetch --prune origin main
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warning 'GitHub could not be reached; launching the local main checkout.'
-        return
-    }
-
-    $counts = (Invoke-Git -WorkingDirectory $MainPath -Arguments @('rev-list', '--left-right', '--count', 'main...origin/main') `
-        -FailureMessage 'Could not compare main with origin/main.').Trim() -split '\s+'
-    $ahead = [int]$counts[0]
-    $behind = [int]$counts[1]
-    if ($ahead -gt 0) {
-        throw 'Local main has commits not on GitHub. Publish changes through a ticket branch and PR before launching main.'
-    }
-    if ($behind -eq 0) { return }
-
-    $dirty = @(Invoke-Git -WorkingDirectory $MainPath -Arguments @('status', '--porcelain', '--untracked-files=no') `
-        -FailureMessage 'Could not check the main worktree status.')
-    if ($dirty.Count -gt 0) {
-        throw 'main is behind origin/main and has tracked edits. Preserve or commit those edits before syncing.'
-    }
-
-    Invoke-Git -WorkingDirectory $MainPath -Arguments @('merge', '--ff-only', 'origin/main') `
-        -FailureMessage 'Could not fast-forward main to origin/main.' | Out-Null
+    & (Join-Path $PSScriptRoot 'sync-main.ps1') -AllowOffline
 }
 
 function Resolve-Godot {
