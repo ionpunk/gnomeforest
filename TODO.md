@@ -1,10 +1,27 @@
 # TODO
 
-Bug reports and game changes, recorded as they arrive. Newest first. Move finished items to Done with a one-line outcome and the commit.
+Bug reports and game changes, recorded as they arrive. Newest first. Move finished items to Done with a one-line outcome. The items below were imported once on 2026-11-27 from the retired GitHub issues (numbers in parentheses, for reference only).
 
 ## Open
 
-- [ ] _(none yet)_
+### Art and level design
+- [ ] **Rebuild the garden clearing beside Himp's hut** (#219). Move the garden to the left of the hut, using self-contained 32×32 garden-plot tiles. Remove the tree left of the hut and any plants in the footprint. Repair the paths right of the hut so they connect. Keep crop lifecycle, collision, navigation and saves working. Record any placeholder art and its intended reskin.
+- [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.
+- [ ] **Reskin the logs pile** (#221). Original natural-looking logs sprite. Keep placement, footprint, collision and sorting.
+- [ ] **Connect the upper river through the pond and reskin its shoreline** (#137). A continuous watercourse from the upper edge (wider, faster rapids) into the pond, leaving as a calm one-tile channel to the map edge. New pond art with soft grass-to-shore blending. Keep the water mask, fish habitat, minimap and saves working.
+  - **Needs your decision (#218):** four spritegen batches produced scenes or islands, not a pond that fits the mask. Choose one path: (1) supply an isolated pond illustration; (2) allow removal-only edits to generated pixels; (3) approve a procedural or hand-authored shoreline.
+
+### Residents and UI
+- [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
+- [ ] **Browse, choose and prune tree sprite candidates in game** (#201). Right-click a tree to see the candidate sprites from its art-concepts folder. Pick one (remembered across restarts) or delete rejected candidates. Handle trees with no folder or candidates, and deleting the selected one. Placement and footprints do not change.
+- [ ] **Show the running build's revision in-game** (#230). A small always-visible label with the first 7 characters of the commit. The old launcher fetched `origin/main`, which no longer exists. Redefine as the local `HEAD` short hash embedded at launch, with a fallback label for metadata-free builds.
+- [ ] **Add the next forest residents** (#12). Cat, wolf and owl, one species per slice, each with sprite, profile, habitat and inference context. Scratchy, Wolfy and Rowan already appear in the code (`owl_resident.gd` etc.), so check what is actually missing before starting.
+
+### Inference
+- [ ] **Make live resident thought updates visible during play** (#231). The ten-cycle smoke showed most cycles produce no new thoughts because the model repeats itself. During normal play, show which residents received a fresh thought and distinguish "valid but repeated" from "request failed". Never invent fallback thoughts. Add UI and inference checks for fresh, repeated, partial and failed replies.
+- [ ] **Evaluate fast local decision models for resident actions** (#225). Compare Jeff-Qwen3.5-0.8B or Decider 2B against the Qwen3 4B baseline on serialized actions (hungry, resting and busy residents, world changes, failures). Measure latency and invalid proposals. Models and caches stay on F:, never C:. Download nothing without asking. Recommend replace, complement or skip. Change code only if the gain is clear.
+- [ ] **Persist cloud API keys in the OS credential store** (#107). Windows Credential Manager, restored into session memory on launch. `scripts/credential_store.gd` and its smoke test already exist, so verify whether this is done before doing more.
+- [ ] **Show inference source and report when no model is available** (#117). A Cloud / Local / Unavailable indicator beside Dev tools, with fallback between configured sources and no scripted fallback. This was last in Review, so verify against the current game.
 
 ## Done
 
