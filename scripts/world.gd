@@ -1859,7 +1859,10 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			continue
 		var thought_text: String = str(entry.get("thought", "")).strip_edges().replace("\r\n", " ") \
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
-		thought_text = _remove_recent_thought_sentences(actor, thought_text)
+		# Reject only a thought made entirely of earlier sentences. When some wording is new, keep the
+		# whole thought so it reads naturally instead of as a trimmed fragment.
+		if _remove_recent_thought_sentences(actor, thought_text).is_empty():
+			thought_text = ""
 		if not thought_text.is_empty() and (request.is_empty() or _thought_request_is_current(actor, request)):
 			_set_thought(actor, thought_text)
 			applied += 1

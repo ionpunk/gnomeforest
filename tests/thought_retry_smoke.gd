@@ -27,8 +27,8 @@ func _initialize() -> void:
 	check(brain.request_thoughts(context), "the first request starts")
 	await _answer(server, {"himp": {"action": "garden", "thought": old_line}})
 	var retry_body := await _answer(server, {"himp": {"action": "garden", "thought": "The soil smells of rain."}})
-	check(retry_body.contains("repeated_last_attempt") and retry_body.contains(old_line),
-		"the retry names the repeated thought")
+	check(retry_body.contains("repeated_last_attempt") and not retry_body.contains(old_line),
+		"the retry flags the repeat without handing the model the old thought to copy")
 	var reply: Array = await brain.finished
 	check(reply[0].himp.thought == "The soil smells of rain." and reply[1] == "Model connected",
 		"the retry's fresh thought replaces the repeat")

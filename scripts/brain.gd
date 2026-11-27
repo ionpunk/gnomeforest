@@ -18,8 +18,8 @@ resident's voice, personality, and usual activities shape the wording. A plain o
 intention is enough. Let length vary naturally, up to 320 characters; do not force a poetic form.
 Personality trait ratings use 1 (low) to 5 (high). Prefer direct, everyday language. Use figurative
 language sparingly and only when the voice guide supports it.
-If repeated_last_attempt is present, your previous thought for this resident repeated an earlier
-one: write a clearly different thought about a different supplied fact.
+If repeated_last_attempt is true, your previous thought for this resident repeated an earlier one:
+write a clearly different thought about the notice_this_time fact, with different opening words.
 If world_context.notice_this_time is present, the thought must be about that supplied fact, put
 naturally in this resident's own words. Never reuse the opening, subject, or wording of any recent thought.
 The recent_thoughts items are ordered oldest to newest. Timestamps are not available. Use them for
@@ -55,6 +55,8 @@ var _request_context: Array[Dictionary] = []
 var _full_context: Array[Dictionary] = []
 var _first_thoughts: Dictionary = {}
 var _retrying := false
+var _retry_count := 0
+const MAX_RETRIES := 2
 var retry_repeated_thoughts := true
 var _trace_prompt := ""
 var _trace_response := ""
@@ -103,6 +105,7 @@ func request_thoughts(context: Array[Dictionary]) -> bool:
 	_full_context = context
 	_first_thoughts = {}
 	_retrying = false
+	_retry_count = 0
 	_trace_prompt = ""
 	_trace_response = ""
 	_trace_sensitive_prompt_values.clear()
@@ -313,20 +316,19 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 		_try_next_source("Model returned invalid thought JSON", raw)
 		return
 	if _retrying:
-		_retrying = false
-		_request_context = _full_context
 		for resident_id: Variant in thoughts:
 			var retried: Variant = thoughts[resident_id]
 			if retried is Dictionary and retried.get("thought", "") is String 					and not str(retried.thought).strip_edges().is_empty():
 				_first_thoughts[resident_id] = retried
 		thoughts = _first_thoughts
-	else:
-		var repeats: Array[String] = []
-		if retry_repeated_thoughts:
-			repeats = _repeated_residents(thoughts)
-		if not repeats.is_empty():
-			_start_retry(thoughts, repeats)
-			return
+	var repeats: Array[String] = []
+	if retry_repeated_thoughts and _retry_count < MAX_RETRIES:
+		repeats = _repeated_residents(thoughts)
+	if not repeats.is_empty():
+		_start_retry(thoughts, repeats)
+		return
+	_retrying = false
+	_request_context = _full_context
 	_finish_thoughts(thoughts)
 
 func _finish_thoughts(thoughts: Dictionary) -> void:
@@ -340,7 +342,7 @@ func _finish_thoughts(thoughts: Dictionary) -> void:
 # would reject it, so ask once more for just those residents instead of showing nothing.
 func _repeated_residents(thoughts: Dictionary) -> Array[String]:
 	var repeated: Array[String] = []
-	for resident: Dictionary in _request_context:
+	for resident: Dictionary in _full_context:
 		var resident_id := str(resident.get("id", ""))
 		var entry: Variant = thoughts.get(resident_id)
 		if not entry is Dictionary or not entry.get("thought", "") is String:
@@ -368,13 +370,18 @@ func _thought_sentences(text: String) -> Array[String]:
 	return sentences
 
 func _start_retry(thoughts: Dictionary, repeats: Array[String]) -> void:
+
 	_first_thoughts = thoughts
 	_retrying = true
+	_retry_count += 1
 	var subset: Array[Dictionary] = []
 	for resident: Dictionary in _full_context:
 		if str(resident.get("id", "")) in repeats:
 			var copy := resident.duplicate()
-			copy["repeated_last_attempt"] = str(thoughts[resident.id].get("thought", ""))
+			# The small model copies any earlier thought it can see, so the retry hides them and asks
+			# for a different supplied fact. The game still checks the result against real history.
+			copy["repeated_last_attempt"] = true
+			copy["recent_thoughts"] = []
 			subset.append(copy)
 	_request_context = subset
 	_request_current_source()

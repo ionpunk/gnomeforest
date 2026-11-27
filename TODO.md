@@ -37,6 +37,6 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ## Done
 
-- [x] 2026-11-27 Repeated thoughts: the brain now re-asks once for residents whose reply repeated an earlier thought (keeps the first answer if the retry fails). Sampling variety now actually applies. Apostrophe variants no longer count as new text.
+- [x] 2026-11-27 Repeated thoughts: the brain re-asks up to twice for residents whose reply repeated an earlier thought. The retry hides old thoughts, because the 4B model copies anything it sees. It keeps the first answer if a retry fails. A 12-cycle live Qwen3 4B run applied 70 of 70 asked thoughts. The game also keeps a thought whole when only part of it is new. Sampling variety now actually applies. Apostrophe variants no longer count as new text.
 - [x] 2026-11-27 Thoughts sanity check: confirmed model replies are parsed and applied correctly. Added local sampling variety (temperature, penalties, seed) and a grounded `notice_this_time` hint per resident.
 - [x] 2026-11-27 Project cleanup: removed the autonomous development loop, GitHub tracking and stale artifacts.

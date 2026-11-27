@@ -77,14 +77,14 @@ func _check_live_reply() -> bool:
 		+ "The hut smells faintly of rain. I'll keep tending them carefully."
 	var trace_outcome := await _reply(glade, server, {"himp": {"thought": trace_response}},
 		func() -> void: pass)
-	var accepted_trace_thought := "I'll keep tending them carefully."
+	var accepted_trace_thought := trace_response  # Partly new wording keeps the whole thought.
 	check(trace_outcome and himp.thought == accepted_trace_thought
 		and himp.thought_history[0] == accepted_trace_thought
 		and himp.thought_history[1] == trace_recent[0],
-		"the captured raw reply drops exact old sentences before updating current thought and newest-first history")
+		"a captured reply with some new wording is kept whole and updates current thought and newest-first history")
 	check(glade.thought.text == "“%s”" % accepted_trace_thought
 		and glade.thought_history_label.text.contains(trace_recent[0]),
-		"the resident UI shows the accepted sentence as current and keeps prior text in history")
+		"the resident UI shows the accepted thought as current and keeps prior text in history")
 	var decision := "I want to tend the garden."
 	var outcome := await _reply(glade, server, {"himp": {"thought": decision, "action": "garden"}},
 		func() -> void: world.advance())
