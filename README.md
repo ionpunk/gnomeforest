@@ -32,6 +32,7 @@ On Kevin’s PC, the installed models are in `F:\ollama\models`. Run the followi
 ```powershell
 $env:OLLAMA_MODELS = 'F:\ollama\models'
 $env:OLLAMA_HOST = '127.0.0.1:11439'
+$env:OLLAMA_CONTEXT_LENGTH = '8192'   # the nine-resident request exceeds the 4096 default
 ollama serve
 ```
 

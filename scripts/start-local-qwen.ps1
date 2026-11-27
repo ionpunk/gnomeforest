@@ -2,7 +2,8 @@
 param(
     [string]$Model = 'qwen3:4b-instruct-2507-q4_K_M',
     [string]$ModelsDirectory = 'F:\ollama\models',
-    [int]$StartupTimeoutSeconds = 90
+    [int]$StartupTimeoutSeconds = 90,
+    [int]$ContextLength = 8192
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,15 +17,29 @@ if (-not (Test-Path -LiteralPath $ollama)) { throw "Ollama was not found at $oll
 
 function Get-Tags { Invoke-RestMethod -Uri "$baseUrl/api/tags" -TimeoutSec 2 }
 
-try {
-    $tags = Get-Tags
-    Write-Host 'Ollama is already running.'
-} catch {
+# Nine residents need about 4.5k tokens, so the 4096 default overflows. The marker records the
+# context this script started the server with; a server started any other way is restarted.
+$marker = Join-Path $stateDirectory 'context-length.txt'
+$tags = $null
+try { $tags = Get-Tags } catch { }
+if ($tags) {
+    $running = if (Test-Path -LiteralPath $marker) { (Get-Content -LiteralPath $marker -Raw).Trim() } else { '' }
+    if ($running -eq "$ContextLength") {
+        Write-Host 'Ollama is already running.'
+    } else {
+        Write-Host "Restarting Ollama with a $ContextLength-token context..."
+        Get-Process -Name ollama -ErrorAction SilentlyContinue | Stop-Process -Force
+        Start-Sleep -Seconds 2
+        $tags = $null
+    }
+}
+if (-not $tags) {
     if (-not (Test-Path -LiteralPath $ModelsDirectory)) { throw "The Ollama model directory was not found at $ModelsDirectory." }
     New-Item -ItemType Directory -Force -Path $stateDirectory | Out-Null
     $env:OLLAMA_MODELS = $ModelsDirectory
     $env:OLLAMA_HOST = $hostAddress
     $env:OLLAMA_NO_CLOUD = '1'
+    $env:OLLAMA_CONTEXT_LENGTH = "$ContextLength"
     Write-Host 'Starting Ollama...'
     $null = Start-Process -FilePath $ollama -ArgumentList 'serve' -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $stateDirectory 'ollama-server.log') `
@@ -36,6 +51,7 @@ try {
         try { $tags = Get-Tags } catch { }
     }
     if (-not $tags) { throw "Ollama did not respond within $StartupTimeoutSeconds seconds. See $stateDirectory." }
+    Set-Content -LiteralPath $marker -Value $ContextLength
 }
 
 if (-not ($tags.models | Where-Object { $_.name -eq $Model })) {
