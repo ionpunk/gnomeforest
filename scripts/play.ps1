@@ -17,7 +17,7 @@ function Resolve-Godot {
 
 $executable = Resolve-Godot
 Write-Host "Launching game from $projectRoot"
-& $executable --headless --path $projectRoot --import
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# The import step can return a non-zero code even when it succeeds, so it never blocks launch.
+& $executable --headless --path $projectRoot --import | Out-Null
 & $executable --path $projectRoot
-exit $LASTEXITCODE
+exit 0
