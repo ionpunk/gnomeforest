@@ -4,6 +4,15 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
+### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
+Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
+- [ ] **Needs and Big Five traits.** Add thirst, fatigue, wanderlust and social need beside hunger, and Big Five fractions per resident. Surface both in the resident panel and the model context.
+- [ ] **Goal ledger.** Goals defined as data (eligible actions, items, places, effects), validated by the world. Offer the model the ledger instead of a flat action list.
+- [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
+- [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior.
+- [ ] **Remove direct interactions.** Remove item moving and visitor acorn or keepsake placement. Keep camera, pause, observation, settings and debug-only dev tools.
+- [ ] **More gnomes.** A small community with names, personalities and sprites. Needs your decisions first (see PLAN open questions).
+
 ### Art and level design
 - [ ] **Rebuild the garden clearing beside Himp's hut** (#219). Move the garden to the left of the hut, using self-contained 32×32 garden-plot tiles. Remove the tree left of the hut and any plants in the footprint. Repair the paths right of the hut so they connect. Keep crop lifecycle, collision, navigation and saves working. Record any placeholder art and its intended reskin.
 - [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.
