@@ -1,4 +1,4 @@
-# Gnome World
+# GnomeForest
 
 A quiet, persistent 2D grove simulator in the Wild Deep, built in Godot 4.7. The [design brief](docs/BRIEF.md) defines the game. See the [README](README.md) for controls, settings and verification commands.
 

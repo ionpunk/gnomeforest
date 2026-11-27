@@ -1,7 +1,7 @@
-# Gnome World — Godot restart design document
+# GnomeForest — Godot restart design document
 
 - **Status** · Proposed restart handoff, 2026-11-18
-- **Working title** · Gnome World
+- **Working title** · GnomeForest
 - **Setting** · The Wild Deep
 - **Genre** · A quiet, persistent 2D observation and simulation game
 - **Audience** · Players who enjoy short visits to cozy worlds and discovering what happened between visits

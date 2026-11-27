@@ -303,7 +303,7 @@ func _build_ui() -> void:
 	var info := VBoxContainer.new()
 	info.add_theme_constant_override("separation", 8)
 	info_panel.add_child(info)
-	info.add_child(_label("Gnome World", 23, CREAM))
+	info.add_child(_label("GnomeForest", 23, CREAM))
 	clock = _label("", 16, GOLD)
 	info.add_child(clock)
 	weather_forecast = _label("", 13, MUTED)

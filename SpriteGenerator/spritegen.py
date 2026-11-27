@@ -1,4 +1,4 @@
-"""Generate and prepare a finite batch of Gnome World sprite candidates."""
+"""Generate and prepare a finite batch of GnomeForest sprite candidates."""
 
 import argparse
 import json

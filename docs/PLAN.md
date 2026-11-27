@@ -1,4 +1,4 @@
-# Gnome World plan: goals, needs and a System 1 decision model
+# GnomeForest plan: goals, needs and a System 1 decision model
 
 Written from Kevin's notes of 2026-11-26, reviewed 2026-11-27. This evolves the current game in slices; it is not a rewrite. The [design brief](BRIEF.md) still governs: residents stay inference-driven, with no authored offline routines or fallback thoughts, and the game stays usable offline.
 
@@ -12,7 +12,7 @@ An LLM writes character thoughts. A fast "System 1" decision model chooses chara
 - **Player role.** The player acts through the mailbox: leave a message for a character. The camera, pause, observation, settings and the debug-only dev tools stay. Direct world edits, such as moving items, are removed.
 - **Messages become goals.** The LLM reads a message and picks a goal from the goal ledger, or ignores it according to the character's personality. It never invents a goal outside the ledger.
 - **Goal chains.** A ledger of goals, each defined as data: its eligible actions, required items or places, and effects. The System 1 model picks every step. Nothing runs without a model. The simulation validates each step against the world. Travel and pathing between steps can be deterministic.
-- **Names.** The game is Gnome World in the Wild Deep. "Gnome Forest" in the notes was a working name.
+- **Name.** The game is GnomeForest, set in the Wild Deep. GnomeWorld is its retired ancestor (see README).
 
 ## Characters
 

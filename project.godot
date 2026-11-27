@@ -2,11 +2,11 @@
 config_version=5
 
 [application]
-config/name="Gnome World"
+config/name="GnomeForest"
 run/main_scene="res://glade.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Gnome World - The Wild Deep"
+config/custom_user_dir_name="GnomeForest"
 
 [display]
 window/size/viewport_width=1200

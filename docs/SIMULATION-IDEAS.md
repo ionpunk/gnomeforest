@@ -7,7 +7,7 @@ This is a brainstorm backlog, not a promise to ship every item. Ideas favor obse
 - Favor a few readable choices whose consequences persist over many visits over a large menu of shallow actions. The [GDC talk on meaningful choice in level design](https://www.gdcvault.com/play/1020570/Level-Design-in-a-Day) connects choice to agency and the space of possibilities.
 - Make systemic changes visible through the world, resident behavior, and the journal. GameFlow research describes affordances as a way to design gameful experiences ([ANU research repository](https://openresearch-repository.anu.edu.au/entities/publication/8d23343a-245b-47e9-908c-7cb0fe1bf8bd)).
 - Keep revisiting text and adjusting simulation speed available to players; both are recommended by the [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/full-list/).
-- These are design inferences for Gnome World, not claims that any one mechanic guarantees engagement.
+- These are design inferences for GnomeForest, not claims that any one mechanic guarantees engagement.
 
 ## Twenty candidate improvements
 
