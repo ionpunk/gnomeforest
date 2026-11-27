@@ -18,6 +18,8 @@ resident's voice, personality, and usual activities shape the wording. A plain o
 intention is enough. Let length vary naturally, up to 320 characters; do not force a poetic form.
 Personality trait ratings use 1 (low) to 5 (high). Prefer direct, everyday language. Use figurative
 language sparingly and only when the voice guide supports it.
+If repeated_last_attempt is present, your previous thought for this resident repeated an earlier
+one: write a clearly different thought about a different supplied fact.
 If world_context.notice_this_time is present, the thought must be about that supplied fact, put
 naturally in this resident's own words. Never reuse the opening, subject, or wording of any recent thought.
 The recent_thoughts items are ordered oldest to newest. Timestamps are not available. Use them for
@@ -50,6 +52,10 @@ var trace_path := ""
 var _sources: Array[Dictionary] = []
 var _source_index := 0
 var _request_context: Array[Dictionary] = []
+var _full_context: Array[Dictionary] = []
+var _first_thoughts: Dictionary = {}
+var _retrying := false
+var retry_repeated_thoughts := true
 var _trace_prompt := ""
 var _trace_response := ""
 var _trace_sensitive_prompt_values: Array[String] = []
@@ -94,6 +100,9 @@ func request_thoughts(context: Array[Dictionary]) -> bool:
 	if in_flight:
 		return false
 	_request_context = context
+	_full_context = context
+	_first_thoughts = {}
+	_retrying = false
 	_trace_prompt = ""
 	_trace_response = ""
 	_trace_sensitive_prompt_values.clear()
@@ -148,7 +157,12 @@ func _request_current_source() -> void:
 			if thought is String and not thought.is_empty():
 				_trace_sensitive_prompt_values.append(thought)
 	if mode == 1:
-		body["temperature"] = 0.7
+		# A small local model repeats itself on an unchanged world. Wider sampling and
+		# repetition penalties keep each cycle's wording fresher.
+		body["temperature"] = 1.1 if _retrying else 0.95
+		body["presence_penalty"] = 0.9
+		body["frequency_penalty"] = 0.6
+		body["seed"] = randi()
 		body["response_format"] = {"type": "json_object"}
 	var error := http.request(str(source.url), headers, HTTPClient.METHOD_POST, JSON.stringify(body))
 	if error != OK:
@@ -225,6 +239,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"offered_actions": resident.get("offered_actions", []).duplicate(),
 			"offered_goals": resident.get("offered_goals", []).duplicate(true)
 		})
+		if resident.has("repeated_last_attempt"):
+			prompt.back()["repeated_last_attempt"] = resident.repeated_last_attempt
 	return prompt
 
 # Picks one supplied fact for this thought to center on, so unchanged surroundings do not
@@ -296,11 +312,72 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if not thoughts is Dictionary:
 		_try_next_source("Model returned invalid thought JSON", raw)
 		return
-	_trace_response = raw
+	if _retrying:
+		_retrying = false
+		_request_context = _full_context
+		for resident_id: Variant in thoughts:
+			var retried: Variant = thoughts[resident_id]
+			if retried is Dictionary and retried.get("thought", "") is String 					and not str(retried.thought).strip_edges().is_empty():
+				_first_thoughts[resident_id] = retried
+		thoughts = _first_thoughts
+	else:
+		var repeats: Array[String] = []
+		if retry_repeated_thoughts:
+			repeats = _repeated_residents(thoughts)
+		if not repeats.is_empty():
+			_start_retry(thoughts, repeats)
+			return
+	_finish_thoughts(thoughts)
+
+func _finish_thoughts(thoughts: Dictionary) -> void:
+	_trace_response = JSON.stringify(thoughts, "  ")
 	in_flight = false
 	available = false
 	active_source = "Local" if int(_sources[_source_index].mode) == 1 else "Cloud"
 	finished.emit(thoughts, "Model connected")
+
+# A small model often answers an unchanged world with a thought the resident already had. The game
+# would reject it, so ask once more for just those residents instead of showing nothing.
+func _repeated_residents(thoughts: Dictionary) -> Array[String]:
+	var repeated: Array[String] = []
+	for resident: Dictionary in _request_context:
+		var resident_id := str(resident.get("id", ""))
+		var entry: Variant = thoughts.get(resident_id)
+		if not entry is Dictionary or not entry.get("thought", "") is String:
+			continue
+		var seen := {}
+		for previous: Variant in resident.get("recent_thoughts", []):
+			for sentence in _thought_sentences(str(previous)):
+				seen[sentence] = true
+		var fresh := false
+		for sentence in _thought_sentences(str(entry.thought)):
+			if not seen.has(sentence):
+				fresh = true
+		if not fresh and not str(entry.thought).strip_edges().is_empty():
+			repeated.append(resident_id)
+	return repeated
+
+func _thought_sentences(text: String) -> Array[String]:
+	var pattern := RegEx.new()
+	pattern.compile("[^.!?]+[.!?]*")
+	var sentences: Array[String] = []
+	for match: RegExMatch in pattern.search_all(text.replace("’", "'")):
+		var sentence := match.get_string().strip_edges().to_lower().rstrip(".!?")
+		if not sentence.is_empty():
+			sentences.append(sentence)
+	return sentences
+
+func _start_retry(thoughts: Dictionary, repeats: Array[String]) -> void:
+	_first_thoughts = thoughts
+	_retrying = true
+	var subset: Array[Dictionary] = []
+	for resident: Dictionary in _full_context:
+		if str(resident.get("id", "")) in repeats:
+			var copy := resident.duplicate()
+			copy["repeated_last_attempt"] = str(thoughts[resident.id].get("thought", ""))
+			subset.append(copy)
+	_request_context = subset
+	_request_current_source()
 
 func _transport_failure_reason(result: int) -> String:
 	match result:
@@ -350,6 +427,12 @@ func report_resident_update(outcomes: Array[Dictionary]) -> void:
 	source_changed.emit(source, summary)
 
 func _try_next_source(reason: String, response: String = "") -> void:
+	if _retrying:
+		# The retry only improves wording; keep the first valid answer if it fails.
+		_retrying = false
+		_request_context = _full_context
+		_finish_thoughts(_first_thoughts)
+		return
 	if _source_index + 1 < _sources.size():
 		_source_index += 1
 		_request_current_source()

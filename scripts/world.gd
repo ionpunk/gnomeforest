@@ -1903,10 +1903,10 @@ func _remove_recent_thought_sentences(actor: GladeResident, value: String) -> St
 	sentence_pattern.compile("[^.!?]+[.!?]*")
 	var previous_sentences: Dictionary = {}
 	for previous: String in actor.recent_thoughts():
-		for match: RegExMatch in sentence_pattern.search_all(previous):
+		for match: RegExMatch in sentence_pattern.search_all(previous.replace("’", "'")):
 			previous_sentences[match.get_string().strip_edges().to_lower().rstrip(".!?")] = true
 	var fresh_sentences: Array[String] = []
-	for match: RegExMatch in sentence_pattern.search_all(value):
+	for match: RegExMatch in sentence_pattern.search_all(value.replace("’", "'")):
 		var sentence := match.get_string().strip_edges()
 		if not previous_sentences.has(sentence.to_lower().rstrip(".!?")):
 			fresh_sentences.append(sentence)

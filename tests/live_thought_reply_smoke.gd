@@ -32,6 +32,7 @@ func _check_live_reply() -> bool:
 	world._set_thought(himp, "I was already thinking about the garden.")
 	world.set_manual_weather(0)
 	var brain: GladeBrain = glade.brain
+	brain.retry_repeated_thoughts = false  # Covered by thought_retry_smoke.gd.
 	brain.configure({"mode": 1, "url": "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port(),
 		"model": "fixture", "share_note": false}, "")
 	brain.http.timeout = 5.0
