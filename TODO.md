@@ -4,6 +4,8 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
+- [ ] **Richer context facts for thoughts.** With the current sparse world (few events, static surroundings), Qwen 4B writes near-identical thoughts per resident and the repeat filter rejects them. More varied facts (events, weather changes, neighbours, items) are the real fix. The sampling and `notice_this_time` changes below only help at the edges.
+
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
 - [ ] **Needs and Big Five traits.** Add thirst, fatigue, wanderlust and social need beside hunger, and Big Five fractions per resident. Surface both in the resident panel and the model context.
@@ -34,4 +36,5 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ## Done
 
+- [x] 2026-11-27 Thoughts sanity check: confirmed model replies are parsed and applied correctly. Added local sampling variety (temperature, penalties, seed) and a grounded `notice_this_time` hint per resident.
 - [x] 2026-11-27 Project cleanup: removed the autonomous development loop, GitHub tracking and stale artifacts.

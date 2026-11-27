@@ -18,6 +18,8 @@ resident's voice, personality, and usual activities shape the wording. A plain o
 intention is enough. Let length vary naturally, up to 320 characters; do not force a poetic form.
 Personality trait ratings use 1 (low) to 5 (high). Prefer direct, everyday language. Use figurative
 language sparingly and only when the voice guide supports it.
+If world_context.notice_this_time is present, the thought must be about that supplied fact, put
+naturally in this resident's own words. Never reuse the opening, subject, or wording of any recent thought.
 The recent_thoughts items are ordered oldest to newest. Timestamps are not available. Use them for
 continuity, build on or reconsider them, and do not repeat or paraphrase any of them. Recent events
 are factual memories, not permission to add details. Ground claims in the supplied facts; do not
@@ -196,6 +198,9 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 				"items": history
 			}
 		}
+		var focus := _thought_focus(world_context, history)
+		if not focus.is_empty():
+			world_context["notice_this_time"] = focus
 		if resident.has("visitor_note"):
 			world_context["visitor_note"] = resident.visitor_note
 		if resident.has("garden_seed_sorting"):
@@ -221,6 +226,38 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"offered_goals": resident.get("offered_goals", []).duplicate(true)
 		})
 	return prompt
+
+# Picks one supplied fact for this thought to center on, so unchanged surroundings do not
+# produce the same sentence every cycle. It only repeats facts already in the context.
+func _thought_focus(world_context: Dictionary, history: Array) -> String:
+	var facts: Array[String] = []
+	for key: String in ["time_period", "weather", "mood"]:
+		var value := str(world_context.get(key, ""))
+		if not value.is_empty():
+			facts.append("the %s: %s" % [key.replace("_", " "), value])
+	for event: Variant in world_context.get("recent_events", []):
+		facts.append("a recent event: %s" % str(event))
+	for clue: Variant in world_context.get("ground_clues", []):
+		facts.append("something nearby: %s" % str(clue))
+	var nearby: Dictionary = world_context.get("nearby", {})
+	for place: Variant in nearby.get("places", []):
+		facts.append("a nearby place: %s" % str(place))
+	for neighbor: Variant in nearby.get("residents", []):
+		facts.append("a nearby neighbor: %s" % str(neighbor))
+	var inventory: Dictionary = world_context.get("inventory", {})
+	for item: Variant in inventory.get("items", []):
+		facts.append("something you carry: %s" % (str(item.get("name", "")) if item is Dictionary else str(item)))
+	var location: Dictionary = world_context.get("location", {})
+	if not str(location.get("place", "")).is_empty():
+		facts.append("where you are: %s" % str(location.place))
+	var unused: Array[String] = []
+	var spent := " ".join(history).to_lower()
+	for fact in facts:
+		var last := fact.get_slice(": ", 1).left(20).to_lower()
+		if last.is_empty() or not spent.contains(last):
+			unused.append(fact)
+	var pool := unused if not unused.is_empty() else facts
+	return "" if pool.is_empty() else pool[randi() % pool.size()]
 
 func _complete(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var response_text := body.get_string_from_utf8()
