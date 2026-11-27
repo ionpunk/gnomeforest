@@ -1903,6 +1903,7 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 
 func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
+	var sightings := _awareness_sightings()  # Scanned once per request, shared by every resident.
 	for actor in cast:
 		if ready_only and not ready_for_decision(actor):
 			continue
@@ -1938,6 +1939,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			"offered_goals": offered_goals
 		}
 		context.merge(_thought_situation(actor), true)
+		context["surroundings"] = SituationalAwareness.summarize(sightings, actor.spot)
 		if not actor is POND_FISH:
 			var home_target := _wanderlust_home_target(actor)
 			context["wanderlust"] = {
@@ -2024,6 +2026,128 @@ func _thought_time_period() -> String:
 	if hour < 18:
 		return "afternoon"
 	return "evening"
+
+# --- Situational awareness -------------------------------------------------------------------
+# Each source returns sightings {"kind", "pos" (world-local), "name"?, "state"?}. SituationalAwareness
+# turns the ones near a resident into density words. To teach residents about a new kind of thing,
+# call register_awareness_source with a Callable that returns its sightings.
+var awareness_sources: Dictionary = {}
+
+# Meaning of the small-prop atlas row (source 1, y == LOCAL_PROPS_ROW), read from art/forest_props.png.
+# Update when that sprite row changes. Unlisted columns still count, under a generic kind.
+const AWARENESS_SMALL_PROPS := {
+	0: &"mushrooms", 1: &"logs", 2: &"rocks", 3: &"ferns", 4: &"logs", 5: &"mushrooms",
+	6: &"mushrooms", 7: &"mushrooms", 8: &"logs", 9: &"bushes", 10: &"ferns", 11: &"acorns",
+	12: &"rocks", 13: &"rocks", 14: &"cattails",
+}
+const AWARENESS_TREE_COLUMNS := [6, 8, 10, 12]
+
+func register_awareness_source(id: StringName, source: Callable) -> void:
+	awareness_sources[id] = source
+
+func _awareness_sightings() -> Array[Dictionary]:
+	if awareness_sources.is_empty():
+		_register_default_awareness_sources()
+	var sightings: Array[Dictionary] = []
+	for id: StringName in awareness_sources:
+		sightings.append_array(awareness_sources[id].call())
+	return sightings
+
+func _register_default_awareness_sources() -> void:
+	register_awareness_source(&"props", _awareness_props)
+	register_awareness_source(&"tiles", _awareness_tiles)
+	register_awareness_source(&"tall_grass", _awareness_tall_grass)
+	register_awareness_source(&"flowers", _awareness_flowers)
+	register_awareness_source(&"water", _awareness_water)
+	register_awareness_source(&"wildlife", _awareness_wildlife)
+	register_awareness_source(&"food", _awareness_food)
+
+func _awareness_cell_position(layer: TileMapLayer, cell: Vector2i) -> Vector2:
+	return to_local(layer.to_global(layer.map_to_local(cell)))
+
+func _awareness_props() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for prop: Dictionary in terrain.prop_feedback.props:
+		var pivot := prop.get("pivot") as Node2D
+		if pivot == null:
+			continue
+		var kind := &"trees" if prop.get("kind") == &"tree" else StringName(str(prop.get("kind", "")) + "s")
+		sightings.append({"kind": kind, "pos": to_local(pivot.global_position)})
+	return sightings
+
+func _awareness_tiles() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var forest := terrain.get_node("Forest") as TileMapLayer
+	for cell: Vector2i in forest.get_used_cells():
+		var atlas := forest.get_cell_atlas_coords(cell)
+		# Trees are 2x2 stamps; only the top-left tile counts so each tree is one sighting.
+		if atlas.y == 3 and atlas.x in AWARENESS_TREE_COLUMNS:
+			sightings.append({"kind": &"trees", "pos": _awareness_cell_position(forest, cell)})
+	for layer_name: String in ["ForestFloor", "OldGrowth", "PondBankPlantsAndStones"]:
+		var layer := terrain.get_node(layer_name) as TileMapLayer
+		for cell: Vector2i in layer.get_used_cells():
+			var source_id := layer.get_cell_source_id(cell)
+			var atlas := layer.get_cell_atlas_coords(cell)
+			var kind: StringName = &"undergrowth"
+			if layer_name == "OldGrowth":
+				kind = &"old_growth"
+			elif source_id == 1 and atlas.y == GLADE_TERRAIN.LOCAL_PROPS_ROW:
+				kind = AWARENESS_SMALL_PROPS.get(atlas.x, &"plants")
+			elif source_id == 0 and atlas.y == 8 and atlas.x in [10, 11]:
+				kind = &"logs"
+			sightings.append({"kind": kind, "pos": _awareness_cell_position(layer, cell)})
+	return sightings
+
+func _awareness_tall_grass() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for patch: Variant in terrain.tall_grass.patch_sprites:
+		var sprite := patch as Sprite2D
+		if sprite != null and sprite.visible:
+			sightings.append({"kind": &"tall_grass", "pos": to_local(sprite.global_position),
+				"name": "tall grass patch"})
+	return sightings
+
+func _awareness_flowers() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var layer: TileMapLayer = terrain.flower_stewardship_layer
+	if layer != null:
+		for cell: Vector2i in layer.get_used_cells():
+			sightings.append({"kind": &"flowers", "pos": _awareness_cell_position(layer, cell)})
+	return sightings
+
+func _awareness_water() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var brook := terrain.get_node("Brook") as TileMapLayer
+	for cell: Vector2i in brook.get_used_cells():
+		sightings.append({"kind": &"water", "pos": _awareness_cell_position(brook, cell),
+			"name": "brook water"})
+	var pond := terrain.get_node("Pond") as Sprite2D
+	var step := int(GLADE_TERRAIN.TILE_SIZE)
+	var bounds := GLADE_TERRAIN.POND.ART_BOUNDS
+	for x in range(0, bounds.size.x, step):
+		for y in range(0, bounds.size.y, step):
+			sightings.append({"kind": &"water", "name": "pond water",
+				"pos": to_local(pond.to_global(Vector2(x, y) + Vector2(step, step) / 2.0))})
+	return sightings
+
+func _awareness_wildlife() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	if ambient_wildlife != null:
+		for insect: Variant in ambient_wildlife.insects:
+			sightings.append({"kind": &"insects", "pos": insect.spot})
+	if firefly_lights != null and firefly_lights.visible:
+		for firefly: Variant in firefly_lights.fireflies:
+			if firefly.light != null and firefly.light.energy > 0.0:
+				sightings.append({"kind": &"fireflies", "pos": to_local(firefly.light.global_position)})
+	return sightings
+
+func _awareness_food() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for food_id: String in FOOD.values():
+		if int(foods.get(food_id, 0)) > 0 and LANDMARKS.has(food_id):
+			sightings.append({"kind": &"food", "pos": LANDMARKS[food_id],
+				"name": str(THOUGHT_LANDMARK_NAMES.get(food_id, food_id)), "state": "stocked"})
+	return sightings
 
 func _thought_nearby(actor: GladeResident) -> Dictionary:
 	var places: Array[String] = []

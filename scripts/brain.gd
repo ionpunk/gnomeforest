@@ -35,6 +35,10 @@ facts; the simulation validates them independently. Choose one exact action ID f
 Let resident identity, personality, known relationships, current time, and needs guide the choice.
 For a social goal, preferred_companion may use only the ID of a resident named in world_context.relationships.
 Choose explore only when it is offered. It selects a random distant map destination; wait for last_action_result before saying the resident arrived.
+The world_context.surroundings summary covers eight tiles around the resident: density gives a word for how
+much of each kind of thing is nearby (none-to-many; trees run sparse to dense), and close_by lists a few
+notable things within three tiles with a compass direction. Use only those words; do not invent counts,
+positions, or objects.
 The optional
 world_context.movable_items list describes visible nearby items with their current owners; a push goal
 moves one item by one clear map cell and keeps that owner. The world_context.ground_clues list describes
@@ -201,6 +205,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 		var location: Dictionary = resident.get("location", {})
 		var needs: Dictionary = resident.get("needs", {})
 		var nearby: Dictionary = resident.get("nearby", {})
+		var surroundings: Dictionary = resident.get("surroundings", {}).duplicate(true)
 		var ground_clues: Array = resident.get("ground_clues", []).duplicate(true)
 		var world_context := {
 			"time": resident.get("time", ""),
@@ -214,6 +219,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"weather": resident.get("weather", ""),
 			"day": resident.get("day", 0),
 			"nearby": nearby.duplicate(true),
+			"surroundings": surroundings,
 			"inventory": resident.get("inventory", {}).duplicate(true),
 			"movable_items": resident.get("movable_items", []).duplicate(true),
 			"ground_clues": ground_clues,
@@ -240,6 +246,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 				world_context.erase("current_goal")
 			if world_context.inventory.get("items", []).is_empty():
 				world_context.erase("inventory")
+			if world_context.surroundings.get("density", {}).is_empty():
+				world_context.erase("surroundings")
 		if resident.has("visitor_note"):
 			world_context["visitor_note"] = resident.visitor_note
 		if resident.has("wanderlust"):
@@ -282,6 +290,8 @@ func _thought_focus(world_context: Dictionary, history: Array) -> String:
 		facts.append("a recent event: %s" % str(event))
 	for clue: Variant in world_context.get("ground_clues", []):
 		facts.append("something nearby: %s" % str(clue))
+	for fact in SituationalAwareness.facts(world_context.get("surroundings", {})):
+		facts.append(fact)
 	var nearby: Dictionary = world_context.get("nearby", {})
 	for place: Variant in nearby.get("places", []):
 		facts.append("a nearby place: %s" % str(place))
