@@ -45,7 +45,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 Loft goals, not scheduled.
 
 - [ ] **In-game resident memory.** Residents remember events, people and places across sessions, shaping their thoughts and choices. Local inference only, validated against the world, saved with the grove. Needs design decisions first.
-- [ ] **Wild Deep cast (10 villagers).** Backstories in [docs/characters.md](docs/characters.md), looks in `tools/biped_sheets/cast.json`; concept art picked (seed 13 each, Hazel seed 18), walk sheets generated (seeds 21 and 22). Review page `.development/cast/report/cast.html`. Kevin to approve names, setting (Lanternfold) and pick sheets before anything goes into `art/`.
+- [ ] **Add the Wild Deep cast to the game.** Ten villagers ([docs/characters.md](docs/characters.md)): Grum Ashbark, Alder Quill, Tobias Mossback, Marigold Burrowes, Wren Cobblestitch, Hazel Underhill, Pebble Ashbark, Fen Quill, Posy Burrowes, Juni Cobblestitch. Sheets are imported in `art/villagers/` (sourced in `art/SOURCES.md`); concept art in `docs/concept/cast/`. Needs: Kevin to approve names, the Lanternfold setting and which residents come first (suggested: Alder, Hazel, Fen, Juni); a resident definition with attributes, schedule and inference context per character; portraits; spawn and navigation in the glade or a village map; relationships between them; inference-driven thoughts only, no scripted routines. Mirrored right rows are fine.
 
 ## Done
 
