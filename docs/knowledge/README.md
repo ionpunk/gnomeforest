@@ -25,6 +25,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Architecture map](architecture.md): current ownership of the main runtime systems.
 - [Resident inventory contract](resident-inventory.md): item definitions, slots, use validation, persistence, and the GNOME-97 boundary.
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
+- [Village layout and placeholders](village-layout.md): Lanternfold and Dewmeadow manifest, coloured footprint placeholders, art swap-in, open areas, gotchas.
 - [Scenery depth and weather impacts](scenery-depth.md): proposed feet-based sorting, foreground fades, and impact surfaces.
 - [Situational awareness](situational-awareness.md): the compact surroundings summary residents' thoughts receive, and how to add new kinds.
 - [Local animation experiments](animation-experiments.md): which local generation routes produced walk sheets, with settings and results.

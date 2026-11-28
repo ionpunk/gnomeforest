@@ -529,9 +529,8 @@ func _build_grid() -> void:
 	map_grid.update()
 	var scenery_obstacles := terrain.resident_navigation_obstacles()
 	var route_tiles: Dictionary = {}
-	var routes: Array = GLADE_TERRAIN.TRAILS.duplicate()
-	routes.append(GLADE_TERRAIN.EAST_TRAIL)
-	routes.append_array(GLADE_TERRAIN.EXTRA_TRAILS)
+	var routes: Array = GLADE_TERRAIN.all_routes()
+	var village_water: Dictionary = GLADE_TERRAIN.VILLAGE.water_cells()
 	for route: Array in routes:
 		for tile: Vector2i in route:
 			route_tiles[tile] = true
@@ -544,7 +543,8 @@ func _build_grid() -> void:
 			var open_trail: bool = route_tiles.has(tile)
 			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
 			var pond_water := GLADE_TERRAIN.POND.contains_water(point)
-			var blocked := (clearing > 1.0 and not open_trail) or (water < 1.1 and not bridge_approach) or pond_water
+			var open_ground: bool = GLADE_TERRAIN.VILLAGE.is_open(tile)
+			var blocked := (clearing > 1.0 and not open_trail and not open_ground) 				or (water < 1.1 and not bridge_approach) or pond_water or village_water.has(tile)
 			map_grid.set_point_solid(Vector2i(x, y), blocked)
 	_apply_navigation_obstacles(map_grid, scenery_obstacles)
 

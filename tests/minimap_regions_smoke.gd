@@ -10,6 +10,7 @@ const INTERIOR_TILES := {
 	"moonlit_clearing": Vector2(29, 24),
 	"birch_grove": Vector2(8, -6),
 	"flower_opening": Vector2(10, 13), "fern_marsh": Vector2(18, 13), "pond": Vector2(23, 3),
+	"lanternfold": Vector2(44, 7), "dewmeadow": Vector2(7, 22),
 }
 
 var failed := 0

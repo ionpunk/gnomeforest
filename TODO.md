@@ -26,7 +26,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **Connect the upper river through the pond and reskin its shoreline** (#137). A continuous watercourse from the upper edge (wider, faster rapids) into the pond, leaving as a calm one-tile channel to the map edge. New pond art with soft grass-to-shore blending. Keep the water mask, fish habitat, minimap and saves working.
   - **Needs your decision (#218):** four spritegen batches produced scenes or islands, not a pond that fits the mask. Choose one path: (1) supply an isolated pond illustration; (2) allow removal-only edits to generated pixels; (3) approve a procedural or hand-authored shoreline.
 
-- [ ] **Lanternfold village, homesteads and animal habitats** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md)). Place 6 family homesteads, commons, glade enrichment and habitats for existing and new animals, all as coloured footprint placeholders from a manifest, then hand the sprite list in the plan to a spritegen session.
+- [ ] **Lanternfold sprites and wiring** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md), [layout notes](docs/knowledge/village-layout.md)). Placeholders are in game. Open: the village-art session generates `art/village/<id>.png` (picks in `art/village/PICKS.md`); then foreground fade for tall buildings; routes and goal-ledger entries once the gnome residents and new animal species exist; check glade enrichment spots against the garden rebuild; connect the village brook to the pond (#137).
 
 ### Residents and UI
 - [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
@@ -49,6 +49,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Lanternfold and Dewmeadow placeholders: manifest-driven coloured footprints for 127 props (6 homesteads, commons, glade, animal habitats), walkable lanes, brook with bridge, two minimap regions, art swap-in by dropping `art/village/<id>.png`; `village_layout_smoke` checks it.
 - [x] 2026-11-27 Project memory system: memory layers map and experiment-entry format in the knowledge README, learn-on-close and negative-results rules in AGENTS.md, preference memory seeded.
 - [x] 2026-11-27 Biped walk-sheet route (Klein + 4-walk LoRA) adopted and saved as `tools/biped_sheets/` with a method note; quadruped routes judged not good enough.
 - [x] 2026-11-27 Situational awareness redesign: compact `surroundings` summary (density words plus close-by notable things) with registered sources, replacing per-object lists. 4 live cycles with 9 residents applied 35 of 35 asked thoughts.

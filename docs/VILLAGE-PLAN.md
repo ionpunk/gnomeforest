@@ -137,7 +137,7 @@ All items get a data row in `art/village/manifest.json`: `{id, size_px, footprin
 
 ### D. Commons and village furniture
 
-`well` (64x64 2x2), `notice_board_commons`, `water_trough` (64x32), `jar_lantern_post` (32x64, 3 variants, glass jar flame, pale warm centre for glow overlay), `signpost` (4 variants: glade, ridge, brook, moon trail), `village_bridge` (96x32, plank, rail), `playground_swing` (64x64 under a branch), `seesaw_log` (64x32), `sandbox`, `hopscotch_stones`, `hide_log` (64x32, hollow, for hide and seek), `fence_wood` (H, V, corner, gate; 32x32 each), `stone_wall` (H, V, corner), `lamplighter_ladder`, `hand_cart` (64x32).
+`well` (64x64 2x2), `notice_board_commons`, `water_trough` (64x32), `jar_lantern_post` (32x64, 3 variants, glass jar flame, pale warm centre for glow overlay), `signpost` (4 variants: glade, ridge, brook, moon trail), `village_bridge` (32x96, plank, rail; runs north-south across the east-west brook, changed from 96x32), `playground_swing` (64x64 under a branch), `seesaw_log` (64x32), `sandbox`, `hopscotch_stones`, `hide_log` (64x32, hollow, for hide and seek), `fence_wood` (H, V, corner, gate; 32x32 each), `stone_wall` (H, V, corner), `lamplighter_ladder`, `hand_cart` (64x32).
 
 ### E. Glade enrichment
 
