@@ -23,3 +23,8 @@ Generate new sprites with `SpriteGenerator/spritegen.cmd` ([guide](SpriteGenerat
 ## Layout
 
 `scripts/` game code · `art/`, `audio/`, `resources/` assets · `tests/` Godot smoke tests · `tools/` sprite and audio helpers · `SpriteGenerator/` sprite CLI · `docs/` brief, sprite notes, decisions, knowledge · `.development/` ignored scratch output.
+
+## Subagents and unattended runs
+
+- Run the smoke tests through the `smoke-test-runner` subagent (Haiku, `.claude/agents/smoke-test-runner.md`, script `tools/run_smoke.ps1`) after each change and before committing. Its report is not proof: reread a failing test's log before fixing. Do the rest of the work in the main session; other subagents are for broad, independent sweeps only.
+- Overnight or `/goal` runs: one roadmap item at a time; commit locally and move the item to Done in TODO.md after each; skip any item that needs Kevin's art or design call and mark it blocked in TODO.md with the question. Never push, force-reset or delete outside the repo, and back up existing art before any sprite generation that could overwrite it.

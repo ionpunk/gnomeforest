@@ -51,3 +51,5 @@ Record rejected approaches as carefully as adopted ones, so we do not repeat the
 - **Tried:** what, with settings, seeds and tool versions.
 - **Result:** what happened, with the evidence (image, test, number).
 - **Verdict:** adopted, rejected or open, and why. For a reject, say what would make it worth retrying.
+
+- [Smoke test runner](../../tools/run_smoke.ps1): runs every `tests/*_smoke.gd` headless on a scratch APPDATA and prints a compact summary (about 9 minutes for all 88; use `-Filter`). 16 tests fail at the 2026-11-27 baseline (listed in TODO.md and the `smoke-test-runner` agent), so judge a change by new failures, not a green run.
