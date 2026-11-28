@@ -31,14 +31,10 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 ### Residents and UI
 - [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
 - [ ] **Browse, choose and prune tree sprite candidates in game** (#201). Right-click a tree to see the candidate sprites from its art-concepts folder. Pick one (remembered across restarts) or delete rejected candidates. Handle trees with no folder or candidates, and deleting the selected one. Placement and footprints do not change.
-- [ ] **Show the running build's revision in-game** (#230). A small always-visible label with the first 7 characters of the commit. The old launcher fetched `origin/main`, which no longer exists. Redefine as the local `HEAD` short hash embedded at launch, with a fallback label for metadata-free builds.
-- [ ] **Add the next forest residents** (#12). Cat, wolf and owl, one species per slice, each with sprite, profile, habitat and inference context. Scratchy, Wolfy and Rowan already appear in the code (`owl_resident.gd` etc.), so check what is actually missing before starting.
 
 ### Inference
 - [ ] **Make live resident thought updates visible during play** (#231). The ten-cycle smoke showed most cycles produce no new thoughts because the model repeats itself. During normal play, show which residents received a fresh thought and distinguish "valid but repeated" from "request failed". Never invent fallback thoughts. Add UI and inference checks for fresh, repeated, partial and failed replies.
 - [ ] **Evaluate fast local decision models for resident actions** (#225). Compare Jeff-Qwen3.5-0.8B or Decider 2B against the Qwen3 4B baseline on serialized actions (hungry, resting and busy residents, world changes, failures). Measure latency and invalid proposals. Models and caches stay on F:, never C:. Download nothing without asking. Recommend replace, complement or skip. Change code only if the gain is clear.
-- [ ] **Persist cloud API keys in the OS credential store** (#107). Windows Credential Manager, restored into session memory on launch. `scripts/credential_store.gd` and its smoke test already exist, so verify whether this is done before doing more.
-- [ ] **Show inference source and report when no model is available** (#117). A Cloud / Local / Unavailable indicator beside Dev tools, with fallback between configured sources and no scripted fallback. This was last in Review, so verify against the current game.
 
 ## Far future
 
@@ -48,6 +44,9 @@ Loft goals, not scheduled.
 - [ ] **Add the Wild Deep cast to the game.** Ten villagers ([docs/characters.md](docs/characters.md)): Grum Ashbark, Alder Quill, Tobias Mossback, Marigold Burrowes, Wren Cobblestitch, Hazel Underhill, Pebble Ashbark, Fen Quill, Posy Burrowes, Juni Cobblestitch. Sheets are imported in `art/villagers/` (sourced in `art/SOURCES.md`); concept art in `docs/concept/cast/`. Needs: Kevin to approve names, the Lanternfold setting and which residents come first (suggested: Alder, Hazel, Fen, Juni); a resident definition with attributes, schedule and inference context per character; portraits; spawn and navigation in the glade or a village map; relationships between them; inference-driven thoughts only, no scripted routines. Mirrored right rows are fine.
 
 ## Done
+
+- [x] 2026-11-28 Build revision label (#230): small `build <hash>` in the bottom-left corner, read live from `.git`, else the `build_revision.txt` stamp that `play.ps1` writes at launch, else `build unknown`. `build_revision_smoke` checks it.
+- [x] 2026-11-28 Verified already done: cloud API key in Windows Credential Manager (#107, `credential_store_smoke` passes); Cloud / Local / Unavailable indicator with Cloud-to-Local fallback (#117, `inference_availability_smoke` passes); cat, wolf and owl residents (#12: Scratchy, Wolfy and the owl are in game with sprite, home and tests; the `habitat_residents` failure is tracked under the smoke triage item).
 
 - [x] **Dispersed homesteads and sprite chooser (2026-11-28).** Lanternfold is now separate family clearings in the forest, not one village block (see [plan revision](docs/VILLAGE-PLAN.md)). Right-click a village sprite in game to choose between its candidates (art session exports them to `art/village/candidates/`; choice kept in `user://village_art_choices.json`).
 

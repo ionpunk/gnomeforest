@@ -247,6 +247,16 @@ func _build_ui() -> void:
 	minimap.offset_right = -18
 	minimap.offset_bottom = -18
 
+	var revision_label := _label(BuildRevision.label_text(), 11, MUTED)
+	revision_label.name = "BuildRevision"
+	revision_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	revision_label.modulate.a = 0.7
+	hud.add_child(revision_label)
+	revision_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	revision_label.offset_left = 20
+	revision_label.offset_top = -17
+	revision_label.offset_bottom = -2
+
 	var follow_status := CenterContainer.new()
 	follow_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(follow_status)
