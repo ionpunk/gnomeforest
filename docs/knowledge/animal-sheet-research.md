@@ -161,3 +161,14 @@ Kevin chose C1 (Godot primitives, pixelated, no AI) and asked to iterate. Script
 
 **Findings.** Auto-fit sizing fixed the tiny hedgehog, rabbit, frog and owl. Three-lump bodies (chest, mid, hips) with width about 0.2 read slim without going spindly; width 0.17 was too thin from the front. A tail built as a chain of spheres along a curve removed the cat tail glitch (the old rotated tip ellipsoid detached). Eyes need to be about 1 final px, so size is multiplied per animal. Higher render resolution with the mode filter keeps small features cleaner than 4x nearest.
 **Open:** the wolf front view is still the weakest face (dark mask and outline dominate at 32 px); Kevin to pick a variant.
+
+## C1 style match against the humanoids (2026-11-28)
+
+Page: `.development/anim-experiments/report/c1_style_match.html` (humanoid rows on top, stats table, variants f to l). Stats script `c1v2_stats.py`.
+
+**Humanoid style (muted biped sheets, measured):** interior saturation mean about 0.5 (p90 about 0.78), darkest tones about V 0.2, lights up to about V 0.85, around 200 distinct colours per sheet, and a thin purple-maroon outline near RGB (45, 25, 37) at V 0.22. Shading is soft with many tones plus texture.
+**C1 round-one style:** about 11 to 17 colours per sheet, saturation 0.4 with a low p90, lights capped near V 0.67, a flat three-band shade and a brown or tinted outline. It read as clean vector toon next to painterly gnomes.
+**What moved it closest (variant k):** view-space light (every row lit the same on screen), a 6-level ramp with a cool-tinted shadow and warm-tinted light, a rim highlight, model-space value noise for texture (about 110 colours per sheet), the fixed purple-maroon outline, then a per-sheet saturation match and a 55% edge blend to the humanoid outline colour.
+**Rejected:** per-sheet value stretch to match the humanoid light/dark range (variant i): it washed the pale wolf to cream and flattened the fox. Retry only with a per-animal cap. A 192 px render with the box filter (l) gave a slightly paler, smoother result than k.
+**Still different:** the humanoids carry about twice the colour count, bigger heads and visible faces; the animals are still smaller-feature and flatter in the highlights (V p90 about 0.73 against 0.85).
+**Sizes (Kevin):** hedgehog size was right; rabbit, frog and owl targets cut to 24, 21 and 24 px and the frog's haunches and hind legs shrunk.
