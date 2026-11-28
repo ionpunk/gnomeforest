@@ -10,7 +10,9 @@ Kevin sends targeted bug reports and game changes in chat. There is no autonomou
 - Work directly on `main` in this folder. Commit locally after each finished change, with a message describing the player-visible result. Git history is the version record and the way to roll back. `origin` is https://github.com/ionpunk/gnomeforest, used only as a cloud backup: push when Kevin asks or after a meaningful milestone, not after every commit. No issues, boards or PR workflow.
 - Ask Kevin when a decision is his, such as art direction, design intent or a trade-off. Do not guess.
 - Verify with the Godot CLI and the smoke tests in `tests/` ([README](README.md#verify)). Do not use desktop automation.
-- Record durable design decisions and gotchas in [project knowledge](docs/knowledge/README.md).
+- Record durable design decisions and gotchas in [project knowledge](docs/knowledge/README.md), which also maps the memory layers.
+- Learn on close: when a change finishes, add or update one knowledge file in the same commit if it taught us something non-obvious.
+- Record negative results: what was tried and rejected, with the reason and what would justify a retry (format in the knowledge README).
 
 ## Game constraints
 

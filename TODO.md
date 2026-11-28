@@ -38,8 +38,15 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **Persist cloud API keys in the OS credential store** (#107). Windows Credential Manager, restored into session memory on launch. `scripts/credential_store.gd` and its smoke test already exist, so verify whether this is done before doing more.
 - [ ] **Show inference source and report when no model is available** (#117). A Cloud / Local / Unavailable indicator beside Dev tools, with fallback between configured sources and no scripted fallback. This was last in Review, so verify against the current game.
 
+## Far future
+
+Loft goals, not scheduled.
+
+- [ ] **In-game resident memory.** Residents remember events, people and places across sessions, shaping their thoughts and choices. Local inference only, validated against the world, saved with the grove. Needs design decisions first.
+
 ## Done
 
+- [x] 2026-11-27 Project memory system: memory layers map and experiment-entry format in the knowledge README, learn-on-close and negative-results rules in AGENTS.md, preference memory seeded.
 - [x] 2026-11-27 Biped walk-sheet route (Klein + 4-walk LoRA) adopted and saved as `tools/biped_sheets/` with a method note; quadruped routes judged not good enough.
 - [x] 2026-11-27 Situational awareness redesign: compact `surroundings` summary (density words plus close-by notable things) with registered sources, replacing per-object lists. 4 live cycles with 9 residents applied 35 of 35 asked thoughts.
 - [x] 2026-11-27 Reinstated GnomeWorld commits: sprite regeneration, scenery depth, travel pace, camera, drizzle surfaces, tree spacing, scenery audio, tall-grass rustle, Scratchy/Wolfy/Rowan, wanderlust. Skipped: garden soil terrain, rain-fed garden, and every thought-system commit (#229 thoughts-only, prompt, trace and diagnostics).
