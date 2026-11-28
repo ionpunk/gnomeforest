@@ -18,3 +18,10 @@ Plan: [VILLAGE-PLAN.md](../VILLAGE-PLAN.md). Built 2026-11-28.
 - The village brook starts at x=33 and runs east to the map edge. It does not yet connect to the pond; that is the open pond/river item in TODO.md.
 - Glade enrichment cells were picked without seeing a layout. Check them against the garden rebuild.
 - The plan's 96x32 `village_bridge` became 32x96 (the bridge runs north-south).
+
+## Sprite candidate chooser
+
+- Right-click a village sprite in game to pick between its candidates. Only sprites with two or more candidates open the menu.
+- Layout from the art session: `art/village/candidates/<sprite_id>/<NN>.png` plus `art/village/candidates/index.json` (`{id: {pick, candidates[]}}`). `art/village/<id>.png` stays the default pick.
+- The choice is per sprite id (all placements of that id change) and is stored in `user://village_art_choices.json`, not in saves or the repo. Choosing the default clears it. When Kevin settles on favourites, copy them over `art/village/<id>.png`.
+- Test: `tests/village_chooser_smoke.gd` (uses a temp candidate dir via `GladeVillage.candidate_dir`).

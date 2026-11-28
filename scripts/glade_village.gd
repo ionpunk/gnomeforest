@@ -8,8 +8,16 @@ extends Node2D
 const MANIFEST_PATH := "res://art/village/manifest.json"
 const SPRITE_DIR := "res://art/village/"
 const TILE := 32
+const CANDIDATE_DIR := "res://art/village/candidates/"
+const CANDIDATE_INDEX_PATH := "res://art/village/candidates/index.json"
+const DEFAULT_CHOICES_PATH := "user://village_art_choices.json"
 
 static var _data: Dictionary = {}
+static var _candidate_index: Dictionary = {}
+static var _choices: Dictionary = {}
+static var _choices_loaded := false
+static var choices_path := DEFAULT_CHOICES_PATH
+static var candidate_dir := CANDIDATE_DIR
 
 class VillageProp extends Node2D:
 	var sprite_id := ""
@@ -35,6 +43,8 @@ class VillageProp extends Node2D:
 			HORIZONTAL_ALIGNMENT_LEFT, maxf(foot_rect.size.x - 4.0, 8.0), 7, Color(0, 0, 0, 0.9))
 
 var props: Array[VillageProp] = []
+var chooser: PopupMenu
+var chooser_sprite_id := ""
 
 static func data() -> Dictionary:
 	if _data.is_empty():
@@ -139,6 +149,67 @@ static func blocks_scenery(area: Rect2i) -> bool:
 static func texture_path(sprite_id: String) -> String:
 	return SPRITE_DIR + sprite_id + ".png"
 
+# art/village/candidates/index.json: {sprite_id: {"pick": "03", "candidates": ["01", "02", ...]}}
+# written by the art session. Each candidate is candidates/<sprite_id>/<NN>.png.
+static func candidate_index() -> Dictionary:
+	if _candidate_index.is_empty():
+		var file := FileAccess.open(CANDIDATE_INDEX_PATH, FileAccess.READ)
+		if file != null:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if parsed is Dictionary:
+				_candidate_index = parsed
+	return _candidate_index
+
+static func candidate_ids(sprite_id: String) -> Array:
+	var entry: Variant = candidate_index().get(sprite_id, {})
+	if entry is Dictionary:
+		return (entry as Dictionary).get("candidates", [])
+	return []
+
+static func candidate_path(sprite_id: String, candidate: String) -> String:
+	return "%s%s/%s.png" % [candidate_dir, sprite_id, candidate]
+
+static func _load_choices() -> void:
+	if _choices_loaded:
+		return
+	_choices_loaded = true
+	_choices = {}
+	if FileAccess.file_exists(choices_path):
+		var file := FileAccess.open(choices_path, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(file.get_as_text()) if file != null else null
+		if parsed is Dictionary:
+			_choices = parsed
+
+# The player's chosen candidate for a sprite ("" means the art session's pick).
+static func chosen_candidate(sprite_id: String) -> String:
+	_load_choices()
+	var choice := str(_choices.get(sprite_id, ""))
+	return choice if choice in candidate_ids(sprite_id) else ""
+
+static func set_chosen_candidate(sprite_id: String, candidate: String) -> void:
+	_load_choices()
+	if candidate.is_empty():
+		_choices.erase(sprite_id)
+	else:
+		_choices[sprite_id] = candidate
+	var file := FileAccess.open(choices_path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(_choices, "	"))
+
+static func reset_choice_state(path: String) -> void:
+	choices_path = path
+	_choices = {}
+	_choices_loaded = false
+
+# Chosen candidate, else the art session's pick, else null (placeholder).
+static func texture_for(sprite_id: String) -> Texture2D:
+	var choice := chosen_candidate(sprite_id)
+	if not choice.is_empty():
+		var chosen := load_texture_file(candidate_path(sprite_id, choice))
+		if chosen != null:
+			return chosen
+	return load_texture_file(texture_path(sprite_id))
+
 # Returns the generated art for a sprite id, or null while it is still a placeholder.
 # Falls back to reading the PNG directly when Godot has not imported it yet.
 static func load_texture_file(path: String) -> Texture2D:
@@ -167,8 +238,80 @@ func _ready() -> void:
 		prop.footprint_size = Vector2(int(entry.footprint[0]), int(entry.footprint[1])) * TILE
 		prop.color = Color(str(colors.get(entry.group, "#ffffff")))
 		prop.solid = is_solid(placement)
-		prop.texture = load_texture_file(texture_path(prop.sprite_id))
+		prop.texture = texture_for(prop.sprite_id)
 		var origin := cell_of(placement.cell)
 		prop.position = Vector2(origin * TILE) + Vector2(prop.footprint_size.x * 0.5, prop.footprint_size.y)
 		add_child(prop)
 		props.append(prop)
+
+# ---- Right-click candidate chooser ----
+
+# Frontmost textured prop under a world point that has more than one candidate.
+func prop_at(world_point: Vector2) -> VillageProp:
+	var best: VillageProp = null
+	for prop in props:
+		if prop.texture == null or candidate_ids(prop.sprite_id).size() < 2:
+			continue
+		var local := world_point - prop.global_position
+		var size := Vector2(prop.texture.get_size())
+		if Rect2(Vector2(-size.x * 0.5, -size.y), size).has_point(local):
+			if best == null or prop.global_position.y > best.global_position.y:
+				best = prop
+	return best
+
+func refresh_sprite(sprite_id: String) -> void:
+	var texture := texture_for(sprite_id)
+	for prop in props:
+		if prop.sprite_id == sprite_id:
+			prop.texture = texture
+			prop.queue_redraw()
+
+# Opens the chooser menu for the prop under the point. Returns true when a menu opened.
+func open_chooser(world_point: Vector2, screen_point: Vector2i) -> bool:
+	var prop := prop_at(world_point)
+	if prop == null:
+		return false
+	chooser_sprite_id = prop.sprite_id
+	if chooser == null:
+		chooser = PopupMenu.new()
+		chooser.name = "SpriteChooser"
+		chooser.id_pressed.connect(_on_chooser_id_pressed)
+		add_child(chooser)
+	chooser.clear()
+	var index: Dictionary = candidate_index().get(chooser_sprite_id, {})
+	var pick := str(index.get("pick", ""))
+	var current := chosen_candidate(chooser_sprite_id)
+	chooser.add_item("%s: choose a look" % chooser_sprite_id.replace("_", " "), -1)
+	chooser.set_item_disabled(0, true)
+	var ids := candidate_ids(chooser_sprite_id)
+	for position in ids.size():
+		var candidate := str(ids[position])
+		var label := "Look %s%s" % [candidate, " (default)" if candidate == pick else ""]
+		chooser.add_icon_radio_check_item(_thumbnail(chooser_sprite_id, candidate), label, position)
+		chooser.set_item_checked(chooser.item_count - 1,
+			candidate == current or (current.is_empty() and candidate == pick))
+	chooser.popup(Rect2i(screen_point, Vector2i.ZERO))
+	return true
+
+func _thumbnail(sprite_id: String, candidate: String) -> Texture2D:
+	var texture := load_texture_file(candidate_path(sprite_id, candidate))
+	if texture == null:
+		return null
+	var image := texture.get_image()
+	if image.get_width() > 64 or image.get_height() > 64:
+		# Menu thumbnails only; the sprite itself is never resized.
+		var factor := 64.0 / maxf(image.get_width(), image.get_height())
+		image.resize(maxi(1, int(image.get_width() * factor)), maxi(1, int(image.get_height() * factor)),
+			Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(image)
+
+func _on_chooser_id_pressed(id: int) -> void:
+	var ids := candidate_ids(chooser_sprite_id)
+	if id < 0 or id >= ids.size():
+		return
+	choose_candidate(chooser_sprite_id, str(ids[id]))
+
+func choose_candidate(sprite_id: String, candidate: String) -> void:
+	var index: Dictionary = candidate_index().get(sprite_id, {})
+	set_chosen_candidate(sprite_id, "" if candidate == str(index.get("pick", "")) else candidate)
+	refresh_sprite(sprite_id)

@@ -196,6 +196,11 @@ func _setup_ambience_eq() -> void:
 	AudioServer.add_bus_effect(bus_index, ambience_eq)
 
 func _handle_map_pointer(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT 			and world.terrain != null and world.terrain.village != null:
+		var screen_point := Vector2i(get_viewport().get_mouse_position())
+		if world.terrain.village.open_chooser(world.get_global_mouse_position(), screen_point):
+			camera.suppress_pending_click()
+			return
 	if world.terrain != null and world.terrain.prop_feedback.handle_pointer(event):
 		camera.suppress_pending_click()
 	camera.handle_pointer(event)
