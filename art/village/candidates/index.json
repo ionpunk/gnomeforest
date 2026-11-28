@@ -142,5 +142,11 @@
    "07",
    "08"
   ]
+ },
+ "house_mossback": {
+  "pick": "01",
+  "candidates": [
+   "01"
+  ]
  }
 }

@@ -23,8 +23,8 @@ All usable candidates are exported to `art/village/candidates/<id>/NN.png` (NN =
 | ferry_punt | `.development/sprite-generator/batch-epqs0ymj` (pick 03; usable 03,04,05,07,08) | 11606349132225398772 | plain flat wooden punt, clean |
 | ferry_dock | `.development/sprite-generator/batch-435h6km2` (pick 03; usable 02,03,05,08) | 588710436744261015 | plank deck with post; second mooring post missing |
 | mine_ore_cart | `.development/sprite-generator/batch-my96vctk` (pick 07; usable 05,07,08) | 16216834753525777689 | cart full of grey ore |
+| house_mossback | `.development/sprite-generator/batch-w8k7u8d6` (pick 01; usable 01) | 10346623185425837136 | yellow thatched hut with lantern on a plank deck; weak: sits on a baked dirt disc, not stilts; no cleaner candidate in 2 batches |
 
 ## Skipped / questions for Kevin
 
-- `house_mossback`: pending refined batch (house_mossback_r2)
-- `post_office_note`: x
+(none yet)
