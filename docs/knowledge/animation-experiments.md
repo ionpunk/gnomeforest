@@ -10,7 +10,9 @@ FLUX.2 Klein base 4B (`flux-2-klein-base-4b-Q4_K_M.gguf`, unsloth) + the `svntax
 
 - **Gnomes:** LoRA strength 1.0, prompt `A pixel art spritesheet of <description>, on a plain flat bright cyan background.` plus the LoRA's four-row layout sentence (see `41_d_batch.py`). Four designs × two seeds were all usable with consistent characters. Bright cyan keys cleanly; grey collides with beards.
 - **Quadrupeds:** LoRA strength **0.4** (0.5 also worked), a prompt saying the animal walks on all four paws with its body horizontal, an animal-specific layout sentence, and a **negative prompt** (`sitting, seated, crouching, standing upright on two legs, humanoid, arms, hands`). See `44_d_quad_tune.py` / `45_d_quad_neg.py`. Seed 63 gave a good walking fox, cat, wolf and hedgehog; other seeds were seated or laid the sheet out differently, so sweep seeds. The model draws both side rows facing left, so the right-facing row is a horizontal mirror of the left row (`mirror_quads.py`). Whether a mirror is acceptable for shipped art is Kevin's call. Front rows are partly sitting or side-on, and the walk motion is subtle for short-legged animals.
-- **Rabbit, frog, owl:** the same quadruped settings (0.4, seed 63) gave clean sheets in the right directions, but their poses are near-static (rabbit and frog sit, owl perches), so they read as idle poses with very little walk or hop motion.
+- **Front rows:** stricter wording ("facing straight toward the viewer, head on, both eyes visible, standing on four legs", back row "from directly behind, tail toward the viewer") plus a negative prompt that includes "side view in the front row" gave true front and back views for the fox, cat, wolf and hedgehog (`46_d_motion.py`, seed 63).
+- **Rabbit, frog, owl:** the quadruped walk prompt left them near-static. Species motion layouts fixed it: for rabbit and frog the rows describe "crouched ready to jump, mid-air with the body stretched, landing" (LoRA 0.5, seeds 72 and 74), and for the owl "wings raised, spread wide, lowered" (LoRA 0.5, seed 72). The owl's right-facing row already faces right. Frog front and back rows only change slightly between frames.
+- **Final picks:** `.development/anim-experiments/routeFinal/` holds one 96×128 sheet and a four-direction walk GIF per character (four gnomes, fox, cat, wolf, hedgehog, rabbit, frog, owl), built by `finalize.py`; `report/final_board.png` shows them beside the game's hand-drawn residents.
 - **Style gap:** the generated sprites are higher contrast and more saturated than the hand-drawn residents, and the gnomes are smaller in frame than Himp. A palette pass would break the allowed-preparation rules, so any use needs an art decision.
 
 ## Routes that did not work
@@ -27,5 +29,5 @@ FLUX.2 Klein base 4B (`flux-2-klein-base-4b-Q4_K_M.gguf`, unsloth) + the `svntax
 ## Open
 
 - Choose which sheets, if any, to adopt, and decide on the mirrored right row and the palette gap.
-- Try more seeds per animal, and reference-image runs that keep the existing residents' colours at LoRA strength 0.4.
+- Try reference-image runs that keep the existing residents' colours at LoRA strength 0.4.
 - Try giving gnomes a larger in-frame size.
