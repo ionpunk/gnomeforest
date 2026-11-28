@@ -26,6 +26,8 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **Connect the upper river through the pond and reskin its shoreline** (#137). A continuous watercourse from the upper edge (wider, faster rapids) into the pond, leaving as a calm one-tile channel to the map edge. New pond art with soft grass-to-shore blending. Keep the water mask, fish habitat, minimap and saves working.
   - **Needs your decision (#218):** four spritegen batches produced scenes or islands, not a pond that fits the mask. Choose one path: (1) supply an isolated pond illustration; (2) allow removal-only edits to generated pixels; (3) approve a procedural or hand-authored shoreline.
 
+- [ ] **Lanternfold village, homesteads and animal habitats** (proposal 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md)). Place 6 family homesteads, commons, glade enrichment and habitats for existing and new animals, all as coloured footprint placeholders from a manifest, then hand the sprite list in the plan to a spritegen session. Needs Kevin's answers to the plan's questions first.
+
 ### Residents and UI
 - [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
 - [ ] **Browse, choose and prune tree sprite candidates in game** (#201). Right-click a tree to see the candidate sprites from its art-concepts folder. Pick one (remembered across restarts) or delete rejected candidates. Handle trees with no folder or candidates, and deleting the selected one. Placement and footprints do not change.
@@ -43,7 +45,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 Loft goals, not scheduled.
 
 - [ ] **In-game resident memory.** Residents remember events, people and places across sessions, shaping their thoughts and choices. Local inference only, validated against the world, saved with the grove. Needs design decisions first.
-- [ ] **Wild Deep cast (10 villagers).** Backstories in [docs/characters.md](docs/characters.md), looks in `tools/biped_sheets/cast.json`; concept art generated (3 seeds each, picks in `.development/cast/concept_picks.json`), walk sheets generating. Review page `.development/cast/report/cast.html`. Kevin to approve names, setting (Lanternfold) and pick sheets before anything goes into `art/`.
+- [ ] **Wild Deep cast (10 villagers).** Backstories in [docs/characters.md](docs/characters.md), looks in `tools/biped_sheets/cast.json`; concept art picked (seed 13 each, Hazel seed 18), walk sheets generated (seeds 21 and 22). Review page `.development/cast/report/cast.html`. Kevin to approve names, setting (Lanternfold) and pick sheets before anything goes into `art/`.
 
 ## Done
 

@@ -9,12 +9,12 @@ NEG = ("multiple characters, collage, landscape, ground plane, cropped, cut off 
        "smooth gradients, text, watermark, checkerboard, 3d render, duplicate, extra limbs, item icons, floating objects, inventory, sprite sheet, multiple views, props floating")
 
 
-def graph(prompt, seed, w=768, h=1024, lora=0.85, steps=20, cfg=6.5):
+def graph(prompt, seed, w=768, h=1024, lora=0.85, steps=20, cfg=6.5, neg_extra=""):
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
         "2": {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": "pixel-art-xl.safetensors", "strength_model": lora, "strength_clip": lora}},
         "3": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 1], "text": prompt}},
-        "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 1], "text": NEG}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 1], "text": NEG + (", " + neg_extra if neg_extra else "")}},
         "5": {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
         "6": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["3", 0], "negative": ["4", 0], "latent_image": ["5", 0],
                                                   "seed": seed, "steps": steps, "cfg": cfg, "sampler_name": "euler", "scheduler": "normal", "denoise": 1.0}},
@@ -36,7 +36,7 @@ def main():
     out = OUT_ROOT.parent / "cast" / "concept"
     for name, c in jobs.items():
         for seed in [int(s) for s in a.seeds.split(",")]:
-            paths, secs = run(graph(prompt_for(c), seed), out / "raw", f"{name}_s{seed}")
+            paths, secs = run(graph(prompt_for(c), seed, neg_extra=c.get("neg_extra", "")), out / "raw", f"{name}_s{seed}")
             paths[0].replace(out / f"{name}_s{seed}.png")
             print(name, seed, round(secs), "s", flush=True)
 
