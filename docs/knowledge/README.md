@@ -11,6 +11,7 @@ Use this folder for durable technical knowledge that should survive individual i
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
 - [Scenery depth and weather impacts](scenery-depth.md): proposed feet-based sorting, foreground fades, and impact surfaces.
 - [Situational awareness](situational-awareness.md): the compact surroundings summary residents' thoughts receive, and how to add new kinds.
+- [Local animation experiments](animation-experiments.md): which local generation routes produced walk sheets, with settings and results.
 - [Gotchas](gotchas.md): verified pitfalls, causes, and practical fixes.
 - [Decisions](../decisions/README.md): cross-cutting choices and their rationale.
 
