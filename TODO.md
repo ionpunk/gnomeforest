@@ -18,7 +18,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **More gnomes.** A small community with names, personalities and sprites. Needs your decisions first (see PLAN open questions).
 
 ### Art and level design
-- [ ] **Animals walk sheets (quadrupeds, owl, etc.).** Researching new local methods in a separate session; nothing tried so far looked good ([log](docs/knowledge/animation-experiments.md)). Mirrored right rows are fine.
+- [ ] **Animals walk sheets (quadrupeds, owl, etc.).** Best route found 2026-11-28: Godot 3D line guide into SDXL + Pixel Art XL scribble ControlNet ([results](docs/knowledge/animal-sheet-research.md)). Candidate sets generated for all seven animals; Kevin to pick sheets. Then move the renderer and scripts into `tools/` if adopted. Mirrored right rows are fine.
 - [ ] **Adopt generated biped sheets into `art/`.** Method saved ([docs](docs/knowledge/biped-sheet-method.md), `tools/biped_sheets/`). Kevin to pick sheets and where gnomes are used.
 - [ ] **Rebuild the garden clearing beside Himp's hut** (#219; replaces GnomeWorld's walkable soil terrain #195, which we dropped). Also redo the rain-fed garden moisture and radish work (GnomeWorld commit `eda928b`), which depended on that terrain. Move the garden to the left of the hut, using self-contained 32×32 garden-plot tiles. Remove the tree left of the hut and any plants in the footprint. Repair the paths right of the hut so they connect. Keep crop lifecycle, collision, navigation and saves working. Record any placeholder art and its intended reskin.
 - [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.

@@ -71,3 +71,81 @@ Question: how to get good walk animations for fox, cat, wolf, hedgehog, rabbit, 
 ## Run first
 
 **Candidate 1 with the fox**: Godot primitive fox, side and front cameras, three gait phases, 128 px render, nearest 4× reduction, one 96×128 sheet. It costs about an hour of scripting, needs no model download or generation time, and answers the question every other route depends on: is a rendered, correct-gait sprite acceptable as the animal style, or does it need an AI stylization pass (candidate 2)? If Kevin rejects the 3D look, run candidate 3 on the fox next.
+
+## Second round: video routes
+
+Date 2026-11-27. Research only: nothing was run, downloaded or changed. Question: can a video model produce a good four-legged walk cycle on a GTX 1080 (8 GB, 51 GB RAM, ComfyUI 0.46 + ComfyUI-GGUF), with the gait fixed by a control video rendered from Godot? Covered in round one and not repeated: Wan 2.2 14B + pixel walk LoRA (being tested), Wan 2.2 5B (failed), Hotshot-XL (failed).
+
+**Confidence note (read first).** Evidence is thin. I found no source that shows any video model producing a quadruped walk cycle for sprites, and no GTX 1080 / Pascal timing for any Wan, LTX or VACE model. Sources are model cards, ComfyUI docs and community guides, mostly 2025 to 2026 and many of low quality. Every VRAM and time figure for the 1080 below is my estimate unless marked "source". The one portable time anchor is a Civitai guide claiming Wan 2.1 1.3B takes about 120 to 140 s on RTX 4060/3070-class 8 GB cards ([article](https://civitai.com/articles/35955), secondary, unverified). A 1080 has no tensor cores and no fast fp16 or bf16, so I assume 3 to 5 times slower than that.
+
+**Pascal caveat for all Wan routes.** The GTX 1080 has no bf16. ComfyUI's Wan docs recommend the fp16 weights over bf16 ([docs](https://docs.comfy.org/tutorials/video/wan/wan-video)), so pick fp16 or GGUF files, never bf16-only ones. If a sample comes out black, the usual cause is NaN in half precision: try `--fp32-vae` (ComfyUI documents that an fp16 VAE "might cause black images") and see whether a 1-step run is already black (VAE problem) or only a 20-step run (sampler problem). I found no report either way for Wan on Pascal; verifying this is the first thing the test does.
+
+### Candidate A. Wan 2.1 VACE 1.3B with a Godot-rendered depth or lineart control video (+ reference image)
+
+- **Link:** [Wan-AI/Wan2.1-VACE-1.3B](https://huggingface.co/wan-ai/wan2.1-vace-1.3b), [ComfyUI VACE tutorial](https://docs.comfy.org/tutorials/video/wan/vace). GGUF: [Hagwell/wan-1.3b-gguf](https://huggingface.co/Hagwell/wan-1.3b-gguf) lists `wan2.1-vace-1.3b-q4_0.gguf` and `-q8_0.gguf`; [calcuis/wan-1.3b-gguf](https://huggingface.co/calcuis/wan-1.3b-gguf) is a second set.
+- **Download:** the VACE 1.3B GGUF at Q8_0 (estimate 1.5 to 2 GB; Q4_0 about 1 GB, softer), `wan_2.1_vae.safetensors` (about 0.25 GB), and a umt5-xxl text encoder (fp8 safetensors about 6.7 GB, or a GGUF umt5 of 3 to 4 GB with the GGUF CLIP loader). Comfy's tutorial says the 1.3B model supports 480p but not 720p.
+- **VRAM / time (estimates):** the model fits in 8 GB with room to spare; the umt5 encoder is the large item and is unloaded after encoding. A 33-frame 480×480 clip at 20 steps: 4 to 10 minutes on a 1080 (the anchor above times 3 to 5, fewer frames; no 1080 data). I found no VACE-1.3B distill LoRA, so assume 20 steps.
+- **Licence:** Apache-2.0 per the VACE repo ([README](https://raw.githubusercontent.com/ali-vilab/VACE/main/README.md)); Comfy's docs describe it as free for personal or commercial use.
+- **Animals:** nothing found. VACE sits on a general video base trained on real video, so animals are in its distribution, and depth/structure transfer is a documented mode ([paper](https://arxiv.org/pdf/2503.07598)). Whether a depth video of a primitive fox becomes "fox walking" is untested by anyone I found.
+- **Why first:** the gait is imposed by the control video, which comes straight from Godot (no preprocessor, so no extra VRAM); a reference image can fix identity and pixel style; it is the smallest model in the list; and all four directions work because the control video is whatever Godot renders.
+- **Risks:** 1.3B fidelity is low and pixel art is outside its training, so expect the existing pixelate/palette pass (or a later img2img) to carry the style; depth from a primitive animal may read as a blob without a good prompt; identity across clips is held only by the reference image.
+- **First test (ComfyUI core nodes plus GGUF):**
+  1. Godot: render the fox walk as a 33-frame loop (one gait cycle of 32 frames plus 1), side view, 480×480, plain background. Depth as grayscale (near = bright) is what the depth preprocessor would emit; lineart or a soft-shaded silhouette is the second variant. Save as an image sequence.
+  2. Nodes: `UnetLoaderGGUF` (VACE 1.3B Q8_0) → `ModelSamplingSD3` (shift 8) → `KSampler`; `CLIPLoader` type wan (or `CLIPLoaderGGUF`) → two `CLIPTextEncode`; `VAELoader` (wan_2.1_vae); `LoadImage` (fox side sprite, enlarged for input only) as `reference_image`; the control frames from `LoadImage` batch or `VHS_LoadImages` → `WanVaceToVideo` (width 480, height 480, length 33, batch 1, strength 1.0, control_video = the frames, reference_image = the sprite) → after sampling `TrimVideoLatent` (by the returned trim count) → `VAEDecode` → save frames.
+  3. Sampler: `uni_pc`, scheduler `simple`, steps 20, cfg 5 to 6, fixed seed. Prompt: "pixel art fox walking in place, side view, flat colours, plain background"; negative: "blurry, photo, 3d render, smooth shading".
+  4. Judge: do the four legs follow the control video's phases, and does the outline stay stable for 33 frames? If yes, run the front and back renders. If the legs smear, try lineart, then raise strength, before changing model.
+  5. Pick the frames at the cycle phases the sheet needs, key the background, nearest-reduce to 32 px with the existing preparation.
+
+### Candidate B. Wan 2.2 Fun Control (GGUF), canny/depth control, with the lightx2v 4-step LoRAs
+
+- **Links:** [QuantStack/Wan2.2-Fun-A14B-Control-GGUF](https://huggingface.co/quantstack/wan2.2-fun-a14b-control-gguf) (Apache-2.0 per a third-party index; I did not open the card), [ComfyUI Wan 2.2 Fun Control doc](https://docs.comfy.org/tutorials/video/wan/wan2-2-fun-control) (canny, depth, OpenPose, MLSD, trajectory). A Wan2.2-Fun-5B-Control Q8_0 GGUF also exists per a community workflow (search snippet only). Distill LoRAs: [lightx2v/Wan2.2-Distill-Loras](https://huggingface.co/lightx2v/Wan2.2-Distill-Loras) (separate high-noise and low-noise 4-step files).
+- **Download:** A14B: high-noise and low-noise Control GGUF at Q4_K_M (about 8 to 9 GB each, estimate), both lightx2v LoRAs (hundreds of MB), umt5 and the Wan 2.1 VAE (the 2.2 VAE is for 5B only). 5B alternative: one Q8_0 GGUF (about 5 to 6 GB, estimate) plus the Wan 2.2 VAE.
+- **VRAM / time (estimates):** community 8 GB guides recommend Q4 plus offload for A14B at 480p and call 4 steps practical on RTX cards ([guide](https://www.runflow.io/blog/comfyui-wan-2-2-image-to-video), unverified). Two experts swapping through system RAM on Pascal: guess 15 to 30 minutes for a 33-frame 480p clip even at 4 steps. The 5B Control model is faster but Comfy itself says it trades fidelity for speed, and plain Wan 2.2 5B already failed.
+- **Animals:** not documented. Fun Control's pose mode is a human OpenPose skeleton, so use depth or canny from the Godot render, not pose.
+- **Why third:** bigger model with a better prior and the same control-by-render idea as A, with a distill LoRA to cut steps. The cost is time and the Pascal risk. Do it only if A shows the idea works but looks too weak.
+- **First test:** the same Godot control frames as A; the official Fun Control template with `UnetLoaderGGUF` for the high and low expert, lightx2v LoRAs through `LoraLoaderModelOnly`, `WanFunControlToVideo` with `control_video` and `start_image`, shift 8, 4 steps split 2+2, cfg 1.0, `euler` / `simple`, 33 frames at 480×480. First check that one clip finishes without a CUDA out-of-memory error, then judge quality.
+
+### Candidate C. AnimateDiff-Lightning (SD 1.5) + depth or lineart ControlNet, Godot render as control
+
+- **Links:** [ByteDance/AnimateDiff-Lightning](https://huggingface.co/ByteDance/AnimateDiff-Lightning). The card says it works well for video-to-video and links a ComfyUI workflow with ControlNet; its published example uses OpenPose on SD 1.5.
+- **Download:** `animatediff_lightning_4step_comfyui.safetensors` (about 0.9 GB, estimate), an SD 1.5 pixel-art checkpoint or LoRA, an SD 1.5 depth or lineart ControlNet (0.7 to 1.4 GB), and ComfyUI-AnimateDiff-Evolved if not installed. I found no SDXL depth-control Lightning workflow, so stay on SD 1.5.
+- **VRAM / time (estimates):** fits (SD 1.5 + motion module + ControlNet, 16 frames at 512×512 is typically 5 to 7 GB). SD 1.5 fp16 runs normally on a 1080, so this is the only candidate with no Pascal doubt. 4 steps × 16 frames: probably under a few minutes. Hotshot-XL failed, so motion-module quality on animals is the doubt, not speed.
+- **Licence:** the model card lists creativeml-openrail-m (I did not open the licence file; check before use).
+- **Animals:** the motion module learned from real web video, so animals exist in it; no quadruped result found. With a depth ControlNet each frame is pinned to the render, so leg timing comes from the control video, not the motion module.
+- **Why second:** fast and the surest to run here, but it is close to the per-frame ControlNet route of round one (candidate 2) and adds mostly temporal smoothing.
+- **First test:** `ADE_AnimateDiffLoaderGen1` with the 4-step Lightning model → `ControlNetApplyAdvanced` (depth ControlNet, strength 0.8 to 1.0) fed the 16 Godot depth frames → `KSampler` 4 steps, cfg 1.0, `euler` / `sgm_uniform`, 512×512, 16 frames; prompt as in A.
+
+### Evaluated and not recommended for this task
+
+- **LTX-Video 0.9.8 2B distilled GGUF** ([calcuis/ltxv-gguf](https://huggingface.co/calcuis/ltxv-gguf) and others, iq4_nl / q6_k / q8_0): small and fast on paper, but image-to-video with no gait control, so the walk is left to the prompt, which is where Wan 5B failed. No GTX 10-series report found. LTX-2 / 2.5 GGUFs exist but are larger audio-video models; not looked at further.
+- **Wan 2.1 / 2.2 I2V or first-last-frame (FLF2V, e.g. [Wan2.2 Fun InP](https://blog.comfy.org/p/comfyui-wan22-fun-inp-support), GGUF 4-step workflows exist):** keyframes pin only the ends. For a looping gait, first = last leaves the model almost nothing to do; two different contact poses give a half-step interpolation, but nothing constrains the legs in between, and the 14B cost equals candidate B. Fallback only, to fill between two Godot key poses.
+- **FramePack:** official requirement is RTX 30/40/50; one GTX 1060 user reported it does not work ([Tom's Hardware](https://www.tomshardware.com/tech-industry/artificial-intelligence/framepack-can-generate-ai-videos-locally-with-just-6gb-of-vram) for the 6 GB claim; the card requirement is from the project page via search). Skip.
+- **CogVideoX-2B/5B:** one guide gives a 12 GB minimum for the 2B; no gait control. Skip.
+- **Stable Video Diffusion:** the only 1080 evidence of this round is a 2023 report that ComfyUI ran it on a GTX 1080 ([the-decoder](https://the-decoder.com/stable-video-diffusion-can-generate-ai-videos-on-a-7-year-old-gpu/)), but it gives camera-style motion from one image, has no control path and a non-commercial licence. Skip.
+- **ATI / trajectory control:** Fun Control lists trajectory control, but I found no GGUF or 8 GB workflow and nothing for animals; a four-leg gait needs more than one point path. Skip.
+- **Mochi, HunyuanVideo-1.5, SkyReels:** not searched in depth; all are in the 10B+ class and need more offload than Wan 14B, with no sign they beat Wan here. Skip.
+- **Pixel LoRA on Wan 1.3B:** [Civitai 1431085](https://civitai.com/models/1431085) (Pokémon-style battle sprite motion; base listed inconsistently as 1.3B or 14B) could be stacked on A for style. Walk cycles are not its purpose; try only after A works without it.
+
+### Ranking
+
+1. **Wan 2.1 VACE 1.3B + Godot depth/lineart control video** (A). Smallest model that takes an explicit motion control; Apache-2.0; fits 8 GB; the gait comes from the 3D render in all four directions.
+2. **AnimateDiff-Lightning SD 1.5 + depth ControlNet** (C). Fastest and the surest to run on a 1080; per-frame control plus temporal smoothing. It outranks B because B's Pascal and runtime risk is high; swap them if A proves the Wan family runs here and Kevin wants more fidelity.
+3. **Wan 2.2 Fun Control GGUF + lightx2v** (B). Highest quality ceiling, worst runtime, unverified on Pascal.
+
+### Test first
+
+**Candidate A with the fox**, using the fox walk the main session already renders from Godot (33 frames, side view, 480×480, depth). One run answers three open questions: does a Wan model run on this 1080 without NaN or out-of-memory (Pascal), does a depth video of a primitive animal drive a four-legged gait (control), and does the output survive nearest-neighbour reduction to 32 px (style). Run it only when the GPU is free; a 33-frame clip should take minutes, not an hour.
+
+## Test results (2026-11-28)
+
+All run locally on the GTX 1080; scripts, sheets and the comparison page are in `.development/anim-experiments/` (ignored): `animals3d/render_animals.gd` (Godot renderer), `60`-`64_*.py`, `clip_to_sheet.py`, and `report/animal_methods.html` (every sheet per animal, animated at 4x).
+
+| Route | Result |
+|---|---|
+| **C1** Godot primitive 3D animals, scripted gait, orthographic render, nearest 4x reduction | Correct gaits in all four directions, including front and back, but a blobby 3D look. No AI. |
+| **C2** C1 outlines as the scribble guide for SDXL + Pixel Art XL (ControlNet 1.0, whole 3x4 sheet, about 75 s per sheet) | **Best.** Real front, back and side views with native right-facing rows. Fox, wolf, owl, frog and rabbit sheets are good in several seeds. Failure modes are per-seed: a tiled background, colour drift (cat and wolf go brown or cream), and broken side views for the frog. Fixed by thinner guide lines, front/back rows zoomed 0.8x, per-animal guide scale, hue and border-colour background stripping, and a sweep of seeds. |
+| **C3** Qwen-Image-Edit-2511 Q4 + 4walk 32x48 LoRA + Lightning | Fails for animals: the fox walks upright like a person. About 18 min per sheet. |
+| **C5** Wan 2.2 I2V 14B Q4 + pixel walk LoRA + lightx2v 4-step | Keeps the 3D-render look, legs shuffle a little. About 20 min per clip. |
+| **VACE** Wan 2.1 VACE 1.3B Q8 with the Godot depth clip as control video | Side view only. Round 2 gives clean pixel foxes with a ground line, but the legs move subtly. 8 to 20 min per clip. |
+
+Candidate sets (several seeds per animal) are on the comparison page. Open: pick sheets, decide whether to move the renderer and C2 scripts into `tools/`, and whether frog and hedgehog need further tuning.
