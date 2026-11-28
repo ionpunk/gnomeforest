@@ -43,6 +43,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 Loft goals, not scheduled.
 
 - [ ] **In-game resident memory.** Residents remember events, people and places across sessions, shaping their thoughts and choices. Local inference only, validated against the world, saved with the grove. Needs design decisions first.
+- [ ] **Wild Deep cast (10 villagers).** Backstories in [docs/characters.md](docs/characters.md), looks in `tools/biped_sheets/cast.json`; concept art generated (3 seeds each, picks in `.development/cast/concept_picks.json`), walk sheets generating. Review page `.development/cast/report/cast.html`. Kevin to approve names, setting (Lanternfold) and pick sheets before anything goes into `art/`.
 
 ## Done
 
