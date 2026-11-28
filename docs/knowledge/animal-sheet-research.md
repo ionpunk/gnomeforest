@@ -172,3 +172,5 @@ Page: `.development/anim-experiments/report/c1_style_match.html` (humanoid rows 
 **Rejected:** per-sheet value stretch to match the humanoid light/dark range (variant i): it washed the pale wolf to cream and flattened the fox. Retry only with a per-animal cap. A 192 px render with the box filter (l) gave a slightly paler, smoother result than k.
 **Still different:** the humanoids carry about twice the colour count, bigger heads and visible faces; the animals are still smaller-feature and flatter in the highlights (V p90 about 0.73 against 0.85).
 **Sizes (Kevin):** hedgehog size was right; rabbit, frog and owl targets cut to 24, 21 and 24 px and the frog's haunches and hind legs shrunk.
+
+**Adopted (2026-11-28):** Kevin chose variant k. The renderer and driver now live in `tools/animal_sheets/` (`render_animals.gd`, `animal_sheets.py`) with k as the default preset; `python tools/animal_sheets/animal_sheets.py` writes `.development/animal-sheets/sheets/k_<animal>.png` (96×128 game sheets, verified identical to the experiment's k output). Nothing is in `art/` yet; adopting a sheet there is still Kevin's art decision.
