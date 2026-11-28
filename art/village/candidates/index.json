@@ -1,0 +1,52 @@
+{
+ "house_ashbark": {
+  "pick": "07",
+  "candidates": [
+   "02",
+   "07"
+  ]
+ },
+ "house_burrowes": {
+  "pick": "03",
+  "candidates": [
+   "01",
+   "03",
+   "04",
+   "08"
+  ]
+ },
+ "rabbit_burrow": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "04",
+   "05"
+  ]
+ },
+ "house_quill": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "04",
+   "05",
+   "07",
+   "08"
+  ]
+ },
+ "house_underhill": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "02",
+   "07",
+   "08"
+  ]
+ },
+ "house_cobblestitch": {
+  "pick": "06",
+  "candidates": [
+   "06"
+  ]
+ }
+}
