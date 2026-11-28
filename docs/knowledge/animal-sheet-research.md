@@ -149,3 +149,15 @@ All run locally on the GTX 1080; scripts, sheets and the comparison page are in 
 | **VACE** Wan 2.1 VACE 1.3B Q8 with the Godot depth clip as control video | Side view only. Round 2 gives clean pixel foxes with a ground line, but the legs move subtly. 8 to 20 min per clip. |
 
 Candidate sets (several seeds per animal) are on the comparison page. Open: pick sheets, decide whether to move the renderer and C2 scripts into `tools/`, and whether frog and hedgehog need further tuning.
+
+## C1 optimised round (2026-11-28)
+
+Kevin chose C1 (Godot primitives, pixelated, no AI) and asked to iterate. Scripts are in `.development/anim-experiments/`: `animals3d/render_v2.gd` (renderer), `c1v2.py` (driver and reducer), `c1v2_variants.py` (variants), page `report/c1_optimised.html`.
+
+**How C1 works.** A GDScript builds each animal from ellipsoids, cones and capsules, poses it for three gait frames (trot, hop or owl flap), and renders an orthographic toon-shaded view with an inverted-hull outline from four yaws (down, left, right, up) onto a cyan key. Each cell is reduced to 32 px and the key removed. The renderer measures each animal's projected extent and sizes the camera so every animal fills the same target number of pixels; ground and margins stay fixed across rows.
+
+**Levers (render, `render_v2.gd` `L`):** `cell` (render res, factor to 32), `pitch`, `outline_px`, `outline` (tint or fixed) and `outline_dark`, `bands` and `thresh` (toon levels and cuts), `light`, `px_scale` plus per-animal `PX` target size, `eye`, `detail` (stripes, spots, saddle, masks), `slim`, `amp`, `bob`, `margin_bottom`, `sat`. Per-animal geometry: body, leg, head, snout, ear, tail dimensions and colours.
+**Levers (reduce, `c1v2.py`):** `filter` (nearest, box, mode), `cov` (alpha coverage), `colors` (palette size), `sat`, `contrast`, speck removal.
+
+**Findings.** Auto-fit sizing fixed the tiny hedgehog, rabbit, frog and owl. Three-lump bodies (chest, mid, hips) with width about 0.2 read slim without going spindly; width 0.17 was too thin from the front. A tail built as a chain of spheres along a curve removed the cat tail glitch (the old rotated tip ellipsoid detached). Eyes need to be about 1 final px, so size is multiplied per animal. Higher render resolution with the mode filter keeps small features cleaner than 4x nearest.
+**Open:** the wolf front view is still the weakest face (dark mask and outline dominate at 32 px); Kevin to pick a variant.
