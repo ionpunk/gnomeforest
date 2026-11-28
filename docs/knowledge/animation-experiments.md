@@ -4,6 +4,8 @@ Goal: walk animations in the game's resident sheet format, generated locally on 
 
 All finished sprites use the project's allowed preparation (`finish.py` mirrors `spritegen`): key the flat background, downsample the whole cell with nearest, edge-matte, clear isolated specks. Models live on F: under the portable ComfyUI.
 
+**Decision 2026-11-27:** route D is adopted for bipeds ([method](biped-sheet-method.md)). Every quadruped variant, including the scribble-ControlNet route, was judged not good enough; mirroring, the palette gap and small gnomes are accepted. Animals are an open research track.
+
 ## Best approach: route D
 
 FLUX.2 Klein base 4B (`flux-2-klein-base-4b-Q4_K_M.gguf`, unsloth) + the `svntax-dev/pixel_spritesheet_4walk_small_lora_v1` LoRA, 512×512, 24 steps, Euler, CFG 4, via ComfyUI-GGUF. One generation (about 3.5–4 min) is a 4×4 sheet in the same row order as the game; each 128 px cell reduces 4× to a 32 px frame, and the first three columns are the game sheet. The same prompt wording with one different seed can change the layout, so generate several seeds and pick.
