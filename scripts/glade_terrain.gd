@@ -193,6 +193,8 @@ const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, BIRCH_SHELTER_T
 	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
+	{"id":"lanternfold", "name":"Lanternfold", "bounds":LANTERNFOLD_BOUNDS, "color":Color("#c98f4a"),
+		"rect":true},
 	{"id":"glade", "name":"Glade", "bounds":Rect2i(1, 0, 10, 10), "color":Color("#c7ae72")},
 	{"id":"deep_forest", "name":"Deep forest", "bounds":DEEP_FOREST_BOUNDS, "color":Color("#355544")},
 	{"id":"mushroom_hollow", "name":"Mushroom Hollow", "bounds":MUSHROOM_HOLLOW_BOUNDS, "color":Color("#80664f")},
@@ -205,12 +207,10 @@ const REGIONS := [
 	{"id":"pond", "name":"Pond", "bounds":POND_CLEARING, "color":Color("#498d9a")},
 	{"id":"fernlight_grove", "name":"Fernlight Grove", "bounds":FERNLIGHT_GROVE_BOUNDS,
 		"color":Color("#8fa77b")},
-	{"id":"lanternfold", "name":"Lanternfold", "bounds":LANTERNFOLD_BOUNDS, "color":Color("#c98f4a"),
-		"rect":true},
 	{"id":"dewmeadow", "name":"Dewmeadow", "bounds":DEWMEADOW_BOUNDS, "color":Color("#9fbf7a"),
 		"rect":true},
 ]
-const LANTERNFOLD_BOUNDS := Rect2i(33, 0, 23, 15)
+const LANTERNFOLD_BOUNDS := Rect2i(33, -1, 23, 17)
 const DEWMEADOW_BOUNDS := Rect2i(-4, 17, 22, 11)
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 

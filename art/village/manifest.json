@@ -13,11 +13,67 @@
   "ground": "#3b82c4"
  },
  "open_areas": {
+  "ashbark_yard": [
+   34,
+   -12,
+   8,
+   6
+  ],
+  "quill_yard": [
+   45,
+   -12,
+   9,
+   6
+  ],
+  "mossback_yard": [
+   34,
+   -1,
+   8,
+   7
+  ],
+  "underhill_yard": [
+   46,
+   1,
+   9,
+   6
+  ],
+  "brook_meadow": [
+   33,
+   6,
+   23,
+   5
+  ],
+  "burrowes_yard": [
+   34,
+   10,
+   8,
+   6
+  ],
+  "crossing_green": [
+   42,
+   10,
+   5,
+   6
+  ],
+  "cobblestitch_yard": [
+   47,
+   10,
+   9,
+   6
+  ],
+  "dewmeadow": [
+   -4,
+   17,
+   22,
+   11
+  ]
+ },
+ "regions": {
   "lanternfold": [
    33,
-   0,
+   -1,
    23,
-   15
+   17
   ],
   "dewmeadow": [
    -4,
@@ -45,100 +101,8 @@
     4
    ],
    [
-    32,
-    5
-   ],
-   [
     33,
-    5
-   ],
-   [
-    34,
-    5
-   ],
-   [
-    35,
-    5
-   ],
-   [
-    36,
-    5
-   ],
-   [
-    37,
-    5
-   ],
-   [
-    38,
-    5
-   ],
-   [
-    39,
-    5
-   ],
-   [
-    40,
-    5
-   ],
-   [
-    41,
-    5
-   ],
-   [
-    42,
-    5
-   ],
-   [
-    43,
-    5
-   ],
-   [
-    44,
-    5
-   ],
-   [
-    45,
-    5
-   ],
-   [
-    46,
-    5
-   ],
-   [
-    47,
-    5
-   ],
-   [
-    48,
-    5
-   ],
-   [
-    49,
-    5
-   ],
-   [
-    50,
-    5
-   ],
-   [
-    51,
-    5
-   ],
-   [
-    52,
-    5
-   ],
-   [
-    53,
-    5
-   ],
-   [
-    54,
-    5
-   ],
-   [
-    55,
-    5
+    4
    ]
   ],
   [
@@ -181,103 +145,255 @@
   ],
   [
    [
+    32,
+    4
+   ],
+   [
+    32,
+    5
+   ],
+   [
+    32,
+    6
+   ],
+   [
+    32,
+    7
+   ],
+   [
+    32,
+    8
+   ],
+   [
+    32,
+    9
+   ],
+   [
+    32,
+    10
+   ],
+   [
+    32,
+    11
+   ],
+   [
+    32,
+    12
+   ],
+   [
     33,
-    12
-   ],
-   [
-    34,
-    12
-   ],
-   [
-    35,
-    12
-   ],
-   [
-    36,
-    12
-   ],
-   [
-    37,
-    12
-   ],
-   [
-    38,
-    12
-   ],
-   [
-    39,
-    12
-   ],
-   [
-    40,
-    12
-   ],
-   [
-    41,
-    12
-   ],
-   [
-    42,
-    12
-   ],
-   [
-    43,
-    12
-   ],
-   [
-    44,
-    12
-   ],
-   [
-    45,
-    12
-   ],
-   [
-    46,
-    12
-   ],
-   [
-    47,
-    12
-   ],
-   [
-    48,
-    12
-   ],
-   [
-    49,
-    12
-   ],
-   [
-    50,
-    12
-   ],
-   [
-    51,
-    12
-   ],
-   [
-    52,
-    12
-   ],
-   [
-    53,
-    12
-   ],
-   [
-    54,
-    12
-   ],
-   [
-    55,
     12
    ]
   ],
   [
    [
-    43,
+    37,
+    -6
+   ],
+   [
+    37,
+    -7
+   ],
+   [
+    37,
+    -8
+   ]
+  ],
+  [
+   [
+    47,
+    -5
+   ],
+   [
+    47,
+    -6
+   ],
+   [
+    47,
+    -7
+   ],
+   [
+    47,
+    -8
+   ]
+  ],
+  [
+   [
+    52,
+    -4
+   ],
+   [
+    52,
+    -3
+   ],
+   [
+    52,
+    -2
+   ],
+   [
+    52,
+    -1
+   ],
+   [
+    52,
+    0
+   ],
+   [
+    52,
+    1
+   ],
+   [
+    52,
+    2
+   ],
+   [
+    52,
+    3
+   ],
+   [
+    52,
+    4
+   ],
+   [
+    52,
     5
    ],
+   [
+    52,
+    6
+   ]
+  ],
+  [
+   [
+    32,
+    2
+   ],
+   [
+    33,
+    2
+   ],
+   [
+    34,
+    2
+   ],
+   [
+    35,
+    2
+   ],
+   [
+    36,
+    2
+   ],
+   [
+    37,
+    2
+   ],
+   [
+    38,
+    2
+   ],
+   [
+    38,
+    3
+   ],
+   [
+    38,
+    4
+   ],
+   [
+    38,
+    5
+   ],
+   [
+    38,
+    6
+   ],
+   [
+    38,
+    7
+   ],
+   [
+    38,
+    8
+   ]
+  ],
+  [
+   [
+    38,
+    6
+   ],
+   [
+    39,
+    6
+   ],
+   [
+    40,
+    6
+   ],
+   [
+    41,
+    6
+   ],
+   [
+    42,
+    6
+   ],
+   [
+    43,
+    6
+   ],
+   [
+    44,
+    6
+   ],
+   [
+    45,
+    6
+   ],
+   [
+    46,
+    6
+   ],
+   [
+    47,
+    6
+   ],
+   [
+    48,
+    6
+   ],
+   [
+    49,
+    6
+   ],
+   [
+    50,
+    6
+   ],
+   [
+    51,
+    6
+   ],
+   [
+    52,
+    6
+   ]
+  ],
+  [
+   [
+    48,
+    4
+   ],
+   [
+    48,
+    5
+   ],
+   [
+    48,
+    6
+   ]
+  ],
+  [
    [
     43,
     6
@@ -305,6 +421,100 @@
    [
     43,
     12
+   ],
+   [
+    43,
+    13
+   ]
+  ],
+  [
+   [
+    33,
+    13
+   ],
+   [
+    34,
+    13
+   ],
+   [
+    35,
+    13
+   ],
+   [
+    36,
+    13
+   ],
+   [
+    37,
+    13
+   ],
+   [
+    38,
+    13
+   ],
+   [
+    39,
+    13
+   ],
+   [
+    40,
+    13
+   ],
+   [
+    41,
+    13
+   ],
+   [
+    42,
+    13
+   ],
+   [
+    43,
+    13
+   ],
+   [
+    44,
+    13
+   ],
+   [
+    45,
+    13
+   ],
+   [
+    46,
+    13
+   ],
+   [
+    47,
+    13
+   ],
+   [
+    48,
+    13
+   ],
+   [
+    49,
+    13
+   ],
+   [
+    50,
+    13
+   ],
+   [
+    51,
+    13
+   ],
+   [
+    52,
+    13
+   ],
+   [
+    53,
+    13
+   ],
+   [
+    54,
+    13
    ]
   ],
   [
@@ -375,181 +585,181 @@
  "water": [
   [
    33,
-   7
+   8
   ],
   [
    34,
-   7
+   8
   ],
   [
    35,
-   7
+   8
   ],
   [
    36,
-   7
+   8
   ],
   [
    37,
-   7
+   8
   ],
   [
    38,
-   7
+   8
   ],
   [
    39,
-   7
+   8
   ],
   [
    40,
-   7
+   8
   ],
   [
    41,
-   7
+   8
   ],
   [
    42,
-   7
+   8
   ],
   [
    43,
-   7
+   8
   ],
   [
    44,
-   7
+   8
   ],
   [
    45,
-   7
+   8
   ],
   [
    46,
-   7
+   8
   ],
   [
    47,
-   7
+   8
   ],
   [
    48,
-   7
+   8
   ],
   [
    49,
-   7
+   8
   ],
   [
    50,
-   7
+   8
   ],
   [
    51,
-   7
+   8
   ],
   [
    52,
-   7
+   8
   ],
   [
    53,
-   7
+   8
   ],
   [
    54,
-   7
+   8
   ],
   [
    55,
-   7
+   8
   ]
  ],
  "landmarks": {
   "ashbark_door": [
-   36,
-   5
+   37,
+   -8
   ],
   "stone_yard": [
-   38,
-   5
+   39,
+   -8
   ],
   "quill_door": [
-   41,
-   5
+   47,
+   -8
   ],
   "post_office_counter": [
-   44,
-   5
+   50,
+   -7
   ],
   "underhill_door": [
    48,
-   5
+   4
   ],
   "story_ring": [
-   51,
-   5
+   53,
+   1
   ],
   "mossback_door": [
-   54,
-   5
+   37,
+   2
   ],
   "ferry_landing": [
-   54,
-   7
+   38,
+   8
   ],
   "burrowes_door": [
    36,
-   12
+   13
   ],
   "physic_garden": [
    37,
-   12
+   13
   ],
   "bakehouse_door": [
-   41,
-   12
+   40,
+   13
   ],
   "village_green": [
-   43,
-   10
+   44,
+   13
   ],
   "well": [
-   44,
+   43,
    12
   ],
   "school_door": [
-   46,
-   12
+   51,
+   3
   ],
   "tailor_shop": [
    48,
-   12
+   13
   ],
   "cobblestitch_door": [
    50,
-   12
+   13
   ],
   "dye_yard": [
    53,
-   12
+   13
   ],
   "playground": [
-   45,
-   12
+   46,
+   3
   ],
   "bridge_north": [
    43,
-   5
+   6
   ],
   "bridge_south": [
    43,
-   9
+   10
   ],
   "village_west_gate": [
    33,
-   5
+   4
   ],
   "village_south_gate": [
    33,
@@ -2935,404 +3145,348 @@
  },
  "placements": [
   {
-   "sprite": "mine_ore_cart",
-   "cell": [
-    33,
-    4
-   ],
-   "name": "mine_ore_cart@33,4"
-  },
-  {
-   "sprite": "pickaxe_rack",
-   "cell": [
-    34,
-    3
-   ],
-   "name": "pickaxe_rack@34,3"
-  },
-  {
-   "sprite": "pebble_cairn",
-   "cell": [
-    34,
-    1
-   ],
-   "name": "pebble_cairn@34,1"
-  },
-  {
    "sprite": "house_ashbark",
    "cell": [
-    35,
-    2
+    36,
+    -11
    ],
-   "name": "house_ashbark@35,2"
+   "name": "house_ashbark@36,-11"
   },
   {
    "sprite": "pebble_shelf",
    "cell": [
-    36,
-    1
+    35,
+    -9
    ],
-   "name": "pebble_shelf@36,1"
+   "name": "pebble_shelf@35,-9"
+  },
+  {
+   "sprite": "pebble_cairn",
+   "cell": [
+    35,
+    -11
+   ],
+   "name": "pebble_cairn@35,-11"
   },
   {
    "sprite": "grindstone",
    "cell": [
-    38,
-    2
+    39,
+    -10
    ],
-   "name": "grindstone@38,2"
+   "name": "grindstone@39,-10"
   },
   {
    "sprite": "slab_stack",
    "cell": [
-    38,
-    3
+    39,
+    -9
    ],
-   "name": "slab_stack@38,3"
+   "name": "slab_stack@39,-9"
   },
   {
-   "sprite": "house_quill",
+   "sprite": "pickaxe_rack",
    "cell": [
     40,
-    2
+    -11
    ],
-   "name": "house_quill@40,2"
+   "name": "pickaxe_rack@40,-11"
+  },
+  {
+   "sprite": "mine_ore_cart",
+   "cell": [
+    41,
+    -8
+   ],
+   "name": "mine_ore_cart@41,-8"
+  },
+  {
+   "sprite": "woodshed",
+   "cell": [
+    34,
+    -10
+   ],
+   "name": "woodshed@34,-10"
   },
   {
    "sprite": "stick_fort",
    "cell": [
-    41,
-    0
+    34,
+    -8
    ],
-   "name": "stick_fort@41,0"
+   "name": "stick_fort@34,-8"
   },
   {
-   "sprite": "sorting_table",
+   "sprite": "house_quill",
    "cell": [
-    43,
-    2
+    46,
+    -11
    ],
-   "name": "sorting_table@43,2"
-  },
-  {
-   "sprite": "letterbox",
-   "cell": [
-    43,
-    4
-   ],
-   "name": "letterbox@43,4"
+   "name": "house_quill@46,-11"
   },
   {
    "sprite": "post_office",
    "cell": [
-    44,
-    3
+    50,
+    -11
    ],
-   "name": "post_office@44,3"
+   "name": "post_office@50,-11"
+  },
+  {
+   "sprite": "letterbox",
+   "cell": [
+    49,
+    -9
+   ],
+   "name": "letterbox@49,-9"
+  },
+  {
+   "sprite": "sorting_table",
+   "cell": [
+    50,
+    -8
+   ],
+   "name": "sorting_table@50,-8"
   },
   {
    "sprite": "notice_board",
    "cell": [
-    46,
-    2
+    52,
+    -9
    ],
-   "name": "notice_board@46,2"
+   "name": "notice_board@52,-9"
   },
   {
    "sprite": "pigeon_loft",
    "cell": [
-    46,
-    4
+    45,
+    -10
    ],
-   "name": "pigeon_loft@46,4"
-  },
-  {
-   "sprite": "house_underhill",
-   "cell": [
-    47,
-    2
-   ],
-   "name": "house_underhill@47,2"
+   "name": "pigeon_loft@45,-10"
   },
   {
    "sprite": "bird_feeder",
    "cell": [
-    47,
-    1
+    45,
+    -8
    ],
-   "name": "bird_feeder@47,1"
-  },
-  {
-   "sprite": "rocking_chair",
-   "cell": [
-    48,
-    1
-   ],
-   "name": "rocking_chair@48,1"
-  },
-  {
-   "sprite": "pinecone_bowl",
-   "cell": [
-    49,
-    1
-   ],
-   "name": "pinecone_bowl@49,1"
-  },
-  {
-   "sprite": "story_stump_ring",
-   "cell": [
-    50,
-    2
-   ],
-   "name": "story_stump_ring@50,2"
-  },
-  {
-   "sprite": "house_mossback",
-   "cell": [
-    53,
-    3
-   ],
-   "name": "house_mossback@53,3"
-  },
-  {
-   "sprite": "net_rack",
-   "cell": [
-    53,
-    2
-   ],
-   "name": "net_rack@53,2"
-  },
-  {
-   "sprite": "crate_stack",
-   "cell": [
-    55,
-    2
-   ],
-   "name": "crate_stack@55,2"
+   "name": "bird_feeder@45,-8"
   },
   {
    "sprite": "redwood_rootfall",
    "cell": [
     43,
+    -13
+   ],
+   "name": "redwood_rootfall@43,-13"
+  },
+  {
+   "sprite": "house_mossback",
+   "cell": [
+    36,
     0
    ],
-   "name": "redwood_rootfall@43,0"
+   "name": "house_mossback@36,0"
   },
   {
-   "sprite": "village_bridge",
+   "sprite": "crate_stack",
    "cell": [
-    43,
-    6
+    35,
+    3
    ],
-   "name": "village_bridge@43,6"
+   "name": "crate_stack@35,3"
   },
   {
-   "sprite": "ferry_dock",
+   "sprite": "net_rack",
    "cell": [
-    53,
-    7
+    35,
+    4
    ],
-   "name": "ferry_dock@53,7"
-  },
-  {
-   "sprite": "ferry_punt",
-   "cell": [
-    50,
-    7
-   ],
-   "name": "ferry_punt@50,7"
-  },
-  {
-   "sprite": "mooring_post",
-   "cell": [
-    55,
-    6
-   ],
-   "name": "mooring_post@55,6"
+   "name": "net_rack@35,4"
   },
   {
    "sprite": "knot_board",
    "cell": [
-    53,
-    6
+    39,
+    3
    ],
-   "name": "knot_board@53,6"
-  },
-  {
-   "sprite": "brook_bottle",
-   "cell": [
-    52,
-    6
-   ],
-   "name": "brook_bottle@52,6"
+   "name": "knot_board@39,3"
   },
   {
    "sprite": "lookout_bench",
    "cell": [
-    51,
-    6
+    40,
+    5
    ],
-   "name": "lookout_bench@51,6"
+   "name": "lookout_bench@40,5"
   },
   {
-   "sprite": "jar_lantern_post_1",
+   "sprite": "mooring_post",
    "cell": [
-    36,
-    6
+    40,
+    7
    ],
-   "name": "jar_lantern_post_1@36,6"
+   "name": "mooring_post@40,7"
   },
   {
-   "sprite": "jar_lantern_post_2",
+   "sprite": "ferry_dock",
    "cell": [
-    41,
-    6
-   ],
-   "name": "jar_lantern_post_2@41,6"
-  },
-  {
-   "sprite": "jar_lantern_post_3",
-   "cell": [
-    47,
-    6
-   ],
-   "name": "jar_lantern_post_3@47,6"
-  },
-  {
-   "sprite": "jar_lantern_post_1",
-   "cell": [
-    36,
+    37,
     8
    ],
-   "name": "jar_lantern_post_1@36,8"
+   "name": "ferry_dock@37,8"
   },
   {
-   "sprite": "jar_lantern_post_2",
+   "sprite": "ferry_punt",
    "cell": [
     40,
     8
    ],
-   "name": "jar_lantern_post_2@40,8"
+   "name": "ferry_punt@40,8"
   },
   {
-   "sprite": "jar_lantern_post_3",
+   "sprite": "brook_bottle",
    "cell": [
-    45,
-    8
+    36,
+    7
    ],
-   "name": "jar_lantern_post_3@45,8"
-  },
-  {
-   "sprite": "jar_lantern_post_1",
-   "cell": [
-    49,
-    8
-   ],
-   "name": "jar_lantern_post_1@49,8"
-  },
-  {
-   "sprite": "signpost_glade",
-   "cell": [
-    34,
-    6
-   ],
-   "name": "signpost_glade@34,6"
-  },
-  {
-   "sprite": "signpost_ridge",
-   "cell": [
-    33,
-    2
-   ],
-   "name": "signpost_ridge@33,2"
-  },
-  {
-   "sprite": "signpost_brook",
-   "cell": [
-    55,
-    8
-   ],
-   "name": "signpost_brook@55,8"
-  },
-  {
-   "sprite": "signpost_moon",
-   "cell": [
-    32,
-    13
-   ],
-   "name": "signpost_moon@32,13"
+   "name": "brook_bottle@36,7"
   },
   {
    "sprite": "riffle_tile",
    "cell": [
-    33,
-    7
+    35,
+    8
    ],
-   "name": "riffle_tile@33,7"
+   "name": "riffle_tile@35,8"
   },
   {
-   "sprite": "skep_hive_1",
+   "sprite": "house_underhill",
    "cell": [
-    33,
-    9
+    47,
+    1
    ],
-   "name": "skep_hive_1@33,9"
+   "name": "house_underhill@47,1"
   },
   {
-   "sprite": "skep_hive_2",
+   "sprite": "schoolroom_stump",
    "cell": [
-    34,
-    9
+    50,
+    1
    ],
-   "name": "skep_hive_2@34,9"
+   "name": "schoolroom_stump@50,1"
   },
   {
-   "sprite": "tea_shrub",
+   "sprite": "rocking_chair",
    "cell": [
-    33,
-    10
+    50,
+    3
    ],
-   "name": "tea_shrub@33,10"
+   "name": "rocking_chair@50,3"
   },
   {
-   "sprite": "rain_barrel",
+   "sprite": "pinecone_bowl",
    "cell": [
-    34,
-    10
+    49,
+    4
    ],
-   "name": "rain_barrel@34,10"
+   "name": "pinecone_bowl@49,4"
   },
   {
-   "sprite": "compost_heap",
+   "sprite": "sandbox",
    "cell": [
-    33,
-    11
+    50,
+    4
    ],
-   "name": "compost_heap@33,11"
+   "name": "sandbox@50,4"
+  },
+  {
+   "sprite": "hopscotch_stones",
+   "cell": [
+    51,
+    4
+   ],
+   "name": "hopscotch_stones@51,4"
+  },
+  {
+   "sprite": "playground_swing",
+   "cell": [
+    46,
+    4
+   ],
+   "name": "playground_swing@46,4"
+  },
+  {
+   "sprite": "seesaw_log",
+   "cell": [
+    49,
+    5
+   ],
+   "name": "seesaw_log@49,5"
+  },
+  {
+   "sprite": "hide_log",
+   "cell": [
+    53,
+    5
+   ],
+   "name": "hide_log@53,5"
+  },
+  {
+   "sprite": "story_stump_ring",
+   "cell": [
+    53,
+    2
+   ],
+   "name": "story_stump_ring@53,2"
   },
   {
    "sprite": "house_burrowes",
    "cell": [
     35,
-    9
+    10
    ],
-   "name": "house_burrowes@35,9"
+   "name": "house_burrowes@35,10"
+  },
+  {
+   "sprite": "skep_hive_1",
+   "cell": [
+    34,
+    10
+   ],
+   "name": "skep_hive_1@34,10"
+  },
+  {
+   "sprite": "skep_hive_2",
+   "cell": [
+    34,
+    11
+   ],
+   "name": "skep_hive_2@34,11"
+  },
+  {
+   "sprite": "tea_shrub",
+   "cell": [
+    34,
+    12
+   ],
+   "name": "tea_shrub@34,12"
   },
   {
    "sprite": "physic_drying_shed",
    "cell": [
     38,
-    9
+    10
    ],
-   "name": "physic_drying_shed@38,9"
+   "name": "physic_drying_shed@38,10"
   },
   {
    "sprite": "cold_frame",
    "cell": [
     38,
-    11
+    12
    ],
-   "name": "cold_frame@38,11"
+   "name": "cold_frame@38,12"
   },
   {
    "sprite": "potting_bench",
@@ -3343,100 +3497,92 @@
    "name": "potting_bench@40,10"
   },
   {
+   "sprite": "bakehouse",
+   "cell": [
+    40,
+    11
+   ],
+   "name": "bakehouse@40,11"
+  },
+  {
+   "sprite": "rain_barrel",
+   "cell": [
+    41,
+    10
+   ],
+   "name": "rain_barrel@41,10"
+  },
+  {
    "sprite": "herb_bed_1",
    "cell": [
     34,
-    13
+    14
    ],
-   "name": "herb_bed_1@34,13"
+   "name": "herb_bed_1@34,14"
   },
   {
    "sprite": "herb_bed_2",
    "cell": [
     36,
-    13
+    14
    ],
-   "name": "herb_bed_2@36,13"
+   "name": "herb_bed_2@36,14"
   },
   {
    "sprite": "herb_bed_3",
    "cell": [
     38,
-    13
+    14
    ],
-   "name": "herb_bed_3@38,13"
+   "name": "herb_bed_3@38,14"
   },
   {
    "sprite": "flower_bed_1",
    "cell": [
     34,
-    14
+    15
    ],
-   "name": "flower_bed_1@34,14"
+   "name": "flower_bed_1@34,15"
   },
   {
    "sprite": "flower_bed_2",
    "cell": [
     36,
-    14
+    15
    ],
-   "name": "flower_bed_2@36,14"
+   "name": "flower_bed_2@36,15"
   },
   {
    "sprite": "veg_bed",
    "cell": [
     38,
-    14
+    15
    ],
-   "name": "veg_bed@38,14"
+   "name": "veg_bed@38,15"
   },
   {
    "sprite": "scarecrow",
    "cell": [
     40,
-    13
+    14
    ],
-   "name": "scarecrow@40,13"
+   "name": "scarecrow@40,14"
   },
   {
    "sprite": "posy_plot",
    "cell": [
-    40,
+    41,
     14
    ],
-   "name": "posy_plot@40,14"
+   "name": "posy_plot@41,14"
   },
   {
-   "sprite": "notice_board_commons",
-   "cell": [
-    41,
-    9
-   ],
-   "name": "notice_board_commons@41,9"
-  },
-  {
-   "sprite": "bakehouse",
-   "cell": [
-    41,
-    10
-   ],
-   "name": "bakehouse@41,10"
-  },
-  {
-   "sprite": "lamplighter_ladder",
+   "sprite": "compost_heap",
    "cell": [
     40,
-    11
+    15
    ],
-   "name": "lamplighter_ladder@40,11"
-  },
-  {
-   "sprite": "woodshed",
-   "cell": [
-    44,
-    9
-   ],
-   "name": "woodshed@44,9"
+   "name": "compost_heap@40,15"
   },
   {
    "sprite": "well",
@@ -3447,12 +3593,28 @@
    "name": "well@44,10"
   },
   {
-   "sprite": "schoolroom_stump",
+   "sprite": "notice_board_commons",
+   "cell": [
+    42,
+    11
+   ],
+   "name": "notice_board_commons@42,11"
+  },
+  {
+   "sprite": "water_trough",
+   "cell": [
+    44,
+    12
+   ],
+   "name": "water_trough@44,12"
+  },
+  {
+   "sprite": "lamplighter_ladder",
    "cell": [
     46,
-    10
+    11
    ],
-   "name": "schoolroom_stump@46,10"
+   "name": "lamplighter_ladder@46,11"
   },
   {
    "sprite": "mouse_hole_1",
@@ -3463,156 +3625,196 @@
    "name": "mouse_hole_1@46,9"
   },
   {
-   "sprite": "market_stall_1",
+   "sprite": "house_cobblestitch",
    "cell": [
-    41,
-    13
+    49,
+    10
    ],
-   "name": "market_stall_1@41,13"
-  },
-  {
-   "sprite": "water_trough",
-   "cell": [
-    41,
-    14
-   ],
-   "name": "water_trough@41,14"
-  },
-  {
-   "sprite": "sandbox",
-   "cell": [
-    43,
-    13
-   ],
-   "name": "sandbox@43,13"
-  },
-  {
-   "sprite": "hopscotch_stones",
-   "cell": [
-    43,
-    14
-   ],
-   "name": "hopscotch_stones@43,14"
-  },
-  {
-   "sprite": "market_stall_2",
-   "cell": [
-    44,
-    13
-   ],
-   "name": "market_stall_2@44,13"
-  },
-  {
-   "sprite": "seesaw_log",
-   "cell": [
-    44,
-    14
-   ],
-   "name": "seesaw_log@44,14"
-  },
-  {
-   "sprite": "playground_swing",
-   "cell": [
-    46,
-    13
-   ],
-   "name": "playground_swing@46,13"
-  },
-  {
-   "sprite": "hide_log",
-   "cell": [
-    48,
-    13
-   ],
-   "name": "hide_log@48,13"
-  },
-  {
-   "sprite": "tailor_awning",
-   "cell": [
-    47,
-    9
-   ],
-   "name": "tailor_awning@47,9"
+   "name": "house_cobblestitch@49,10"
   },
   {
    "sprite": "spinning_wheel",
    "cell": [
-    48,
+    47,
     10
    ],
-   "name": "spinning_wheel@48,10"
+   "name": "spinning_wheel@47,10"
   },
   {
    "sprite": "mannequin",
    "cell": [
     48,
-    11
+    10
    ],
-   "name": "mannequin@48,11"
+   "name": "mannequin@48,10"
   },
   {
-   "sprite": "house_cobblestitch",
+   "sprite": "tailor_awning",
    "cell": [
-    49,
-    9
+    47,
+    11
    ],
-   "name": "house_cobblestitch@49,9"
+   "name": "tailor_awning@47,11"
   },
   {
    "sprite": "clothesline",
    "cell": [
     52,
-    9
+    10
    ],
-   "name": "clothesline@52,9"
+   "name": "clothesline@52,10"
   },
   {
    "sprite": "dye_vat_1",
    "cell": [
     52,
-    10
+    11
    ],
-   "name": "dye_vat_1@52,10"
+   "name": "dye_vat_1@52,11"
   },
   {
    "sprite": "dye_vat_2",
    "cell": [
     53,
-    10
+    11
    ],
-   "name": "dye_vat_2@53,10"
+   "name": "dye_vat_2@53,11"
   },
   {
    "sprite": "dye_vat_3",
    "cell": [
     54,
-    10
+    11
    ],
-   "name": "dye_vat_3@54,10"
+   "name": "dye_vat_3@54,11"
   },
   {
    "sprite": "cat_bed_fabric_pile",
    "cell": [
     55,
-    10
+    11
    ],
-   "name": "cat_bed_fabric_pile@55,10"
+   "name": "cat_bed_fabric_pile@55,11"
   },
   {
    "sprite": "quilt_frame",
    "cell": [
     52,
-    13
+    14
    ],
-   "name": "quilt_frame@52,13"
+   "name": "quilt_frame@52,14"
   },
   {
    "sprite": "hand_cart",
    "cell": [
-    50,
+    49,
+    14
+   ],
+   "name": "hand_cart@49,14"
+  },
+  {
+   "sprite": "market_stall_1",
+   "cell": [
+    47,
+    14
+   ],
+   "name": "market_stall_1@47,14"
+  },
+  {
+   "sprite": "market_stall_2",
+   "cell": [
+    47,
+    15
+   ],
+   "name": "market_stall_2@47,15"
+  },
+  {
+   "sprite": "village_bridge",
+   "cell": [
+    43,
+    7
+   ],
+   "name": "village_bridge@43,7"
+  },
+  {
+   "sprite": "jar_lantern_post_1",
+   "cell": [
+    36,
+    -7
+   ],
+   "name": "jar_lantern_post_1@36,-7"
+  },
+  {
+   "sprite": "jar_lantern_post_2",
+   "cell": [
+    45,
+    -4
+   ],
+   "name": "jar_lantern_post_2@45,-4"
+  },
+  {
+   "sprite": "jar_lantern_post_3",
+   "cell": [
+    41,
+    7
+   ],
+   "name": "jar_lantern_post_3@41,7"
+  },
+  {
+   "sprite": "jar_lantern_post_1",
+   "cell": [
+    45,
+    7
+   ],
+   "name": "jar_lantern_post_1@45,7"
+  },
+  {
+   "sprite": "jar_lantern_post_2",
+   "cell": [
+    42,
+    14
+   ],
+   "name": "jar_lantern_post_2@42,14"
+  },
+  {
+   "sprite": "jar_lantern_post_3",
+   "cell": [
+    51,
+    14
+   ],
+   "name": "jar_lantern_post_3@51,14"
+  },
+  {
+   "sprite": "signpost_glade",
+   "cell": [
+    33,
+    5
+   ],
+   "name": "signpost_glade@33,5"
+  },
+  {
+   "sprite": "signpost_ridge",
+   "cell": [
+    33,
+    -5
+   ],
+   "name": "signpost_ridge@33,-5"
+  },
+  {
+   "sprite": "signpost_brook",
+   "cell": [
+    54,
+    7
+   ],
+   "name": "signpost_brook@54,7"
+  },
+  {
+   "sprite": "signpost_moon",
+   "cell": [
+    32,
     13
    ],
-   "name": "hand_cart@50,13"
+   "name": "signpost_moon@32,13"
   },
   {
    "sprite": "glade_rain_barrel",
@@ -3881,18 +4083,18 @@
   {
    "sprite": "standing_stone",
    "cell": [
-    47,
-    -7
+    54,
+    -9
    ],
-   "name": "standing_stone@47,-7"
+   "name": "standing_stone@54,-9"
   },
   {
    "sprite": "singing_vein_seam",
    "cell": [
-    37,
-    -8
+    40,
+    -12
    ],
-   "name": "singing_vein_seam@37,-8"
+   "name": "singing_vein_seam@40,-12"
   },
   {
    "sprite": "old_well",

@@ -4,7 +4,7 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
-- [ ] **Smoke tests already failing on GnomeWorld's latest code, and here:** `expanded_pond`, `fernlight_grove`, `moss_sprite`, `root_nook`, `shadow` (headline: new residents and shared timing), plus `tall_grass`, `conversation_topic_ui`. Failing here and before our merges: `mailbox_suggestion`, `movable_world_items`, `resident_inventory`, `resident_schedule`, `resident_suggestion`, `resident_trace_ledger`, `ridge_cairn_clue`, `shared_path_completion_memory`, `weather_memories`. Triage and fix or retire.
+- [ ] **Smoke tests already failing on GnomeWorld's latest code, and here:** `expanded_pond`, `fernlight_grove`, `moss_sprite`, `root_nook`, `shadow` (headline: new residents and shared timing), plus `tall_grass`, `conversation_topic_ui`. Failing here and before our merges: `mailbox_suggestion`, `movable_world_items`, `resident_inventory`, `resident_schedule`, `resident_suggestion`, `resident_trace_ledger`, `ridge_cairn_clue`, `shared_path_completion_memory`, `weather_memories`, `habitat_residents`. Triage and fix or retire.
 - [ ] **`resident_suggestion_smoke` already fails** (invalid goals, self/unknown/non-resident companion checks). Failing before the 2026-11-27 thought changes; investigate.
 - [ ] **More context facts for thoughts.** Surroundings now give density words and close-by things ([docs](docs/knowledge/situational-awareness.md)). Still thin: events, weather changes, neighbours' activity, items. Add each as an awareness source or context field. Re-run the live cycle check after.
 
@@ -48,6 +48,8 @@ Loft goals, not scheduled.
 - [ ] **Add the Wild Deep cast to the game.** Ten villagers ([docs/characters.md](docs/characters.md)): Grum Ashbark, Alder Quill, Tobias Mossback, Marigold Burrowes, Wren Cobblestitch, Hazel Underhill, Pebble Ashbark, Fen Quill, Posy Burrowes, Juni Cobblestitch. Sheets are imported in `art/villagers/` (sourced in `art/SOURCES.md`); concept art in `docs/concept/cast/`. Needs: Kevin to approve names, the Lanternfold setting and which residents come first (suggested: Alder, Hazel, Fen, Juni); a resident definition with attributes, schedule and inference context per character; portraits; spawn and navigation in the glade or a village map; relationships between them; inference-driven thoughts only, no scripted routines. Mirrored right rows are fine.
 
 ## Done
+
+- [x] **Dispersed homesteads and sprite chooser (2026-11-28).** Lanternfold is now separate family clearings in the forest, not one village block (see [plan revision](docs/VILLAGE-PLAN.md)). Right-click a village sprite in game to choose between its candidates (art session exports them to `art/village/candidates/`; choice kept in `user://village_art_choices.json`).
 
 - [x] 2026-11-28 Lanternfold and Dewmeadow placeholders: manifest-driven coloured footprints for 127 props (6 homesteads, commons, glade, animal habitats), walkable lanes, brook with bridge, two minimap regions, art swap-in by dropping `art/village/<id>.png`; `village_layout_smoke` checks it.
 - [x] 2026-11-27 Project memory system: memory layers map and experiment-entry format in the knowledge README, learn-on-close and negative-results rules in AGENTS.md, preference memory seeded.

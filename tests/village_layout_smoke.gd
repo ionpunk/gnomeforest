@@ -43,8 +43,15 @@ func _run() -> void:
 
 	# Open areas match the named regions.
 	var region_rects: Array[Rect2i] = [TERRAIN.LANTERNFOLD_BOUNDS, TERRAIN.DEWMEADOW_BOUNDS]
-	for area: Rect2i in VILLAGE.open_areas():
-		_check(area in region_rects, "open area %s matches a terrain region" % str(area))
+	# The Ashbark and Quill yards sit north of the east trail, in the ridge and Fernlight regions.
+	for area_id: String in data.open_areas:
+		var raw: Array = data.open_areas[area_id]
+		var area := Rect2i(int(raw[0]), int(raw[1]), int(raw[2]), int(raw[3]))
+		var inside := area_id in ["ashbark_yard", "quill_yard"]
+		for region: Rect2i in region_rects:
+			inside = inside or region.encloses(area)
+		_check(inside, "open area %s lies inside a terrain region" % area_id)
+	_check(VILLAGE.open_areas().size() >= 8, "Lanternfold is several separate homestead clearings")
 
 	# Placements: known sprites, inside the world, no overlaps, solid props off lanes and landmarks.
 	var occupied: Dictionary = {}
@@ -88,17 +95,20 @@ func _run() -> void:
 	for key: String in positions:
 		var cell: Vector2i = door_cells[key]
 		var expected_region := "Dewmeadow" if key in ["dewmeadow", "deer_lieup"] else "Lanternfold"
-		_check(terrain.region_name_at(positions[key]) == expected_region, "%s is in %s" % [key, expected_region])
+		if key in ["ashbark_door", "stone_yard", "quill_door", "post_office_counter"]:
+			_check(terrain.region_name_at(positions[key]) != "Lanternfold", "%s lies in the surrounding forest" % key)
+		else:
+			_check(terrain.region_name_at(positions[key]) == expected_region, "%s is in %s" % [key, expected_region])
 		_check(not world.map_grid.is_point_solid(world._cell(positions[key])), "%s is walkable" % key)
 		var path := world.map_grid.get_point_path(world._cell(GladeWorld.LANDMARKS.home), world._cell(positions[key]))
 		_check(not path.is_empty(), "%s is reachable from Himp's hut" % key)
 	var water := VILLAGE.water_cells()
-	_check(water.has(Vector2i(40, 7)) and not water.has(Vector2i(43, 7)) and not water.has(Vector2i(54, 7)),
-		"brook blocks walking except under the bridge and dock")
+	_check(water.has(Vector2i(41, 8)) and not water.has(Vector2i(43, 8)) and not water.has(Vector2i(38, 8))
+		and water.has(Vector2i(54, 8)), "brook blocks walking except under the bridge and dock")
 	var north := world._cell(VILLAGE.landmark_positions().bridge_north)
 	var south := world._cell(VILLAGE.landmark_positions().bridge_south)
 	_check(not world.map_grid.get_point_path(north, south).is_empty(), "the bridge joins the north and south banks")
-	var west_of_bridge := world._cell(Vector2(40 * 32 + 16, 7 * 32 + 16))
+	var west_of_bridge := world._cell(Vector2(41 * 32 + 16, 8 * 32 + 16))
 	_check(world.map_grid.is_point_solid(west_of_bridge), "open brook water is not walkable")
 
 	print("Village layout smoke: %d checks, %d failed" % [checks, failed])

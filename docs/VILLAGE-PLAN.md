@@ -209,3 +209,8 @@ About 150 prop sprites across A-F, I and J, plus 11 animal sheets (G) and 10 gno
 3. Interiors for the six homes (like Himp's)? Suggested: skip for the first pass.
 4. All ten cast names and the Lanternfold setting approved?
 5. Is 150-odd sprites right, or should a first pass be one family (Ashbark) plus Dewmeadow?
+
+
+## Revision 2026-11-28: dispersed homesteads
+
+Kevin wanted dispersed homesteads, not one solid village block. The map sections above describe the first block layout; the current layout is in `tools/build_village_manifest.py` (`docs/knowledge/village-layout.md` explains it). Each family has its own forest clearing with its workplace attached; the bakehouse sits with Burrowes, the school and playground with Underhill, the post office with Quill, the market stalls and tailor with Cobblestitch. A small crossing green (well, notice board, trough) is the only shared spot. Ashbark and Quill sit north of the old east trail, Mossback on the brook, the rest on the two banks. Sprite list and sizes are unchanged.

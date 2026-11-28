@@ -17,7 +17,15 @@ GROUP_COLORS = {
     "scenery": "#7f8c8d", "ground": "#3b82c4",
 }
 # Open, walkable, tree-free ground (tile rects x, y, w, h). Must match the terrain regions.
-OPEN_AREAS = {"lanternfold": [33, 0, 23, 15], "dewmeadow": [-4, 17, 22, 11]}
+# Lanternfold is dispersed homesteads: each family has its own clearing in the forest, joined by
+# lanes and the brook meadow. Everything outside the clearings is ordinary forest.
+OPEN_AREAS = {
+    "ashbark_yard": [34, -12, 8, 6], "quill_yard": [45, -12, 9, 6], "mossback_yard": [34, -1, 8, 7],
+    "underhill_yard": [46, 1, 9, 6], "brook_meadow": [33, 6, 23, 5], "burrowes_yard": [34, 10, 8, 6],
+    "crossing_green": [42, 10, 5, 6], "cobblestitch_yard": [47, 10, 9, 6],
+    "dewmeadow": [-4, 17, 22, 11],
+}
+REGIONS = {"lanternfold": [33, -1, 23, 17], "dewmeadow": [-4, 17, 22, 11]}
 
 CATALOG = {}
 
@@ -190,14 +198,20 @@ def line(x0, y0, x1, y1):
 
 # Lanes are routes painted as trail tiles and walkable. Doors sit on lanes.
 LANES = [
-    line(29, 4, 32, 4) + line(32, 4, 32, 5)[1:] + line(32, 5, 55, 5)[1:],      # glade link + north lane
+    line(29, 4, 33, 4),                                                           # glade link
     line(32, 4, 32, -4),                                                          # ridge track
-    line(33, 12, 55, 12),                                                         # south lane
-    line(43, 5, 43, 12),                                                          # bridge lane
+    line(32, 4, 32, 12) + line(32, 12, 33, 12)[1:],                               # trunk south
+    line(37, -6, 37, -8), line(47, -5, 47, -8),                                   # doors to the east trail
+    line(52, -4, 52, 6),                                                          # east trail to Underhill
+    line(32, 2, 38, 2) + line(38, 2, 38, 8)[1:],                                  # Mossback and dock
+    line(38, 6, 52, 6),                                                           # north bank path
+    line(48, 4, 48, 6),                                                           # Underhill door
+    line(43, 6, 43, 13),                                                          # bridge and green
+    line(33, 13, 54, 13),                                                         # south path
     line(33, 12, 33, 16) + line(33, 16, 28, 16)[1:] + line(28, 16, 28, 17)[1:],   # moonlit trail
     line(10, 15, 10, 18),                                                         # Dewmeadow trail
 ]
-WATER = [[x, 7] for x in range(33, 56)]
+WATER = [[x, 8] for x in range(33, 56)]
 
 PLACEMENTS = []
 
@@ -206,41 +220,52 @@ def place(sprite_id, x, y):
     PLACEMENTS.append({"sprite": sprite_id, "cell": [x, y], "name": "%s@%d,%d" % (sprite_id, x, y)})
 
 
-NORTH = (
-    ("mine_ore_cart", 33, 4), ("pickaxe_rack", 34, 3), ("pebble_cairn", 34, 1),
-    ("house_ashbark", 35, 2), ("pebble_shelf", 36, 1), ("grindstone", 38, 2),
-    ("slab_stack", 38, 3), ("house_quill", 40, 2), ("stick_fort", 41, 0),
-    ("sorting_table", 43, 2), ("letterbox", 43, 4), ("post_office", 44, 3),
-    ("notice_board", 46, 2), ("pigeon_loft", 46, 4), ("house_underhill", 47, 2),
-    ("bird_feeder", 47, 1), ("rocking_chair", 48, 1), ("pinecone_bowl", 49, 1),
-    ("story_stump_ring", 50, 2), ("house_mossback", 53, 3), ("net_rack", 53, 2),
-    ("crate_stack", 55, 2), ("redwood_rootfall", 43, 0),
+ASHBARK = (
+    ("house_ashbark", 36, -11), ("pebble_shelf", 35, -9), ("pebble_cairn", 35, -11),
+    ("grindstone", 39, -10), ("slab_stack", 39, -9), ("pickaxe_rack", 40, -11),
+    ("mine_ore_cart", 41, -8), ("woodshed", 34, -10), ("stick_fort", 34, -8),
 )
-BANK = (
-    ("village_bridge", 43, 6), ("ferry_dock", 53, 7), ("ferry_punt", 50, 7),
-    ("mooring_post", 55, 6), ("knot_board", 53, 6), ("brook_bottle", 52, 6),
-    ("lookout_bench", 51, 6), ("jar_lantern_post_1", 36, 6), ("jar_lantern_post_2", 41, 6),
-    ("jar_lantern_post_3", 47, 6), ("jar_lantern_post_1", 36, 8),
-    ("jar_lantern_post_2", 40, 8), ("jar_lantern_post_3", 45, 8),
-    ("jar_lantern_post_1", 49, 8), ("signpost_glade", 34, 6), ("signpost_ridge", 33, 2),
-    ("signpost_brook", 55, 8), ("signpost_moon", 32, 13), ("riffle_tile", 33, 7),
+QUILL = (
+    ("house_quill", 46, -11), ("post_office", 50, -11), ("letterbox", 49, -9),
+    ("sorting_table", 50, -8), ("notice_board", 52, -9), ("pigeon_loft", 45, -10),
+    ("bird_feeder", 45, -8), ("redwood_rootfall", 43, -13),
 )
-SOUTH = (
-    ("skep_hive_1", 33, 9), ("skep_hive_2", 34, 9), ("tea_shrub", 33, 10),
-    ("rain_barrel", 34, 10), ("compost_heap", 33, 11), ("house_burrowes", 35, 9),
-    ("physic_drying_shed", 38, 9), ("cold_frame", 38, 11), ("potting_bench", 40, 10),
-    ("herb_bed_1", 34, 13), ("herb_bed_2", 36, 13), ("herb_bed_3", 38, 13),
-    ("flower_bed_1", 34, 14), ("flower_bed_2", 36, 14), ("veg_bed", 38, 14),
-    ("scarecrow", 40, 13), ("posy_plot", 40, 14),
-    ("notice_board_commons", 41, 9), ("bakehouse", 41, 10), ("lamplighter_ladder", 40, 11),
-    ("woodshed", 44, 9), ("well", 44, 10), ("schoolroom_stump", 46, 10),
-    ("mouse_hole_1", 46, 9), ("market_stall_1", 41, 13), ("water_trough", 41, 14),
-    ("sandbox", 43, 13), ("hopscotch_stones", 43, 14), ("market_stall_2", 44, 13),
-    ("seesaw_log", 44, 14), ("playground_swing", 46, 13), ("hide_log", 48, 13),
-    ("tailor_awning", 47, 9), ("spinning_wheel", 48, 10), ("mannequin", 48, 11),
-    ("house_cobblestitch", 49, 9), ("clothesline", 52, 9), ("dye_vat_1", 52, 10),
-    ("dye_vat_2", 53, 10), ("dye_vat_3", 54, 10), ("cat_bed_fabric_pile", 55, 10),
-    ("quilt_frame", 52, 13), ("hand_cart", 50, 13),
+MOSSBACK = (
+    ("house_mossback", 36, 0), ("crate_stack", 35, 3), ("net_rack", 35, 4),
+    ("knot_board", 39, 3), ("lookout_bench", 40, 5), ("mooring_post", 40, 7),
+    ("ferry_dock", 37, 8), ("ferry_punt", 40, 8), ("brook_bottle", 36, 7),
+    ("riffle_tile", 35, 8),
+)
+UNDERHILL = (
+    ("house_underhill", 47, 1), ("schoolroom_stump", 50, 1), ("rocking_chair", 50, 3),
+    ("pinecone_bowl", 49, 4), ("sandbox", 50, 4), ("hopscotch_stones", 51, 4),
+    ("playground_swing", 46, 4), ("seesaw_log", 49, 5), ("hide_log", 53, 5),
+    ("story_stump_ring", 53, 2),
+)
+BURROWES = (
+    ("house_burrowes", 35, 10), ("skep_hive_1", 34, 10), ("skep_hive_2", 34, 11),
+    ("tea_shrub", 34, 12), ("physic_drying_shed", 38, 10), ("cold_frame", 38, 12),
+    ("potting_bench", 40, 10), ("bakehouse", 40, 11), ("rain_barrel", 41, 10),
+    ("herb_bed_1", 34, 14), ("herb_bed_2", 36, 14), ("herb_bed_3", 38, 14),
+    ("flower_bed_1", 34, 15), ("flower_bed_2", 36, 15), ("veg_bed", 38, 15),
+    ("scarecrow", 40, 14), ("posy_plot", 41, 14), ("compost_heap", 40, 15),
+)
+CROSSING = (
+    ("well", 44, 10), ("notice_board_commons", 42, 11), ("water_trough", 44, 12),
+    ("lamplighter_ladder", 46, 11), ("mouse_hole_1", 46, 9),
+)
+COBBLESTITCH = (
+    ("house_cobblestitch", 49, 10), ("spinning_wheel", 47, 10), ("mannequin", 48, 10),
+    ("tailor_awning", 47, 11), ("clothesline", 52, 10), ("dye_vat_1", 52, 11),
+    ("dye_vat_2", 53, 11), ("dye_vat_3", 54, 11), ("cat_bed_fabric_pile", 55, 11),
+    ("quilt_frame", 52, 14), ("hand_cart", 49, 14), ("market_stall_1", 47, 14),
+    ("market_stall_2", 47, 15),
+)
+PATHS = (
+    ("village_bridge", 43, 7), ("jar_lantern_post_1", 36, -7), ("jar_lantern_post_2", 45, -4),
+    ("jar_lantern_post_3", 41, 7), ("jar_lantern_post_1", 45, 7), ("jar_lantern_post_2", 42, 14),
+    ("jar_lantern_post_3", 51, 14), ("signpost_glade", 33, 5), ("signpost_ridge", 33, -5),
+    ("signpost_brook", 54, 7), ("signpost_moon", 32, 13),
 )
 # Non-solid: the glade is dense and the garden is due a rebuild.
 GLADE = (
@@ -260,24 +285,25 @@ HABITATS = (
     ("wild_hive", 10, 12), ("insect_log", 15, 13),
 )
 SCENERY = (
-    ("fairy_ring", 7, 11), ("hollow_trunk", -9, -5), ("standing_stone", 47, -7),
-    ("singing_vein_seam", 37, -8), ("old_well", -9, 1),
+    ("fairy_ring", 7, 11), ("hollow_trunk", -9, -5), ("standing_stone", 54, -9),
+    ("singing_vein_seam", 40, -12), ("old_well", -9, 1),
     ("wildflower_patch_1", 6, 19), ("wildflower_patch_2", 9, 26), ("fallen_log_1", 0, 21),
     ("boulder_mossy_1", 14, 19), ("fern_patch_1", 1, 25), ("reed_cluster_1", 29, 2),
 )
-for table in (NORTH, BANK, SOUTH, GLADE, HABITATS, SCENERY):
+for table in (ASHBARK, QUILL, MOSSBACK, UNDERHILL, BURROWES, CROSSING, COBBLESTITCH, PATHS,
+              GLADE, HABITATS, SCENERY):
     for entry in table:
         place(*entry)
 
 # Door and gathering cells on lanes or open ground (smoke tests and later goals use them).
 LANDMARKS = {
-    "ashbark_door": [36, 5], "stone_yard": [38, 5], "quill_door": [41, 5],
-    "post_office_counter": [44, 5], "underhill_door": [48, 5], "story_ring": [51, 5],
-    "mossback_door": [54, 5], "ferry_landing": [54, 7], "burrowes_door": [36, 12],
-    "physic_garden": [37, 12], "bakehouse_door": [41, 12], "village_green": [43, 10],
-    "well": [44, 12], "school_door": [46, 12], "tailor_shop": [48, 12],
-    "cobblestitch_door": [50, 12], "dye_yard": [53, 12], "playground": [45, 12],
-    "bridge_north": [43, 5], "bridge_south": [43, 9], "village_west_gate": [33, 5],
+    "ashbark_door": [37, -8], "stone_yard": [39, -8], "quill_door": [47, -8],
+    "post_office_counter": [50, -7], "underhill_door": [48, 4], "story_ring": [53, 1],
+    "mossback_door": [37, 2], "ferry_landing": [38, 8], "burrowes_door": [36, 13],
+    "physic_garden": [37, 13], "bakehouse_door": [40, 13], "village_green": [44, 13],
+    "well": [43, 12], "school_door": [51, 3], "tailor_shop": [48, 13],
+    "cobblestitch_door": [50, 13], "dye_yard": [53, 13], "playground": [46, 3],
+    "bridge_north": [43, 6], "bridge_south": [43, 10], "village_west_gate": [33, 4],
     "village_south_gate": [33, 13], "dewmeadow": [8, 21], "deer_lieup": [5, 22],
 }
 
@@ -325,6 +351,7 @@ if __name__ == "__main__":
         "note": "Generated by tools/build_village_manifest.py. See docs/VILLAGE-PLAN.md.",
         "group_colors": GROUP_COLORS,
         "open_areas": OPEN_AREAS,
+        "regions": REGIONS,
         "lanes": LANES,
         "water": WATER,
         "landmarks": LANDMARKS,
@@ -335,3 +362,24 @@ if __name__ == "__main__":
     OUT.write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     print("wrote", OUT, "sprites:", len(CATALOG), "placements:", len(PLACEMENTS))
     raise SystemExit(1 if problems else 0)
+
+
+def preview(x0=30, y0=-13, x1=57, y1=17):
+    grid = {}
+    for a in OPEN_AREAS.values():
+        for x in range(a[0], a[0] + a[2]):
+            for y in range(a[1], a[1] + a[3]):
+                grid[(x, y)] = "."
+    for lane in LANES:
+        for c in lane:
+            grid[tuple(c)] = "="
+    for c in WATER:
+        grid[tuple(c)] = "~"
+    for item in PLACEMENTS:
+        ch = item["sprite"][0].upper() if CATALOG[item["sprite"]]["solid"] else item["sprite"][0]
+        for c in footprint_cells(item):
+            grid[c] = ch
+    for name, c in LANDMARKS.items():
+        grid[tuple(c)] = "*"
+    for y in range(y0, y1):
+        print("%3d " % y + "".join(grid.get((x, y), " ") for x in range(x0, x1)))
