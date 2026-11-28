@@ -26,7 +26,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **Connect the upper river through the pond and reskin its shoreline** (#137). A continuous watercourse from the upper edge (wider, faster rapids) into the pond, leaving as a calm one-tile channel to the map edge. New pond art with soft grass-to-shore blending. Keep the water mask, fish habitat, minimap and saves working.
   - **Needs your decision (#218):** four spritegen batches produced scenes or islands, not a pond that fits the mask. Choose one path: (1) supply an isolated pond illustration; (2) allow removal-only edits to generated pixels; (3) approve a procedural or hand-authored shoreline.
 
-- [ ] **Lanternfold village, homesteads and animal habitats** (proposal 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md)). Place 6 family homesteads, commons, glade enrichment and habitats for existing and new animals, all as coloured footprint placeholders from a manifest, then hand the sprite list in the plan to a spritegen session. Needs Kevin's answers to the plan's questions first.
+- [ ] **Lanternfold village, homesteads and animal habitats** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md)). Place 6 family homesteads, commons, glade enrichment and habitats for existing and new animals, all as coloured footprint placeholders from a manifest, then hand the sprite list in the plan to a spritegen session.
 
 ### Residents and UI
 - [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
