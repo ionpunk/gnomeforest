@@ -24,7 +24,25 @@ All usable candidates are exported to `art/village/candidates/<id>/NN.png` (NN =
 | ferry_dock | `.development/sprite-generator/batch-435h6km2` (pick 03; usable 02,03,05,08) | 588710436744261015 | plank deck with post; second mooring post missing |
 | mine_ore_cart | `.development/sprite-generator/batch-my96vctk` (pick 07; usable 05,07,08) | 16216834753525777689 | cart full of grey ore |
 | house_mossback | `.development/sprite-generator/batch-w8k7u8d6` (pick 01; usable 01) | 10346623185425837136 | yellow thatched hut with lantern on a plank deck; weak: sits on a baked dirt disc, not stilts; no cleaner candidate in 2 batches |
+| grindstone | `.development/sprite-generator/batch-p2z66iry` (pick 04; usable 03,04,06) | 4967915024499863791 | stone wheel on wooden frame |
+| pickaxe_rack | `.development/sprite-generator/batch-1hsbdqvu` (pick 04; usable 04) | 1731644420692969808 | tool stand with pickaxe and axe; weak |
+| pebble_shelf | `.development/sprite-generator/batch-ejj86grq` (pick 01; usable 01,05) | 6185514701002330995 | shelf with small coloured stones |
+| pebble_cairn | `.development/sprite-generator/batch-9z13on02` (pick 01; usable 01,08) | 16090895655274039443 | stacked pebble cairn |
+| letterbox | `.development/sprite-generator/batch-cf6fue6r` (pick 05; usable 05) | 7241639314266946276 | red post letterbox on a post; teal not present |
+| notice_board | `.development/sprite-generator/batch-t67v1hku` (pick 05; usable 05) | 5702288925416722541 | framed board with pinned notes |
+| rocking_chair | `.development/sprite-generator/batch-xtt31f5n` (pick 03; usable 01,02,03,05,06,07,08) | 12069353004207394024 | wooden rocking chair |
+| pinecone_bowl | `.development/sprite-generator/batch-htnhnueo` (pick 03; usable 03) | 6065118158457391032 | bowl ring of pinecones |
+| bird_feeder | `.development/sprite-generator/batch-3mtnz8bc` (pick 01; usable 01,04,08) | 5798768262760588641 | feeder on a post |
+| mooring_post | `.development/sprite-generator/batch-f287_0f9` (pick 02; usable 01,02,03,07) | 17096609430639098397 | wood post |
+| knot_board | `.development/sprite-generator/batch-kclzj9f9` (pick 03; usable 03,06,08) | 12095644997975872951 | framed board with ropes |
+| lookout_bench | `.development/sprite-generator/batch-tjq8zr63` (pick 03; usable 02,03,04) | 9955278167679252306 | plain wooden bench |
+| slab_stack | `.development/sprite-generator/batch-92y1u1z5` (pick 06; usable 04,06) | 11274303419793374042 | grey stone slabs; weak, sheet-like |
+| sorting_table | `.development/sprite-generator/batch-flqyvc37` (pick 07; usable 02,07) | 14807966381009057535 | table with a pile of letters/parcels |
+| pigeon_loft | `.development/sprite-generator/batch-qgwqejav` (pick 02; usable 02,06) | 7336087930659476075 | tall post loft with little door |
+| stick_fort | `.development/sprite-generator/batch-879rpdie` (pick 02; usable 02,07,08) | 7352879354126543183 | tangled stick/stump fort; weak |
+| story_stump_ring | `.development/sprite-generator/batch-lluzkgc5` (pick 01; usable 01,03,05,07) | 8190316677275697813 | six stump seats around clear centre (has a centre stump) |
+| net_rack | `.development/sprite-generator/batch-v3pkz16c` (pick 04; usable 03,04,05) | 4889857048932298082 | rack with hanging nets |
 
 ## Skipped / questions for Kevin
 
-(none yet)
+- `crate_stack`: no usable candidate in first batch (grids/sheets); retry queued

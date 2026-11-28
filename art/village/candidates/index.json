@@ -148,5 +148,142 @@
   "candidates": [
    "01"
   ]
+ },
+ "grindstone": {
+  "pick": "04",
+  "candidates": [
+   "03",
+   "04",
+   "06"
+  ]
+ },
+ "pickaxe_rack": {
+  "pick": "04",
+  "candidates": [
+   "04"
+  ]
+ },
+ "pebble_shelf": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "05"
+  ]
+ },
+ "pebble_cairn": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "08"
+  ]
+ },
+ "letterbox": {
+  "pick": "05",
+  "candidates": [
+   "05"
+  ]
+ },
+ "notice_board": {
+  "pick": "05",
+  "candidates": [
+   "05"
+  ]
+ },
+ "rocking_chair": {
+  "pick": "03",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "05",
+   "06",
+   "07",
+   "08"
+  ]
+ },
+ "pinecone_bowl": {
+  "pick": "03",
+  "candidates": [
+   "03"
+  ]
+ },
+ "bird_feeder": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "04",
+   "08"
+  ]
+ },
+ "mooring_post": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "07"
+  ]
+ },
+ "knot_board": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "06",
+   "08"
+  ]
+ },
+ "lookout_bench": {
+  "pick": "03",
+  "candidates": [
+   "02",
+   "03",
+   "04"
+  ]
+ },
+ "slab_stack": {
+  "pick": "06",
+  "candidates": [
+   "04",
+   "06"
+  ]
+ },
+ "sorting_table": {
+  "pick": "07",
+  "candidates": [
+   "02",
+   "07"
+  ]
+ },
+ "pigeon_loft": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "06"
+  ]
+ },
+ "stick_fort": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "07",
+   "08"
+  ]
+ },
+ "story_stump_ring": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "03",
+   "05",
+   "07"
+  ]
+ },
+ "net_rack": {
+  "pick": "04",
+  "candidates": [
+   "03",
+   "04",
+   "05"
+  ]
  }
 }
