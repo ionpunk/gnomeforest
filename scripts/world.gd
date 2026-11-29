@@ -236,6 +236,9 @@ var terrain: GLADE_TERRAIN
 var weather_cycle: GladeWeatherCycle
 var weather_memory_system: GladeWeatherMemories = WEATHER_MEMORIES.new()
 var weather_memory_facts: Dictionary = {}
+# Last weather type seen (-1 before the first minute) and the latest change {from, to, minute}.
+var weather_seen := -1
+var weather_changed: Dictionary = {}
 var region_sightings: Dictionary = {}
 var region_sighting_system: GladeRegionSightings = REGION_SIGHTINGS.new()
 var shared_path_project: Dictionary = {}
@@ -746,6 +749,47 @@ func advance() -> void:
 				_arrive(actor)
 	_check_social()
 	_observe_weather_memories()
+	_observe_weather_change()
+
+# Notes when the sky changes so residents can feel "rain started a little while ago". The first
+# observation after a fresh start or an old save only records the current weather.
+func _observe_weather_change() -> void:
+	var current: int = weather_cycle.weather_type if weather_cycle.manual_override \
+		else WEATHER_CYCLE.weather_for_day(int(minute / DAY))
+	if weather_seen >= 0 and current != weather_seen:
+		weather_changed = {"from": weather_seen, "to": current, "minute": minute}
+	weather_seen = current
+
+func _restore_weather_change(seen: Variant, changed: Variant) -> void:
+	weather_seen = -1
+	weather_changed = {}
+	var valid_types := range(WEATHER_CYCLE.WeatherType.CLEAR, WEATHER_CYCLE.WeatherType.DRIZZLE + 1)
+	if (seen is int or seen is float) and int(seen) in valid_types:
+		weather_seen = int(seen)
+	if changed is Dictionary:
+		var from_type: Variant = changed.get("from")
+		var to_type: Variant = changed.get("to")
+		var at: Variant = changed.get("minute")
+		if (from_type is int or from_type is float) and int(from_type) in valid_types \
+				and (to_type is int or to_type is float) and int(to_type) in valid_types \
+				and (at is int or at is float) and int(at) >= 0 and int(at) <= minute:
+			weather_changed = {"from": int(from_type), "to": int(to_type), "minute": int(at)}
+
+func _sky_change_text() -> String:
+	if weather_changed.is_empty():
+		return ""
+	var age := minute - int(weather_changed.minute)
+	if age < 0 or age > SKY_CHANGE_MINUTES:
+		return ""
+	var phrase := "the sky changed"
+	match int(weather_changed.to):
+		WEATHER_CYCLE.WeatherType.CLEAR:
+			phrase = "the sky cleared"
+		WEATHER_CYCLE.WeatherType.MIST:
+			phrase = "soft mist drifted in"
+		WEATHER_CYCLE.WeatherType.DRIZZLE:
+			phrase = "gentle drizzle began"
+	return "%s %s" % [phrase, "just now" if age <= 15 else "a little while ago"]
 
 func _observe_weather_memories() -> void:
 	var present_residents: Array[Dictionary] = []
@@ -1939,7 +1983,12 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			"offered_goals": offered_goals
 		}
 		context.merge(_thought_situation(actor), true)
-		context["surroundings"] = SituationalAwareness.summarize(sightings, actor.spot)
+		var surroundings := SituationalAwareness.summarize(sightings, actor.spot,
+			SituationalAwareness.KINDS, actor.id)
+		var sky_change := _sky_change_text()
+		if not sky_change.is_empty():
+			surroundings["sky_change"] = sky_change
+		context["surroundings"] = surroundings
 		if not actor is POND_FISH:
 			var home_target := _wanderlust_home_target(actor)
 			context["wanderlust"] = {
@@ -2041,6 +2090,14 @@ const AWARENESS_SMALL_PROPS := {
 	12: &"rocks", 13: &"rocks", 14: &"cattails",
 }
 const AWARENESS_TREE_COLUMNS := [6, 8, 10, 12]
+const SKY_CHANGE_MINUTES := 120  # How long a weather change is still worth mentioning.
+const SIGN_MINUTES := 90  # How long a neighbour's trace counts as a recent sign.
+const SIGN_PHRASES := {
+	"forage": "foraged berries", "graze": "grazed on clover", "forage_insects": "caught insects",
+	"garden": "tended the garden", "harvest": "harvested a crop", "den": "rested in a den",
+	"nest": "rested in a nest",
+}
+const RIPE_FOOD_WORDS := {"berries": "ripe", "clover": "ready"}
 
 func register_awareness_source(id: StringName, source: Callable) -> void:
 	awareness_sources[id] = source
@@ -2061,6 +2118,9 @@ func _register_default_awareness_sources() -> void:
 	register_awareness_source(&"water", _awareness_water)
 	register_awareness_source(&"wildlife", _awareness_wildlife)
 	register_awareness_source(&"food", _awareness_food)
+	register_awareness_source(&"garden", _awareness_garden)
+	register_awareness_source(&"neighbours", _awareness_neighbours)
+	register_awareness_source(&"recent_signs", _awareness_recent_signs)
 
 func _awareness_cell_position(layer: TileMapLayer, cell: Vector2i) -> Vector2:
 	return to_local(layer.to_global(layer.map_to_local(cell)))
@@ -2144,9 +2204,56 @@ func _awareness_wildlife() -> Array[Dictionary]:
 func _awareness_food() -> Array[Dictionary]:
 	var sightings: Array[Dictionary] = []
 	for food_id: String in FOOD.values():
-		if int(foods.get(food_id, 0)) > 0 and LANDMARKS.has(food_id):
+		var stock := int(foods.get(food_id, 0))
+		if stock > 0 and LANDMARKS.has(food_id):
 			sightings.append({"kind": &"food", "pos": LANDMARKS[food_id],
-				"name": str(THOUGHT_LANDMARK_NAMES.get(food_id, food_id)), "state": "stocked"})
+				"name": str(THOUGHT_LANDMARK_NAMES.get(food_id, food_id)),
+				"state": "%d %s" % [stock, RIPE_FOOD_WORDS.get(food_id, "ready")]})
+	return sightings
+
+# Ripe crops in the garden beds, one sighting at the garden: "garden (2 carrot ripe)".
+func _awareness_garden() -> Array[Dictionary]:
+	var ripe := {}
+	for bed_id: String in GardenLifecycle.BED_IDS:
+		var bed: Dictionary = garden_lifecycle.beds.get(bed_id, {})
+		if int(bed.get("growth_stage", 0)) >= GardenLifecycle.MAX_GROWTH_STAGE:
+			var crop := str(bed.get("crop_id", "carrot"))
+			ripe[crop] = int(ripe.get(crop, 0)) + 1
+	var sightings: Array[Dictionary] = []
+	if ripe.is_empty():
+		return sightings
+	var parts: Array[String] = []
+	for crop: String in ripe:
+		parts.append("%d %s" % [ripe[crop], crop])
+	sightings.append({"kind": &"garden", "pos": LANDMARKS.garden,
+		"name": str(THOUGHT_LANDMARK_NAMES.garden), "state": "%s ripe" % " and ".join(parts)})
+	return sightings
+
+# Other residents in sight and what each is doing; the resident itself is dropped by "id".
+func _awareness_neighbours() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for peer in cast:
+		var doing := activity(peer)
+		sightings.append({"kind": &"neighbours", "pos": peer.spot, "id": peer.id, "name": peer.label,
+			"state": doing.left(1).to_lower() + doing.substr(1)})
+	return sightings
+
+# Where another resident recently foraged, tended or rested, from the trace ledger.
+func _awareness_recent_signs() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var labels := {}
+	for peer in cast:
+		labels[peer.id] = peer.label
+	for trace: Dictionary in resident_trace_ledger.traces:
+		var age := minute - int(trace.get("minute", minute))
+		var resident_id := str(trace.get("resident_id", ""))
+		if age < 0 or age > SIGN_MINUTES or not labels.has(resident_id) \
+				or not SIGN_PHRASES.has(trace.get("action")):
+			continue
+		var where: Array = trace.get("location", [0.0, 0.0])
+		sightings.append({"kind": &"recent_signs", "pos": Vector2(where[0], where[1]), "id": resident_id,
+			"name": "%s %s" % [labels[resident_id], SIGN_PHRASES[trace.action]],
+			"state": "just now" if age < 5 else "%d minutes ago" % (roundi(age / 5.0) * 5)})
 	return sightings
 
 func _thought_nearby(actor: GladeResident) -> Dictionary:
@@ -2501,6 +2608,7 @@ func persist() -> bool:
 		"garden_lifecycle": garden_lifecycle.capture_state(),
 		"flower_stewardship": flower_stewardship.capture_state(),
 		"weather_memories": weather_memory_facts.duplicate(true),
+		"weather_seen": weather_seen, "weather_changed": weather_changed.duplicate(),
 		"region_sightings": region_sightings.duplicate(true),
 		"world_history": world_history_ledger.capture_state(),
 		"resident_traces": resident_traces,
@@ -2548,6 +2656,7 @@ func _restore(saved: Dictionary) -> void:
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
 	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
 	weather_memory_facts = weather_memory_system.restore_state(saved.get("weather_memories", {}))
+	_restore_weather_change(saved.get("weather_seen", null), saved.get("weather_changed", null))
 	chosen_conversation_topics = _restore_conversation_topic_choices(
 		saved.get("chosen_conversation_topics", []), int(minute / DAY))
 	region_sightings = region_sighting_system.restore_state(saved.get("region_sightings", {}))
@@ -2844,11 +2953,13 @@ func natural_sun_angle_degrees() -> float:
 
 func set_manual_weather(weather_type: int) -> void:
 	weather_cycle.set_manual_weather(weather_type)
+	_observe_weather_change()
 	_refresh_decor()
 	changed.emit()
 
 func resume_natural_weather() -> void:
 	weather_cycle.resume_natural_weather(minute)
+	_observe_weather_change()
 	_refresh_decor()
 	changed.emit()
 

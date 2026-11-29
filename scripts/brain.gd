@@ -37,8 +37,10 @@ For a social goal, preferred_companion may use only the ID of a resident named i
 Choose explore only when it is offered. It selects a random distant map destination; wait for last_action_result before saying the resident arrived.
 The world_context.surroundings summary covers eight tiles around the resident: density gives a word for how
 much of each kind of thing is nearby (none-to-many; trees run sparse to dense), and close_by lists a few
-notable things within three tiles with a compass direction. Use only those words; do not invent counts,
-positions, or objects.
+notable things within three tiles with a compass direction (ripe food and garden crops show their state).
+neighbours says what other residents in sight are doing, recent_signs says where someone recently
+foraged, tended or rested, and sky_change says the weather just changed. Use only those words; do not
+invent counts, positions, or objects.
 The optional
 world_context.movable_items list describes visible nearby items with their current owners; a push goal
 moves one item by one clear map cell and keeps that owner. The world_context.ground_clues list describes
@@ -251,7 +253,7 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 				world_context.erase("current_goal")
 			if world_context.inventory.get("items", []).is_empty():
 				world_context.erase("inventory")
-			if world_context.surroundings.get("density", {}).is_empty():
+			if SituationalAwareness.is_blank(world_context.surroundings):
 				world_context.erase("surroundings")
 		if resident.has("visitor_note"):
 			world_context["visitor_note"] = resident.visitor_note

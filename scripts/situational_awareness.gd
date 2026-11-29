@@ -20,6 +20,10 @@ const ADJACENT_TILES := 1.5
 const MAX_DENSITY_KINDS := 12
 const MAX_CLOSE := 5
 
+# Extra lists beside close_by. A kind with "section" and "reach" (tiles) is listed in that section
+# instead of close_by and may be seen farther away. SECTIONS gives each section's list size.
+const SECTIONS := {"close_by": MAX_CLOSE, "neighbours": 3, "recent_signs": 2}
+
 # label: the word shown to the model. cuts: smallest count for words[1], words[2], words[3].
 # words: none-to-most vocabulary. notable: list individual sightings that are close by.
 # hidden: counted nowhere (use to silence a kind without removing its source).
@@ -40,17 +44,24 @@ const KINDS := {
 	&"insects": {"label": "insects", "cuts": [1, 2, 4]},
 	&"fireflies": {"label": "fireflies", "cuts": [1, 3, 6]},
 	&"food": {"label": "food", "notable": true, "density": false},
+	&"garden": {"label": "garden", "notable": true, "density": false},
+	&"neighbours": {"label": "neighbour", "notable": true, "density": false,
+		"section": "neighbours", "reach": 8.0},
+	&"recent_signs": {"label": "recent sign", "notable": true, "density": false,
+		"section": "recent_signs", "reach": 8.0},
 }
 
 # Compass words for a world-space offset (y grows downward, so positive y is south).
 const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 
 # sightings: Array of {"kind": StringName, "pos": Vector2, "name"?: String, "state"?: String}
-# from: the resident's position in the same space. Returns a small, deterministic Dictionary.
-static func summarize(sightings: Array, from: Vector2, kinds: Dictionary = KINDS) -> Dictionary:
+# from: the resident's position in the same space. self_id: a sighting carrying this "id" is the
+# resident itself and is skipped. Returns a small, deterministic Dictionary.
+static func summarize(sightings: Array, from: Vector2, kinds: Dictionary = KINDS,
+		self_id := "") -> Dictionary:
 	var radius := RADIUS_TILES * TILE
 	var counts := {}
-	var close: Array[Dictionary] = []
+	var close := {}  # section -> Array of {distance, kind, sighting, offset}
 	for sighting: Variant in sightings:
 		if not sighting is Dictionary:
 			continue
@@ -58,22 +69,40 @@ static func summarize(sightings: Array, from: Vector2, kinds: Dictionary = KINDS
 		var definition: Dictionary = kinds.get(kind, {})
 		if kind == &"" or bool(definition.get("hidden", false)):
 			continue
+		if not self_id.is_empty() and str(sighting.get("id", "")) == self_id:
+			continue
 		var offset: Vector2 = sighting.get("pos", from) - from
 		var distance := offset.length()
 		if distance > radius:
 			continue
 		if bool(definition.get("density", true)):
 			counts[kind] = int(counts.get(kind, 0)) + 1
-		if bool(definition.get("notable", false)) and distance <= CLOSE_TILES * TILE:
-			close.append({"distance": distance, "kind": kind, "sighting": sighting, "offset": offset})
+		var section := str(definition.get("section", "close_by"))
+		var reach := float(definition.get("reach", CLOSE_TILES))
+		if bool(definition.get("notable", false)) and distance <= reach * TILE:
+			var in_section: Array = close.get(section, [])
+			in_section.append({"distance": distance, "kind": kind, "sighting": sighting, "offset": offset})
+			close[section] = in_section
 	var density := {}
 	for kind: StringName in _capped_kinds(counts, kinds):
 		density[label_for(kind, kinds)] = density_word(kind, int(counts[kind]), kinds)
 	var summary := {"radius_tiles": RADIUS_TILES, "density": density}
-	var nearest := _nearest_notable(close, kinds)
-	if not nearest.is_empty():
-		summary["close_by"] = nearest
+	for section: String in SECTIONS:
+		var entries: Array[Dictionary] = []
+		entries.assign(close.get(section, []))
+		var nearest := _nearest_notable(entries, kinds, int(SECTIONS[section]))
+		if not nearest.is_empty():
+			summary[section] = nearest
 	return summary
+
+# True when a summary says nothing beyond its radius (no density words and no listed things).
+static func is_blank(summary: Dictionary) -> bool:
+	for key: Variant in summary:
+		if key == "radius_tiles":
+			continue
+		if not (summary[key] is Dictionary or summary[key] is Array) or not summary[key].is_empty():
+			return false
+	return true
 
 static func label_for(kind: StringName, kinds: Dictionary = KINDS) -> String:
 	var definition: Dictionary = kinds.get(kind, {})
@@ -94,6 +123,8 @@ static func density_word(kind: StringName, count: int, kinds: Dictionary = KINDS
 static func where(offset: Vector2) -> String:
 	var distance := offset.length()
 	var band := "adjacent" if distance <= ADJACENT_TILES * TILE else "close"
+	if distance > CLOSE_TILES * TILE:
+		band = "farther off"
 	if distance < 1.0:
 		return "right here"
 	var sector := int(roundi(fposmod(offset.angle(), TAU) / (TAU / 8.0))) % 8
@@ -109,6 +140,14 @@ static func facts(summary: Dictionary) -> Array[String]:
 	for item: Variant in summary.get("close_by", []):
 		if item is Dictionary:
 			facts.append("close by: %s (%s)" % [item.get("what", "something"), item.get("where", "")])
+	for item: Variant in summary.get("neighbours", []):
+		if item is Dictionary:
+			facts.append("a neighbour: %s (%s)" % [item.get("what", "someone"), item.get("where", "")])
+	for item: Variant in summary.get("recent_signs", []):
+		if item is Dictionary:
+			facts.append("a recent sign: %s (%s)" % [item.get("what", "something"), item.get("where", "")])
+	if summary.has("sky_change"):
+		facts.append("the sky: %s" % str(summary.sky_change))
 	return facts
 
 # Keeps the most present kinds when there are too many, so a brand-new kind with real presence is
@@ -144,7 +183,8 @@ static func _ordered_kinds(counts: Dictionary, kinds: Dictionary) -> Array[Strin
 		ordered.append(StringName(kind))
 	return ordered
 
-static func _nearest_notable(close: Array[Dictionary], kinds: Dictionary) -> Array[Dictionary]:
+static func _nearest_notable(close: Array[Dictionary], kinds: Dictionary,
+		limit := MAX_CLOSE) -> Array[Dictionary]:
 	close.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if not is_equal_approx(a.distance, b.distance):
 			return a.distance < b.distance
@@ -162,6 +202,6 @@ static func _nearest_notable(close: Array[Dictionary], kinds: Dictionary) -> Arr
 			continue  # Nearest first, so only the closest of each named thing is listed.
 		seen[what] = true
 		listed.append({"what": what, "where": place})
-		if listed.size() >= MAX_CLOSE:
+		if listed.size() >= limit:
 			break
 	return listed
