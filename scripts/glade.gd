@@ -1292,7 +1292,7 @@ func _refresh() -> void:
 		else (brain_status if world.save_ok else "The world could not be saved")
 	if not world.notes.is_empty():
 		var latest: Dictionary = world.notes.back()
-		recent.text = "%s · %s" % ["Read by Himp" if latest.read else "At the letter post", latest.text]
+		recent.text = "%s · %s" % ["Read by %s" % _note_reader_name(latest) if latest.read else "At the letter post", latest.text]
 	var event_stamp := JSON.stringify(world.events)
 	if last_render == event_stamp:
 		return
@@ -1453,14 +1453,14 @@ func _refresh_note_history() -> void:
 		var entry := VBoxContainer.new()
 		entry.add_theme_constant_override("separation", 5)
 		note_history_list.add_child(entry)
-		var read_status := "Read by Himp" if note.read else "Unread"
+		var read_status := "Read by %s" % _note_reader_name(note) if note.read else "Unread"
 		entry.add_child(_label("Day %d · %s" % [_glade_day(int(note.minute)), read_status], 14, GOLD))
 		var message := _label(note.text, 17, CREAM)
 		message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entry.add_child(message)
 		var reply: String = note.get("reply", "")
 		if note.read and not reply.is_empty():
-			var response := _label("Himp’s reply\n%s" % reply, 16, CREAM)
+			var response := _label("%s’s reply\n%s" % [_note_reader_name(note), reply], 16, CREAM)
 			response.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			entry.add_child(response)
 		if i > 0:
@@ -1487,7 +1487,7 @@ func _build_note_dialog() -> void:
 	note_entry = TextEdit.new()
 	note_entry.custom_minimum_size.y = 100
 	note_entry.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	note_entry.placeholder_text = "Dear Himp…"
+	note_entry.placeholder_text = "Dear neighbour…"
 	note_entry.text_changed.connect(_note_changed)
 	body.add_child(note_entry)
 	note_feedback = _label("", 14, MUTED)
@@ -1504,13 +1504,18 @@ func _fill_note_recipients() -> void:
 			note_recipient.select(item_index)
 	_note_recipient_changed(note_recipient.selected)
 
+# Notes without a recipient (older saves) belong to the post-keeper.
+func _note_reader_name(note: Dictionary) -> String:
+	var reader := world._conversation_resident(str(note.get("to", GladeWorld.POST_KEEPER)))
+	return reader.label if reader != null else world._conversation_resident(GladeWorld.POST_KEEPER).label
+
 func _selected_note_recipient() -> String:
 	if note_recipient == null or note_recipient.selected < 0 or note_recipient.item_count == 0:
 		return GladeWorld.POST_KEEPER
 	return str(note_recipient.get_item_metadata(note_recipient.selected))
 
 func _note_recipient_changed(_index: int) -> void:
-	var recipient_name := note_recipient.get_item_text(note_recipient.selected) if note_recipient.selected >= 0 else "Himp"
+	var recipient_name := note_recipient.get_item_text(note_recipient.selected) if note_recipient.selected >= 0 else world._conversation_resident(GladeWorld.POST_KEEPER).label
 	note_recipient_label.text = "Leave a few words for %s to find." % recipient_name
 	note_entry.placeholder_text = "Dear %s…" % recipient_name
 

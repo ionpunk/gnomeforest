@@ -978,7 +978,7 @@ func _check_note_history(parent_directory: String) -> void:
 	if rows.size() == 2:
 		check(rows[0].get_child(0).text == "Day 2 · Unread" and rows[0].get_child(1).text == second,
 			"the newest note shows the full text, day two, and unread status")
-		check(rows[1].get_child(0).text == "Day 1 · Read by Himp" and rows[1].get_child(1).text == first,
+		check(rows[1].get_child(0).text == "Day 1 · Read by Alder" and rows[1].get_child(1).text == first,
 			"the earlier note shows the full text, day one, and Himp's read status")
 		check(rows[0].find_children("*", "Label", false, false).size() == 2 and rows[1].get_child_count() == 3
 			and rows[1].get_child(2).text.ends_with(reply) and not reply.is_empty(),
@@ -1010,7 +1010,7 @@ func _check_note_history(parent_directory: String) -> void:
 				{"alder": {"thought": "Another message is waiting at the post.", "action": "read"}},
 				{}, {"alder": second_request})
 		reopened.world._process(GladeWorld.STEP)
-	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Himp",
+	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Alder",
 		"the open history updates when Himp reads a note")
 	check(reopened.note_history_list.get_child(0).find_children("*", "Label", false, false).size() == 2,
 		"the open history shows the second note without a fabricated reply")
@@ -1031,7 +1031,7 @@ func _check_note_history(parent_directory: String) -> void:
 	root.add_child(legacy_glade)
 	legacy_glade.note_history_button.pressed.emit()
 	var legacy_row: Node = legacy_glade.note_history_list.get_child(1)
-	check(legacy_row.get_child(0).text == "Day 1 · Read by Himp" and legacy_row.get_child_count() == 2,
+	check(legacy_row.get_child(0).text == "Day 1 · Read by Alder" and legacy_row.get_child_count() == 2,
 		"older notes still display read status without adding a reply")
 	legacy_glade.free()
 	for path in DirAccess.get_files_at(directory):
