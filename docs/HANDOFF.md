@@ -1,3 +1,28 @@
+# Session handoff (2026-11-29)
+
+Read this first, then TODO.md. Local `main` is ahead of `origin`; nothing pushed. Full smoke suite green at the last full run (98+ tests; run `powershell -File tools/run_smoke.ps1`, about nine minutes).
+
+## Done this session (all committed)
+- Moodlets: damp, warmth, unease (near Wolfy / night away), homesickness, boredom, contentment, as bars, saves and model context (`NeedsTraits.MOODLETS`, kept out of `NEEDS` so the goal ledger vocabulary is unchanged).
+- Inventory as two slots beside the resident name; Inventory tab gone.
+- Character schedules removed (tab, hints, time-of-day action gating); `no_schedule_smoke` replaces the old schedule test.
+- "About" HUD button with the cast carousel (`scripts/cast_carousel.gd`, `resources/cast_bios.json` generated from characters.md).
+- Wolfy as menace: context note per resident (also now reaches the prompt) and unease near him.
+- Goal ledger wired in: shortlist in each resident's context and prompt, ledger ids accepted through `validate_proposal`, progress saved. Not yet tried with a live model; the flat action list still sits beside it.
+- Resident portraits share one canvas and ground line.
+
+## Next
+- Remove Himp: follow [himp-removal-plan.md](knowledge/himp-removal-plan.md), stage 1 first (villagers as residents; same 96x128 sheet format as `art/himp.png`; homes need homestead landmarks and `WANDERLUST_HOME_TARGETS` entries; the portrait row needs to scale to 19 residents).
+- Blocked on Kevin: front-view portraits for Scratchy, Wolfy, Rowan (art), logs pile reskin and other art items, water and forest-floor look, cow, curiosity moodlet signal.
+- Needs GPU or downloads: #225 decision-model benchmark (build llama.cpp for CUDA arch 61).
+- Look at the new UI in the running game (carousel layout, inventory slots, 11 need bars): only smoke-tested so far.
+
+## Gotchas
+- Editing files with python on Windows: open with `encoding="utf-8", newline=""` or the `×` and other non-ASCII characters get mangled (broke three tests once).
+- Test files for the shell: write long scripts with the Write tool; heredocs with unbalanced apostrophes break the Bash tool.
+
+---
+
 # Session handoff (2026-11-28, late)
 
 Read this first, then TODO.md. Local `main` is at the commit that adds this note; nothing pushed.
