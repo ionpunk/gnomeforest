@@ -79,7 +79,6 @@ func _check_world_memory() -> void:
 	world.minute = 4 * DAY + 600
 	world.notes = [{"text": "A private note", "read": true}]
 	world.has_visitor_acorn = true
-	world.himp_noticed_visitor_acorn = true
 	for actor in world.cast:
 		actor.trail.clear()
 		actor.until = world.minute + 30
@@ -107,8 +106,6 @@ func _check_world_memory() -> void:
 	_check(bramble_context.get("recent_events", []).has(bramble_memory),
 		"later thought context receives the saved rain fact")
 	_check(not bramble_context.has("visitor_note"), "weather memories do not expose private notes")
-	_check(world.recent_memories(himp).has(GladeWorld.VISITOR_ACORN_MEMORY),
-		"the existing acorn memory remains available")
 	world.minute = 5 * DAY + 600
 	himp.intent = "social"
 	himp.spot = GladeWorld.LANDMARKS.stump

@@ -182,8 +182,6 @@ const ITEM_RECOLLECTIONS := {
 	"mine_work": "I remember splitting a clean ridge stone at the mine.",
 	"lay_ridge_stone": "I remember fitting a ridge stone along the forest path."
 }
-const VISITOR_ACORN_MEMORY := "I remember the small acorn you left beside my letter post."
-const MOVED_VISITOR_ACORN_MEMORY := "I remember the small acorn you left nearby."
 const SHARED_PATH_PROJECT_LOCATION := "the forest path"
 const MAX_NOTES := 24
 const MAX_EVENTS := 36
@@ -267,7 +265,6 @@ var has_visitor_acorn: bool:
 			_ensure_visitor_acorn()
 		else:
 			movable_world_items.erase("visitor_acorn")
-var himp_noticed_visitor_acorn := false
 var visitor_acorn_position: Vector2:
 	get:
 		var item: GladeMovableItem = movable_world_items.get("visitor_acorn")
@@ -275,7 +272,6 @@ var visitor_acorn_position: Vector2:
 	set(value):
 		_ensure_visitor_acorn().position = value
 var visitor_tree_rustle: Dictionary = {}
-var himp_visitor_acorn_notice_position := VISITOR_ACORN_DEFAULT_POSITION
 var visitor_note_sequence := 0
 var visitor_acorn_move_sequence := 0
 var garden := 0
@@ -1115,8 +1111,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		"den":
 			return actor.id != "himp"
 		"read":
-			return actor.species == "gnome" and (_unread_note(actor.id) >= 0
-				or (actor.id == "himp" and has_visitor_acorn and not himp_noticed_visitor_acorn)) \
+			return actor.species == "gnome" and _unread_note(actor.id) >= 0 \
 				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
 		"social":
 			return minute - last_social > 45
@@ -1537,13 +1532,6 @@ func _arrive(actor: GladeResident) -> void:
 			if index >= 0:
 				notes[index]["read"] = true
 				record("%s read your note." % actor.label)
-			if actor.id == "himp" and has_visitor_acorn and not himp_noticed_visitor_acorn:
-				himp_noticed_visitor_acorn = true
-				himp_visitor_acorn_notice_position = visitor_acorn_position
-				if _visitor_acorn_is_at_post():
-					record("Himp noticed the acorn beside the letter post.")
-				else:
-					record("Himp noticed the acorn you left nearby.")
 		"western_walk":
 			var visit_day := int(minute / DAY)
 			if actor.spot == LANDMARKS.western_pines and last_western_visit_day != visit_day:
@@ -2063,14 +2051,6 @@ func move_visitor_acorn(point: Vector2) -> bool:
 	changed.emit()
 	return true
 
-func visitor_acorn_memory() -> String:
-	return VISITOR_ACORN_MEMORY \
-		if himp_visitor_acorn_notice_position.distance_to(VISITOR_ACORN_DEFAULT_POSITION) < 1.0 \
-		else MOVED_VISITOR_ACORN_MEMORY
-
-func _visitor_acorn_is_at_post() -> bool:
-	return visitor_acorn_position.distance_to(VISITOR_ACORN_DEFAULT_POSITION) < 1.0
-
 func _is_static_visitor_acorn_target_valid(target: Vector2) -> bool:
 	return _is_movable_item_target_valid("visitor_acorn", target)
 
@@ -2117,8 +2097,6 @@ func recent_memories(actor: GladeResident) -> Array[String]:
 		memories.append("Sat with %s at the meeting stump." % companion)
 	if ITEM_RECOLLECTIONS.has(actor.last_item_action):
 		memories.append(ITEM_RECOLLECTIONS[actor.last_item_action])
-	if actor.id == "himp" and himp_noticed_visitor_acorn:
-		memories.append(visitor_acorn_memory())
 	var project_memory := _shared_path_completion_memory(actor)
 	if not project_memory.is_empty():
 		memories.append(project_memory)
@@ -2909,13 +2887,10 @@ func persist() -> bool:
 		"has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
 		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
-		"himp_noticed_visitor_acorn": himp_noticed_visitor_acorn,
 		"visitor_acorn_x": visitor_acorn_position.x,
 		"visitor_acorn_y": visitor_acorn_position.y,
 		"visitor_note_sequence": visitor_note_sequence,
 		"visitor_acorn_move_sequence": visitor_acorn_move_sequence,
-		"himp_visitor_acorn_notice_x": himp_visitor_acorn_notice_position.x,
-		"himp_visitor_acorn_notice_y": himp_visitor_acorn_notice_position.y,
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
 		"actors": actors, "wanderlust_seed": wanderlust_seed,
@@ -2967,11 +2942,7 @@ func _restore(saved: Dictionary) -> void:
 				prey_regrow_at[kind] = int(saved_regrow[kind])
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
 	_restore_movable_world_items(saved.get("world_items", null), saved)
-	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
-	himp_visitor_acorn_notice_position = Vector2(
-		float(saved.get("himp_visitor_acorn_notice_x", VISITOR_ACORN_DEFAULT_POSITION.x)),
-		float(saved.get("himp_visitor_acorn_notice_y", VISITOR_ACORN_DEFAULT_POSITION.y)))
 	notes = saved.get("notes", [])
 	visitor_note_sequence = maxi(0, int(saved.get("visitor_note_sequence", notes.size())))
 	visitor_acorn_move_sequence = maxi(0, int(saved.get("visitor_acorn_move_sequence", 0)))
