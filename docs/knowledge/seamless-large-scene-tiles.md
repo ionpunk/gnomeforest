@@ -82,3 +82,11 @@ Optional second step (needs the GPU and Kevin's go-ahead): a 512 x 512 water swa
 3. Should the pond outline be changed, or must the existing polygon, fish habitat and minimap stay exactly as they are? It affects how freely the river can be re-cut.
 4. Animation style for rapids: baked 3 to 4 frame cycle or a shader, and how lively it should be.
 5. May I download a ComfyUI tiling node or a Godot terrain plugin, and does he want any paid tool (Tilesetter, Retro Diffusion)? Default answer assumed: no.
+
+## Kevin's answers (2026-11-28)
+
+1. The overall approach gets its own focused session with Kevin before anything is built.
+2. Generated swatches as fill: yes.
+3. The pond outline may change, to be more organic and thematic (fish habitat, minimap and saves must follow the new mask).
+4. Rapids: baked frame cycles, not a shader (recommended in chat and accepted as the default): pixel-snapped frames match the rest of the art, are deterministic for headless tests, and cost nothing at runtime. Suggested liveliness: rapids 4 frames at about 8 fps with bright foam streaks; pond a slow 2 to 3 frame shimmer at about 3 fps; the exit channel and brook in between.
+5. Downloads are fine; licences do not block anything now, but every downloaded asset, model or tool is recorded in [THIRD-PARTY.md](../THIRD-PARTY.md), since commercial use later could mean redrawing or paying.

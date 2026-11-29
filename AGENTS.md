@@ -16,7 +16,7 @@ Kevin sends targeted bug reports and game changes in chat. There is no autonomou
 
 ## Game constraints
 
-Local inference drives resident thoughts and purposeful behavior. Validate proposals against the current world. Never replace missing inference with authored routines or fallback thoughts. Preserve offline observation, controls, world management and saves. Keep credentials out of saves, logs and docs.
+Local inference drives resident thoughts and purposeful behavior. Validate proposals against the current world. Never replace missing inference with authored routines or fallback thoughts. Preserve offline observation, controls, world management and saves. Keep credentials out of saves, logs and docs. Record the source and licence of anything downloaded in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 Generate new sprites with `SpriteGenerator/spritegen.cmd` ([guide](SpriteGenerator/README.md), [workflow](docs/FOREST-SPRITES.md), [ADR-003](docs/decisions/ADR-003-local-development-inference.md)). Never enlarge pixel graphics. Note any intentional placeholder landmark or region art in TODO.md with the intended reskin.
 
