@@ -4,8 +4,7 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
-- [ ] **Smoke tests already failing on GnomeWorld's latest code, and here:** `expanded_pond`, `fernlight_grove`, `moss_sprite`, `root_nook`, `shadow` (headline: new residents and shared timing), plus `tall_grass`, `conversation_topic_ui`. Failing here and before our merges: `mailbox_suggestion`, `movable_world_items`, `resident_inventory`, `resident_schedule`, `resident_suggestion`, `resident_trace_ledger`, `ridge_cairn_clue`, `shared_path_completion_memory`, `weather_memories`, `habitat_residents`. Triage and fix or retire.
-- [ ] **`resident_suggestion_smoke` already fails** (invalid goals, self/unknown/non-resident companion checks). Failing before the 2026-11-27 thought changes; investigate.
+- [ ] **Smoke tests still failing on main (2026-11-28 run: 81 pass, 11 fail).** Fixed today: tall_grass, conversation_topic_ui, movable_world_items, ridge_cairn_clue, shared_path_completion_memory, weather_memories, habitat_residents, resident_navigation. Still failing: `expanded_pond`, `fernlight_grove` (offline walks and route saves), `root_nook`, `shadow` (Scratchy/Wolfy/Rowan cast visibility), `moss_sprite` (walk-animation checks use the old spot-based stepping), `owl_schedule` (catch-up save/reopen), and the resident group being rebased by an agent: `mailbox_suggestion`, `resident_inventory`, `resident_schedule`, `resident_suggestion`, `resident_trace_ledger`. The first five pass on the old base 7d2c386, so they came in with the 55 reinstated GnomeWorld commits. `habitat_residents` reuses a fixed save folder and fails on reruns until it is cleared.
 - [ ] **More context facts for thoughts.** Surroundings now give density words and close-by things ([docs](docs/knowledge/situational-awareness.md)). Still thin: events, weather changes, neighbours' activity, items. Add each as an awareness source or context field. Re-run the live cycle check after.
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
@@ -43,6 +42,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Goal ledger data layer: `scripts/goal_ledger.gd`, six goals in `resources/goals/core/`, shortlist of 8 per resident, scales to 500+ goals; not wired into the prompt yet. Trait-bias table and open questions in [goal-ledger.md](docs/knowledge/goal-ledger.md) for Kevin.
 - [x] 2026-11-28 Variant-k animal walk sheets in game for all seven animals (rabbit, hedgehog, frog, owl, Scratchy, Wolfy, Rowan), fitted to the ground row by `tools/animal_sheets/fit_to_game.py`. Scratchy, Wolfy and Rowan now walk instead of sliding a single pose. Old art in git history and `.development/animal-art-backup-2026-11-28/`.
 - [x] 2026-11-28 Thought freshness (#231): each inference cycle marks residents fresh, repeated, partial or failed (portrait tooltip, gold name when fresh, a muted line under the thought, a tag in the trace). `thought_freshness_smoke` checks it. Kevin to confirm the gold-name marker and that a kept first answer shows as partial.
 - [x] 2026-11-28 Homesteads spread across the map: Ashbark north, Quill in Fernlight, Underhill south-east, Burrowes south-west, only Mossback and Cobblestitch on the brook; each clearing has forest between it and the next. `village_layout_smoke` checks the spacing. (`resident_navigation_smoke` save/reopen check already failed before this.)
