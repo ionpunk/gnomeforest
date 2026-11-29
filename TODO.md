@@ -15,11 +15,10 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
 - [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior.
 - [ ] **Remove direct interactions.** Remove item moving and visitor acorn or keepsake placement. Keep camera, pause, observation, settings and debug-only dev tools.
-- [ ] **More gnomes.** A small community with names, personalities and sprites. Needs your decisions first (see PLAN open questions).
+- [ ] **More gnomes.** Kevin decided 2026-11-28: all ten Wild Deep villagers become inference-driven residents (see Far future cast item for the list). Still open: order of arrival and per-character personalities.
 
 ### Art and level design
-- [ ] **Animals walk sheets (quadrupeds, owl, etc.).** Best route found 2026-11-28: Godot 3D line guide into SDXL + Pixel Art XL scribble ControlNet ([results](docs/knowledge/animal-sheet-research.md)). Candidate sets generated for all seven animals; Kevin chose C1 (Godot primitives) and an optimised round is on `.development/anim-experiments/report/c1_optimised.html`; Kevin adopted variant k as the C1 default; tool is `tools/animal_sheets/`. Sheets are not yet imported into `art/`. Then move the renderer and scripts into `tools/` if adopted. Mirrored right rows are fine.
-- [ ] **Adopt generated biped sheets into `art/`.** Method saved ([docs](docs/knowledge/biped-sheet-method.md), `tools/biped_sheets/`). Kevin to pick sheets and where gnomes are used.
+- [ ] **Animals walk sheets (quadrupeds, owl, etc.).** Best route found 2026-11-28: Godot 3D line guide into SDXL + Pixel Art XL scribble ControlNet ([results](docs/knowledge/animal-sheet-research.md)). Candidate sets generated for all seven animals; Kevin chose C1 (Godot primitives) and an optimised round is on `.development/anim-experiments/report/c1_optimised.html`; Kevin adopted variant k as the C1 default; tool is `tools/animal_sheets/`. Kevin reviewing the seven k sheets before import (2026-11-28). Sheets are not yet imported into `art/`. Then move the renderer and scripts into `tools/` if adopted. Mirrored right rows are fine.
 - [ ] **Rebuild the garden clearing beside Himp's hut** (#219; replaces GnomeWorld's walkable soil terrain #195, which we dropped). Also redo the rain-fed garden moisture and radish work (GnomeWorld commit `eda928b`), which depended on that terrain. Move the garden to the left of the hut, using self-contained 32×32 garden-plot tiles. Remove the tree left of the hut and any plants in the footprint. Repair the paths right of the hut so they connect. Keep crop lifecycle, collision, navigation and saves working. Record any placeholder art and its intended reskin.
 - [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.
 - [ ] **Reskin the logs pile** (#221). Original natural-looking logs sprite. Keep placement, footprint, collision and sorting.
@@ -34,7 +33,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ### Inference
 - [ ] **Make live resident thought updates visible during play** (#231). The ten-cycle smoke showed most cycles produce no new thoughts because the model repeats itself. During normal play, show which residents received a fresh thought and distinguish "valid but repeated" from "request failed". Never invent fallback thoughts. Add UI and inference checks for fresh, repeated, partial and failed replies.
-- [ ] **Evaluate fast local decision models for resident actions** (#225). Compare Jeff-Qwen3.5-0.8B or Decider 2B against the Qwen3 4B baseline on serialized actions (hungry, resting and busy residents, world changes, failures). Measure latency and invalid proposals. Models and caches stay on F:, never C:. Download nothing without asking. Recommend replace, complement or skip. Change code only if the gain is clear.
+- [ ] **Evaluate fast local decision models for resident actions** (#225). Compare Jeff-Qwen3.5-0.8B or Decider 2B against the Qwen3 4B baseline on serialized actions (hungry, resting and busy residents, world changes, failures). Measure latency and invalid proposals. Models and caches stay on F:, never C:. Download nothing without asking. Recommend replace, complement or skip. Change code only if the gain is clear. Kevin 2026-11-28: research the best decider for the GTX 1080 first (Jeff and Decider are starting points), report in `docs/knowledge/decision-model-research.md`, then ask before downloading.
 
 ## Far future
 
@@ -45,6 +44,8 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Biped sheet adoption closed: the Wild Deep cast sheets in `art/villagers/` cover the gnomes; the method stays in `tools/biped_sheets/` for new ones.
+- [x] 2026-11-28 Plan decisions: keep two inventory slots, Big Five as integers out of 5, needs hunger/thirst/fatigue/wanderlust/social, goal ledger starts with six goals but is designed for a very large ledger.
 - [x] 2026-11-28 Build revision label (#230): small `build <hash>` in the bottom-left corner, read live from `.git`, else the `build_revision.txt` stamp that `play.ps1` writes at launch, else `build unknown`. `build_revision_smoke` checks it.
 - [x] 2026-11-28 Verified already done: cloud API key in Windows Credential Manager (#107, `credential_store_smoke` passes); Cloud / Local / Unavailable indicator with Cloud-to-Local fallback (#117, `inference_availability_smoke` passes); cat, wolf and owl residents (#12: Scratchy, Wolfy and the owl are in game with sprite, home and tests; the `habitat_residents` failure is tracked under the smoke triage item).
 
