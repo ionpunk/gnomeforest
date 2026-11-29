@@ -566,6 +566,10 @@ func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLa
 		return false
 	if area.has_point(FOREST_PEBBLE_CELL):
 		return false
+	if is_instance_valid(tall_grass):
+		for patch_cell: Vector2i in tall_grass.patch_cells:
+			if area.has_point(patch_cell):
+				return false
 	if is_instance_valid(visitor_acorn):
 		var visitor_cell := Vector2i(floori(visitor_acorn.position.x / TILE_SIZE),
 			floori(visitor_acorn.position.y / TILE_SIZE))

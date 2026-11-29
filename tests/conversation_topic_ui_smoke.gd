@@ -48,7 +48,7 @@ func _initialize() -> void:
 	check(world.chosen_conversation_topics.size() == 1
 		and world.chosen_conversation_topics[0].topic_id == "action:pip:10:forage",
 		"choosing a displayed topic calls world revalidation and saves its factual key")
-	check(str((glade.get("conversation_topic_hint") as Label).text).contains("Pip"),
+	check(str((glade.get("conversation_topic_hint") as Label).text).contains("Fluffy"),
 		"the Journal confirms the selected companion without writing invented dialogue")
 	var refreshed_buttons: Array = glade.get("conversation_topic_buttons")
 	check(refreshed_buttons.is_empty(),
