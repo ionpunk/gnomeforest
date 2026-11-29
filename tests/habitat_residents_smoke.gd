@@ -10,7 +10,7 @@ var failures := 0
 
 func _initialize() -> void:
 	await process_frame
-	var directory := "user://habitat-residents-smoke"
+	var directory := "user://habitat-residents-smoke-%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
 	var journal := GladeJournal.new()
 	journal.directory = directory
