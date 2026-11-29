@@ -32,6 +32,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Biped walk-sheet method](biped-sheet-method.md): the adopted local route for gnome and person walk sheets, with the tool in `tools/biped_sheets/`.
 - [Cast art method](cast-art-method.md): concept art plus walk sheets for the ten proposed villagers, prompt pitfalls and the Hazel retry.
 - [Animal walk-sheet research](animal-sheet-research.md): web research on routes for quadruped and creature walk sheets, ranked, with a first test.
+- [Thought freshness](thought-freshness.md): fresh, repeated, partial and failed outcomes per resident per inference cycle.
 - [Gotchas](gotchas.md): verified pitfalls, causes, and practical fixes.
 - [Decisions](../decisions/README.md): cross-cutting choices and their rationale.
 

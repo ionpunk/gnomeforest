@@ -84,6 +84,9 @@ var thought_scroll: ScrollContainer
 var thought_content: VBoxContainer
 var thought: Label
 var thought_history_label: Label
+var thought_freshness_label: Label
+# Resident id -> {"state": fresh|repeated|partial|failed, "detail": String} from the latest cycle.
+var thought_freshness := {}
 var memory_text: Label
 var conversation_topic_hint: Label
 var conversation_topic_list: VBoxContainer
@@ -697,6 +700,12 @@ func _build_resident_ui(hud: Control) -> void:
 	thought.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thought.custom_minimum_size.x = 280
 	thought_content.add_child(thought)
+	thought_freshness_label = _label("", 13, MUTED)
+	thought_freshness_label.name = "ThoughtFreshness"
+	thought_freshness_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	thought_freshness_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thought_freshness_label.custom_minimum_size.x = 280
+	thought_content.add_child(thought_freshness_label)
 	thought_history_label = _label("No earlier thoughts yet.", 14, MUTED)
 	thought_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	thought_history_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1353,6 +1362,10 @@ func _refresh_portraits() -> void:
 			button.text = resident.label
 			button.icon = resident.portrait_texture()
 			button.set_pressed_no_signal(resident_panel.visible and index == selected)
+			var freshness: Dictionary = thought_freshness.get(resident.id, {})
+			button.tooltip_text = _freshness_text(freshness)
+			button.add_theme_color_override("font_color",
+				GOLD if freshness.get("state", "") == "fresh" else CREAM)
 
 func _refresh_resources() -> void:
 	resource_counts.text = "Berries: %d  ·  Clover: %d" % [int(world.foods.berries), int(world.foods.clover)]
@@ -1410,12 +1423,17 @@ func _refresh() -> void:
 		thought_scroll.scroll_vertical = 0
 	var older_thoughts: Array[String] = resident.thought_history.slice(1)
 	thought_history_label.text = "Recent thoughts\n" + "\n".join(older_thoughts) if not older_thoughts.is_empty() else "No earlier thoughts yet."
+	var freshness_text := _freshness_text(thought_freshness.get(resident.id, {}))
+	thought_freshness_label.text = freshness_text
+	thought_freshness_label.visible = not freshness_text.is_empty()
+	var freshness_height := thought_freshness_label.get_combined_minimum_size().y + 8 \
+		if thought_freshness_label.visible else 0.0
 	var thought_height := thought.get_combined_minimum_size().y
 	thought.custom_minimum_size.y = thought_height
 	var history_height := thought_history_label.get_combined_minimum_size().y
 	thought_history_label.custom_minimum_size.y = history_height
-	thought_history_label.position.y = thought_height + 8
-	thought_content.custom_minimum_size.y = thought_height + history_height + 8
+	thought_history_label.position.y = thought_height + freshness_height + 8
+	thought_content.custom_minimum_size.y = thought_height + freshness_height + history_height + 8
 	var memories := world.recent_memories(resident)
 	memory_text.text = "No memories yet." if memories.is_empty() else "\n".join(memories)
 	_refresh_conversation_topics()
@@ -1699,12 +1717,46 @@ func _on_brain_source_changed(source: String, detail: String) -> void:
 	brain_source_indicator.tooltip_text = detail
 	brain_source_indicator.add_theme_color_override("font_color", GOLD if source != "Unavailable" else MUTED)
 
+func _freshness_text(entry: Dictionary) -> String:
+	match str(entry.get("state", "")):
+		"fresh":
+			return "Latest inference cycle: new thought."
+		"repeated":
+			return "Latest inference cycle: the model repeated an earlier thought, so nothing changed."
+		"partial":
+			return "Latest inference cycle: only partly new. %s" % str(entry.get("detail", ""))
+		"failed":
+			return "Latest inference cycle: no usable reply. %s" % str(entry.get("detail", ""))
+	return ""
+
+# Records how each resident's thought fared on this cycle, from outcomes the world already computed.
+func _record_thought_freshness(requests: Dictionary, outcomes: Array[Dictionary], kept_first: Array[String],
+		failure := "") -> void:
+	thought_freshness.clear()
+	for resident_id: String in requests:
+		thought_freshness[resident_id] = {"state": "failed", "detail": failure}
+	for resident_outcome: Dictionary in outcomes:
+		var state := str(resident_outcome.get("freshness", ""))
+		var resident_id := str(resident_outcome.get("resident", ""))
+		if state.is_empty():
+			thought_freshness.erase(resident_id)
+			continue
+		var detail := str(resident_outcome.get("reason", "")) if state == "failed" else ""
+		if state == "repeated" and resident_id in kept_first:
+			# The retry for a repeat failed or came back unchanged, so the first answer was kept.
+			state = "partial"
+			detail = "The retry did not give a new thought, so the first answer was kept."
+		elif state == "partial":
+			detail = "Part of the wording was new."
+		thought_freshness[resident_id] = {"state": state, "detail": detail}
+
 func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var requests := thought_requests
 	thought_requests = {}
 	if is_paused:
 		if outcome != "Model connected":
 			world.set_inference_available(false)
+			_record_thought_freshness(requests, [], [], outcome)
 			return
 		var paused_outcomes: Array[Dictionary] = []
 		for resident_id: String in requests:
@@ -1717,6 +1769,7 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var resident_outcomes: Array[Dictionary] = []
 	if outcome == "Model connected":
 		world.apply_thoughts(result, {}, requests, resident_outcomes)
+		_record_thought_freshness(requests, resident_outcomes, brain.kept_first_answer)
 		for resident_outcome: Dictionary in resident_outcomes:
 			if not bool(resident_outcome.get("applied", false)):
 				continue
@@ -1730,6 +1783,8 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 		brain.report_resident_update(resident_outcomes)
 		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied) and not item.has("action")):
 			brain_status = "No new current thoughts"
+	if outcome != "Model connected":
+		_record_thought_freshness(requests, [], [], outcome)
 	world.set_inference_available(brain.available)
 	if outcome == "Model connected" and resident_outcomes.is_empty():
 		brain_status = "No new current thoughts"
