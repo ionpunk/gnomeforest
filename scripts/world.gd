@@ -3275,10 +3275,27 @@ func _normalize_relationships() -> void:
 			else:
 				actor.relationships.erase(peer.id)
 
+# Dev tools only: light the grove as noon or midnight without moving the world clock or saves.
+var false_time := ""
+
+func _display_minute() -> int:
+	match false_time:
+		"day":
+			return 720
+		"night":
+			return 0
+	return minute
+
+func set_false_time(mode: String) -> void:
+	false_time = mode if mode in ["day", "night"] else ""
+	_refresh_decor()
+	changed.emit()
+
 func _refresh_decor() -> void:
-	var minute_of_day := minute % DAY
+	var shown_minute := _display_minute()
+	var minute_of_day := shown_minute % DAY
 	var sunlight := smoothstep(310.0, 470.0, float(minute_of_day)) * (1.0 - smoothstep(1060.0, 1280.0, float(minute_of_day)))
-	var natural_sun_angle := natural_sun_angle_degrees()
+	var natural_sun_angle := clampf(float(posmod(shown_minute, DAY) - 720) / 4.0, -90.0, 90.0)
 	var sun_angle := manual_sun_angle_degrees if manual_sun_angle_active else natural_sun_angle
 	shade.color = Color("#607298").lerp(Color.WHITE, sunlight)
 	terrain.set_daylight_shadow(sun_angle, sunlight)
@@ -3287,8 +3304,8 @@ func _refresh_decor() -> void:
 			actor.set_sun_angle(sun_angle)
 	lantern_light.energy = (1.0 - sunlight) * 0.72
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
-	firefly_lights.set_world_minute(minute)
-	dragonflies.set_world_minute(minute)
+	firefly_lights.set_world_minute(shown_minute)
+	dragonflies.set_world_minute(shown_minute)
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
 	weather_cycle.set_world_minute(minute)
 	surface_worms.set_world_minute(minute, weather_cycle)

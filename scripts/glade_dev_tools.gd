@@ -9,6 +9,7 @@ var panel: PanelContainer
 var weather_option: OptionButton
 var sun_angle_slider: HSlider
 var sun_angle_label: Label
+var false_time_button: Button
 var inference_schedule_label: Label
 var inference_trace_label: Label
 var inference_trace_button: Button
@@ -27,8 +28,8 @@ func build_panel(world_state: GladeWorld, hud: Control,
 
 	panel = PanelContainer.new()
 	panel.name = "DevToolsPanel"
-	panel.size = Vector2(252, 330)
-	panel.custom_minimum_size = Vector2(252, 330)
+	panel.size = Vector2(252, 380)
+	panel.custom_minimum_size = Vector2(252, 380)
 	panel.add_theme_stylebox_override("panel", _box("#26362a", "#465640", 12))
 	hud.add_child(panel)
 	panel.hide()
@@ -73,6 +74,12 @@ func build_panel(world_state: GladeWorld, hud: Control,
 	var natural_sun_button := _button("Natural sun")
 	natural_sun_button.pressed.connect(resume_natural_sun_angle)
 	content.add_child(natural_sun_button)
+	false_time_button = _button("")
+	false_time_button.name = "DevFalseTimeButton"
+	false_time_button.tooltip_text = "Light the grove as day or night without changing the world clock."
+	false_time_button.pressed.connect(cycle_false_time)
+	content.add_child(false_time_button)
+	_sync_false_time()
 	panel.position = left_actions.position + button.position + Vector2(0, button.size.y + 6)
 	sync_sun_angle()
 	sync_inference(0.0, false, false, "Unavailable", "")
@@ -145,6 +152,16 @@ func open_inference_trace() -> void:
 		inference_trace_label.text = "Trace: unavailable (file missing)"
 		return
 	OS.shell_open(path)
+
+func cycle_false_time() -> void:
+	world.set_false_time({"": "day", "day": "night", "night": ""}[world.false_time])
+	_sync_false_time()
+
+func _sync_false_time() -> void:
+	if false_time_button == null:
+		return
+	false_time_button.text = {"": "Light: natural time", "day": "Light: false day",
+		"night": "Light: false night"}[world.false_time]
 
 func _on_toggle_requested(is_open: bool) -> void:
 	toggle_requested.emit(is_open)
