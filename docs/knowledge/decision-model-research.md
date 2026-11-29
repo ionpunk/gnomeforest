@@ -88,3 +88,14 @@ Control: the current Qwen3-4B-Instruct-2507 Q4_K_M, run the same way, as the qua
 - Does the Jeff GGUF readout run in stock llama.cpp, or only through `jeff-serve` or the Zeph engine? If PyTorch only, `jeff-serve` on Pascal is "much slower" without its CUDA kernels per the README.
 - Do Qwen3.5 hybrid layers run at full speed on compute 6.1 in current llama.cpp CUDA?
 - Whether the GPU can host the 4B thought model and a 1 to 2 GB decision model at once while ComfyUI is idle (sprite generation still needs exclusive use).
+
+## Downloaded (2026-11-28)
+
+All in `F:\GnomeWorld\models\decision\`, one folder per source repo, sha256 checked against the Hugging Face LFS ids:
+- `Mapika_decider-2b-GGUF/`: `decider-2b-v12-Q4_K_M.gguf` (1.27 GB), `decider-2b-v12-Q8_0.gguf` (2.01 GB), `decide_gguf.py`, `decider_config.json`.
+- `mstrasser_jeff-base/`: v1.3 safetensors (1.71 GB) with `readout.safetensors` and `decision_config.json`, for the native PyTorch path or a local GGUF conversion.
+- `ZephClick_jeff/`: `jeff-0.8b-bf16.gguf` (2.03 GB, older Jeff with the readout baked into the output head). Pascal has no fast BF16, so requantize locally before benchmarking.
+- `unsloth_Qwen3.5-2B-GGUF/`: `Qwen3.5-2B-Q4_K_M.gguf` (1.28 GB).
+- `LiquidAI_LFM2.5-1.2B-Instruct-GGUF/`: `LFM2.5-1.2B-Instruct-Q4_K_M.gguf` (0.73 GB) and its licence.
+
+Gotcha: `mstrasser/jeff-base-gguf` answers 401 (private), so the research note's first Jeff link cannot be downloaded.
