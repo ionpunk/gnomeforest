@@ -39,6 +39,9 @@ func _initialize() -> void:
 		check(emitted.size() == 1 and emitted[0].kind == &"mushroom"
 			and emitted[0].source == &"visitor" and emitted[0].position.distance_to(mushroom_position) < 0.1,
 			"mushroom feedback emits its kind, source, and world position for audio integration")
+		check(audio.stream == ACTION_AUDIO._streams[&"mushroom_tap"]
+			and audio._last_cue_ms.get(&"mushroom_tap", -1) >= 0,
+			"visitor mushroom clicks play the short mushroom cue")
 		var before_non_prop := emitted.size()
 		check(not feedback.interact_at(Vector2(50000, 50000), &"visitor")
 			and emitted.size() == before_non_prop,
@@ -47,6 +50,7 @@ func _initialize() -> void:
 		await process_frame
 		check(mushroom_sprite.position.y <= 0.0 and (mushroom.glow as Sprite2D).modulate.a > 0.0,
 			"mushroom feedback starts a small bounce and warm glow")
+		await create_timer(0.32).timeout
 
 	if tree_index >= 0:
 		var tree: Dictionary = feedback.props[tree_index]

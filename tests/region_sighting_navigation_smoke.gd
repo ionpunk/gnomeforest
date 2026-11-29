@@ -75,6 +75,7 @@ func _run() -> void:
 	if birch_button != null:
 		birch_button.grab_focus()
 		birch_button.pressed.emit()
+	await create_timer(0.4).timeout
 	_check(glade.camera.position.distance_to(saved_point) < 0.01,
 		"selecting a scrapbook entry centers the camera on its saved point")
 	_check(glade.camera.zoom == before_camera_zoom,
@@ -100,6 +101,7 @@ func _run() -> void:
 			edge_button = button
 	if edge_button != null:
 		edge_button.pressed.emit()
+	await create_timer(0.4).timeout
 	var half_view: Vector2 = Vector2(viewport.size) / (glade.camera.zoom * 2.0)
 	_check(glade.camera.position.x >= TERRAIN.WORLD_BOUNDS.position.x + half_view.x - 1.0
 		and glade.camera.position.y >= TERRAIN.WORLD_BOUNDS.position.y + half_view.y - 1.0,

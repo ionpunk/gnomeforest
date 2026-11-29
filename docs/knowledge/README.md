@@ -2,6 +2,22 @@
 
 Use this folder for durable technical knowledge that should survive individual implementation tasks.
 
+## Memory layers
+
+Where each kind of project memory lives. Pick the layer by the kind of fact, and keep one canonical home per fact.
+
+| Layer | Holds | Home |
+| --- | --- | --- |
+| Rules | How we work and the game's hard constraints | [AGENTS.md](../../AGENTS.md) |
+| Requests | What Kevin asked for, open and done | [TODO.md](../../TODO.md) |
+| Decisions | Cross-cutting choices and their rationale | [docs/decisions/](../decisions/README.md) |
+| Knowledge | Verified facts, methods, gotchas, architecture | this folder |
+| Experiments | What was tried, the result and the verdict, including rejects | this folder (see [Experiment entries](#experiment-entries)) |
+| Preferences | How Kevin likes to work, feedback and corrections | Claude's per-project memory (`~/.claude/projects/.../memory/`), outside the repo |
+| History | What changed and when | git log |
+
+Far-future ideas (including in-game resident memory) go in the Far future section of [TODO.md](../../TODO.md), not here.
+
 ## Sources of truth
 
 - [Design brief](../BRIEF.md): game intent, setting, and art direction.
@@ -9,7 +25,13 @@ Use this folder for durable technical knowledge that should survive individual i
 - [Architecture map](architecture.md): current ownership of the main runtime systems.
 - [Resident inventory contract](resident-inventory.md): item definitions, slots, use validation, persistence, and the GNOME-97 boundary.
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
+- [Village layout and placeholders](village-layout.md): Lanternfold and Dewmeadow manifest, coloured footprint placeholders, art swap-in, open areas, gotchas.
 - [Scenery depth and weather impacts](scenery-depth.md): proposed feet-based sorting, foreground fades, and impact surfaces.
+- [Situational awareness](situational-awareness.md): the compact surroundings summary residents' thoughts receive, and how to add new kinds.
+- [Local animation experiments](animation-experiments.md): which local generation routes produced walk sheets, with settings and results.
+- [Biped walk-sheet method](biped-sheet-method.md): the adopted local route for gnome and person walk sheets, with the tool in `tools/biped_sheets/`.
+- [Cast art method](cast-art-method.md): concept art plus walk sheets for the ten proposed villagers, prompt pitfalls and the Hazel retry.
+- [Animal walk-sheet research](animal-sheet-research.md): web research on routes for quadruped and creature walk sheets, ranked, with a first test.
 - [Gotchas](gotchas.md): verified pitfalls, causes, and practical fixes.
 - [Decisions](../decisions/README.md): cross-cutting choices and their rationale.
 
@@ -18,6 +40,18 @@ Use this folder for durable technical knowledge that should survive individual i
 - Keep this index short and link to one canonical home for each fact.
 - Add a gotcha when a verified issue or constraint is likely to surprise someone again. Include a source or verification date; remove or update it when the cause changes.
 - Write a decision note only for a choice that affects multiple features or future implementation. Link the relevant code or design source and update its status when superseded.
+- Learn on close: when a change finishes, ask whether it taught us something non-obvious. If so, add or update one knowledge file in the same commit as the change.
 - Keep task outcomes in git commit messages and `TODO.md`, not here.
+- Do a consolidation pass every few weeks or when the folder passes about 30 files: merge duplicates, fix stale claims, prune this index. If finding things gets slow, add an index or search first, not a new memory store.
 - Treat code and current tests as evidence for implementation details. If this index conflicts with them, correct the index.
 - Do not store API keys, personal data, or local machine secrets here.
+
+## Experiment entries
+
+Record rejected approaches as carefully as adopted ones, so we do not repeat them. Each experiment gets a dated entry in its topic file (for example [animation experiments](animation-experiments.md)) with these lines:
+
+- **Tried:** what, with settings, seeds and tool versions.
+- **Result:** what happened, with the evidence (image, test, number).
+- **Verdict:** adopted, rejected or open, and why. For a reject, say what would make it worth retrying.
+
+- [Smoke test runner](../../tools/run_smoke.ps1): runs every `tests/*_smoke.gd` headless on a scratch APPDATA and prints a compact summary (about 9 minutes for all 88; use `-Filter`). 16 tests fail at the 2026-11-27 baseline (listed in TODO.md and the `smoke-test-runner` agent), so judge a change by new failures, not a green run.

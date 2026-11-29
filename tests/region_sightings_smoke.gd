@@ -39,7 +39,8 @@ func _check_camera_and_world() -> void:
 	var emitted: Array[Vector2] = []
 	camera.visitor_center_changed.connect(func(point: Vector2) -> void: emitted.append(point))
 	camera.focus_on(Vector2(10000, 10000))
-	_check(emitted.size() == 1 and emitted[0] == camera.position, "explicit focus emits the final clamped camera center")
+	_check(emitted.size() == 1 and emitted[0].is_equal_approx(camera._clamped_position(
+		Vector2(10000, 10000), camera.zoom.x)), "explicit focus emits the final clamped camera center")
 	var before_automatic := emitted.size()
 	camera.start_observing()
 	await process_frame

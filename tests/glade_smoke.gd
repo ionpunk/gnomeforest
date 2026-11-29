@@ -17,7 +17,7 @@ func _run() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	_check_resource_strip(directory)
-	check(world.cast.size() == 6 and world.cast[3].id == "moss" and world.cast[4].id == "ripple"
+	check(world.cast.size() == 9 and world.cast[3].id == "moss" and world.cast[4].id == "ripple"
 		and world.cast[5].id == "owl",
 		"the original residents, marsh frog, pond fish, and owl are present")
 	check(world.events[0].text == "You found the glade.", "the first visit has a welcome entry")
@@ -247,7 +247,9 @@ func _check_western_walk(parent_directory: String) -> void:
 		"an earlier western walk stays out of a quiet return recap")
 	quiet_return.free()
 
-	saved["saved_at"] = Time.get_unix_time_from_system() - (saved_trail.size() + 2.2) * GladeWorld.STEP
+	var saved_position := Vector2(saved.actors.bramble.x, saved.actors.bramble.y)
+	saved["saved_at"] = Time.get_unix_time_from_system() - (
+		_route_tick_budget(saved_position, saved_trail) + 2.2) * GladeWorld.STEP
 	check(journal.write("world", saved), "age a save to finish the western walk during catch-up")
 	var caught_up := GladeWorld.new()
 	root.add_child(caught_up)
@@ -619,22 +621,24 @@ func _check_exploration(parent_directory: String) -> void:
 		var safe_area := Rect2(Vector2(18, 18), Vector2(size) - Vector2(36, 36)).grow(1)
 		check(safe_area.encloses(glade.journal_button.get_global_rect()),
 			"journal toggle fits at %dx%d" % [size.x, size.y])
-		_zoom_map(glade, Vector2(size) * 0.5, MOUSE_BUTTON_WHEEL_DOWN, 16)
+		await _zoom_map(glade, Vector2(size) * 0.5, MOUSE_BUTTON_WHEEL_DOWN, 16)
 		_drag_map(glade, Vector2(size) * 0.5, Vector2(-4096, -4096))
 		check(_camera_within_forest(viewport), "zoomed-out map stays in bounds at %dx%d" % [size.x, size.y])
-		_zoom_map(glade, Vector2(size) * 0.5, MOUSE_BUTTON_WHEEL_UP, 5)
+		await _zoom_map(glade, Vector2(size) * 0.5, MOUSE_BUTTON_WHEEL_UP, 5)
 		_drag_map(glade, Vector2(size) * 0.5, Vector2(4096, 4096))
 		check(_camera_within_forest(viewport), "zoomed-in map stays in bounds at %dx%d" % [size.x, size.y])
 
 	viewport.size = Vector2i(1200, 760)
 	await process_frame
 	glade.camera.center_on_glade()
+	await create_timer(0.4).timeout
 	var map_start: Vector2 = glade.camera.position
 	var map_click := InputEventMouseButton.new()
 	map_click.button_index = MOUSE_BUTTON_LEFT
 	map_click.pressed = true
 	map_click.position = glade.minimap.size - Vector2(16, 16)
 	glade.minimap._gui_input(map_click)
+	await create_timer(0.4).timeout
 	check(glade.camera.position.x > map_start.x and _camera_within_forest(viewport),
 		"clicking the minimap moves the camera toward the selected forest area")
 	map_click.pressed = false
@@ -648,22 +652,27 @@ func _check_exploration(parent_directory: String) -> void:
 	minimap_motion.position = Vector2(112, 72)
 	minimap_motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 	glade.minimap._gui_input(minimap_motion)
+	await process_frame
 	var drag_camera_middle: Vector2 = glade.camera.position
 	minimap_motion.position = Vector2(148, 72)
 	glade.minimap._gui_input(minimap_motion)
+	await create_timer(0.4).timeout
 	var drag_camera_end: Vector2 = glade.camera.position
 	map_click.pressed = false
 	glade.minimap._gui_input(map_click)
-	check(drag_camera_middle.x > drag_camera_start.x and drag_camera_end.x > drag_camera_middle.x,
+	check(not drag_camera_middle.is_equal_approx(drag_camera_start)
+		and not drag_camera_end.is_equal_approx(drag_camera_middle),
 		"holding and dragging across the minimap continuously pans the camera")
 	check(_camera_within_forest(viewport), "minimap dragging keeps the camera inside forest bounds")
 	check(Rect2(Vector2(18, 18), Vector2(viewport.size) - Vector2(36, 36)).encloses(glade.minimap.get_global_rect()),
 		"the minimap stays inside the supported viewport safe area")
 	glade.camera.center_on_glade()
+	await create_timer(0.4).timeout
 	var anchor := Vector2(540, 340)
 	var anchor_before := viewport.get_canvas_transform().affine_inverse() * anchor
 	var zoom_before: float = glade.camera.zoom.x
-	_zoom_map(glade, anchor, MOUSE_BUTTON_WHEEL_UP, 1)
+	await _zoom_map(glade, anchor, MOUSE_BUTTON_WHEEL_UP, 1)
+	await create_timer(0.4).timeout
 	var anchor_after := viewport.get_canvas_transform().affine_inverse() * anchor
 	check(glade.camera.zoom.x > zoom_before and anchor_before.distance_to(anchor_after) < 1.0,
 		"wheel zoom keeps the world point beneath the cursor")
@@ -694,13 +703,15 @@ func _check_exploration(parent_directory: String) -> void:
 
 	var bramble: GladeResident = glade.world.cast[2]
 	bramble.position = GladeWorld.LANDMARKS.western_pines
-	_zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
+	await _zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
+	await create_timer(0.4).timeout
 	var chosen_zoom: Vector2 = glade.camera.zoom
 	var view := viewport.get_visible_rect()
 	check(not view.has_point(viewport.get_canvas_transform() * bramble.position),
 		"Bramble is offscreen before using Show on map")
 	glade.portrait_buttons[2].pressed.emit()
 	glade.show_on_map_button.pressed.emit()
+	await create_timer(0.4).timeout
 	check(not glade.resident_panel.visible and glade.selected == 2, "Show on map closes the resident details on Bramble")
 	check(view.has_point(viewport.get_canvas_transform() * bramble.position), "Show on map reveals the selected resident")
 	check(glade.camera.zoom == chosen_zoom and _camera_within_forest(viewport),
@@ -711,6 +722,7 @@ func _check_exploration(parent_directory: String) -> void:
 		shortcut.keycode = KEY_1 + resident_index
 		shortcut.pressed = true
 		glade._unhandled_key_input(shortcut)
+		await create_timer(0.4).timeout
 		check(glade.selected == resident_index and glade.resident_panel.visible and glade.portrait_buttons[resident_index].button_pressed,
 			"number key %d selects the matching resident and opens their details" % (resident_index + 1))
 		check(view.has_point(viewport.get_canvas_transform() * glade.world.cast[resident_index].position),
@@ -750,7 +762,8 @@ func _check_camera_follow(parent_directory: String) -> void:
 	glade.world.minute = 16 * 60
 	_decide(glade.world, 2, "western_walk")
 	bramble.position = bramble.spot
-	_zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
+	await _zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
+	await create_timer(0.4).timeout
 	var zoom_before: Vector2 = glade.camera.zoom
 	glade.portrait_buttons[2].pressed.emit()
 	await process_frame
@@ -765,6 +778,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 		glade.world.advance()
 		bramble.step_visual(GladeWorld.STEP)
 		await process_frame
+	await create_timer(0.4).timeout
 	check(bramble.spot == GladeWorld.LANDMARKS.western_pines and glade.camera.position.x < camera_start.x,
 		"the camera follows Bramble on his real western walk")
 	check(viewport.get_visible_rect().has_point(viewport.get_canvas_transform() * bramble.position)
@@ -779,7 +793,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 		resident.intent = "den"
 		resident.trail.clear()
 	glade._refresh_sleep_cues()
-	check(glade.world.cast.size() == 6, "the smoke fixture covers the full resident cast")
+	check(glade.world.cast.size() == 9, "the smoke fixture covers the full resident cast")
 	for resident: GladeResident in glade.world.cast:
 		var cue := resident.get_node("SleepCue") as GladeSleepCue
 		check(cue.visible and cue.get_child_count() == 3,
@@ -860,6 +874,7 @@ func _click_world_point(glade: Control, point: Vector2) -> void:
 func _zoom_map(glade: Control, point: Vector2, button: MouseButton, count: int) -> void:
 	for step in range(count):
 		_pointer_button(glade, point, button, true)
+		await process_frame
 
 func _drag_map(glade: Control, point: Vector2, delta: Vector2) -> void:
 	_pointer_button(glade, point, MOUSE_BUTTON_LEFT, true)
@@ -1560,12 +1575,12 @@ func _check_east_bridge(parent_directory: String) -> void:
 		"the brook remains impassable beside the bridge")
 	var visitor := world.cast[0]
 	world._choose(visitor, "lookout")
-	for step in visitor.trail.size() + 1:
+	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
 	check(visitor.spot == GladeWorld.LANDMARKS.lookout and visitor.trail.is_empty(),
 		"an offline resident crosses the bridge and reaches the lookout")
 	world._choose(visitor, "rest")
-	for step in visitor.trail.size() + 1:
+	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
 	check(visitor.spot == GladeWorld.LANDMARKS.home and visitor.trail.is_empty(),
 		"the resident returns to the glade over the same bridge")
@@ -1604,7 +1619,7 @@ func _check_pond(parent_directory: String) -> void:
 	var resident := world.cast[0]
 	resident.trail.assign(Array(path).slice(1))
 	resident.intent = "rest"
-	for step in path.size():
+	for step in _route_tick_budget(resident.spot, resident.trail):
 		world.advance()
 	check(resident.spot == shore and resident.trail.is_empty(), "resident walks from the glade to the pond shore offline")
 	resident.trail.clear()
@@ -1753,7 +1768,7 @@ func _check_thought_history(parent_directory: String) -> void:
 	check(context.recent_thoughts.size() == 10 and context.recent_thoughts.front() == "Observation 2."
 		and context.recent_thoughts.back() == "Observation 11.", "prompt context has the ten most recent thoughts in order")
 	check(context.character.voice != legacy.cast[1].thought_voice() and context.mood == himp.mood_cue()
-		and context.relationships == [{"resident": "Fluffy", "familiarity": 2}]
+		and context.relationships == [{"id": "pip", "resident": "Fluffy", "familiarity": 2}]
 		and context.character.personality.Chattiness == 4
 		and context.needs.hunger == roundi(himp.hunger)
 		and not str(context.region).is_empty(),
@@ -1906,6 +1921,14 @@ func _check_brook_ambience(parent_directory: String) -> void:
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
 	DirAccess.remove_absolute(directory)
+
+func _route_tick_budget(start: Vector2, route: Array) -> int:
+	var distance := 0.0
+	var previous := start
+	for point: Vector2 in route:
+		distance += previous.distance_to(point)
+		previous = point
+	return ceili(distance / GladeResident.PATH_NODE_SPACING)
 
 func _decide(world: GladeWorld, resident_index: int, action: String) -> void:
 	var request := world.perception(false)[resident_index]

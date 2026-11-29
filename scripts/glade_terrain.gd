@@ -19,6 +19,7 @@ const MOVABLE_ITEM_TEXTURE_REGIONS := {
 	"forest_pebble": Rect2(Vector2(64, 192), Vector2(32, 32))
 }
 const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
+const VILLAGE := preload("res://scripts/glade_village.gd")
 const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
 const POND := preload("res://scripts/glade_pond.gd")
 const TALL_GRASS := preload("res://scripts/tall_grass.gd")
@@ -70,6 +71,7 @@ const BIRCH_TRAIL := [
 	Vector2i(7, 0), Vector2i(8, 0), Vector2i(9, 0), Vector2i(9, -1), Vector2i(10, -1),
 	Vector2i(10, -2), Vector2i(11, -2), Vector2i(11, -3), Vector2i(12, -3),
 ]
+const BIRCH_SHELTER_TRAIL := [Vector2i(11, -3), Vector2i(11, -4), Vector2i(11, -5)]
 const DEEP_FOREST_TRAIL := [
 	Vector2i(-7, 7), Vector2i(-8, 7), Vector2i(-9, 7), Vector2i(-10, 7), Vector2i(-10, 6),
 	Vector2i(-11, 6), Vector2i(-11, 5), Vector2i(-12, 5), Vector2i(-12, 4),
@@ -185,12 +187,14 @@ const MARSH_TRAIL := [
 	Vector2i(16, 10), Vector2i(16, 11), Vector2i(17, 11), Vector2i(17, 12),
 	Vector2i(18, 12), Vector2i(18, 13),
 ]
-const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, DEEP_FOREST_TRAIL,
+const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, BIRCH_SHELTER_TRAIL, DEEP_FOREST_TRAIL,
 	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
 	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, MINE_TRAIL, FLOWER_TRAIL,
 	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
+	{"id":"lanternfold", "name":"Lanternfold", "bounds":LANTERNFOLD_BOUNDS, "color":Color("#c98f4a"),
+		"rect":true},
 	{"id":"glade", "name":"Glade", "bounds":Rect2i(1, 0, 10, 10), "color":Color("#c7ae72")},
 	{"id":"deep_forest", "name":"Deep forest", "bounds":DEEP_FOREST_BOUNDS, "color":Color("#355544")},
 	{"id":"mushroom_hollow", "name":"Mushroom Hollow", "bounds":MUSHROOM_HOLLOW_BOUNDS, "color":Color("#80664f")},
@@ -203,7 +207,11 @@ const REGIONS := [
 	{"id":"pond", "name":"Pond", "bounds":POND_CLEARING, "color":Color("#498d9a")},
 	{"id":"fernlight_grove", "name":"Fernlight Grove", "bounds":FERNLIGHT_GROVE_BOUNDS,
 		"color":Color("#8fa77b")},
+	{"id":"dewmeadow", "name":"Dewmeadow", "bounds":DEWMEADOW_BOUNDS, "color":Color("#9fbf7a"),
+		"rect":true},
 ]
+const LANTERNFOLD_BOUNDS := Rect2i(33, -1, 23, 17)
+const DEWMEADOW_BOUNDS := Rect2i(-4, 17, 22, 11)
 const DIRECTIONS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 # Centers and radii are in tile units. Ground palettes share the woodland grass texture.
@@ -244,6 +252,7 @@ const BERRY_THICKET_NOISE_SEED := 24821
 const BERRY_THICKET_TINT := Color(1.18, 0.86, 0.92)
 const DEEP_FOREST_GROUND_BOUNDS := Rect2i(-16, -1, 12, 13)
 const DEEP_FOREST_NOISE_SEED := 8387
+const DEEP_FOREST_TREE_SEED := 186
 
 const VETERAN_TREES := [
 	Vector2i(-6, -4), Vector2i(-2, -3), Vector2i(3, -3), Vector2i(8, -2),
@@ -344,6 +353,8 @@ var shared_path_project_stage := -1
 var seasonal_accent_cells: Array[Vector2i] = []
 var seasonal_accent_season := ""
 var seasonal_accent_atlas := Vector2i(-1, -1)
+var deep_forest_tree_seed := DEEP_FOREST_TREE_SEED
+var village: GladeVillage
 
 func _ready() -> void:
 	z_index = -2
@@ -364,9 +375,14 @@ func _ready() -> void:
 	var all_trails: Array = TRAILS.duplicate()
 	all_trails.append(EAST_TRAIL)
 	all_trails.append_array(EXTRA_TRAILS)
+	all_trails.append_array(VILLAGE.lane_routes())
 	_paint_routes(trails, all_trails, 1)
-	_paint_routes(brook, [BROOK], 2)
+	_paint_routes(brook, [BROOK, _village_brook_route()], 2)
 	brook.erase_cell(BRIDGE_CELL)
+	var village_water := VILLAGE.water_cells()
+	for cell: Vector2i in _village_brook_route():
+		if not village_water.has(cell):
+			brook.erase_cell(cell)
 	daylight_shadow = Sprite2D.new()
 	daylight_shadow.name = "VeteranTreeDaylightShadow"
 	daylight_shadow.hide()
@@ -415,6 +431,8 @@ func _ready() -> void:
 		if trails.get_cell_source_id(cell) < 0:
 			pond_bank.set_cell(cell, 1, Vector2i(POND_BANK_PROPS[cell], LOCAL_PROPS_ROW))
 	_paint_landmarks(_add_layer("Landmarks"))
+	village = VILLAGE.new() as GladeVillage
+	add_child(village)
 	state_tiles = _add_layer("LandmarkState")
 	state_tiles.set_cell(LANTERN_CELL, 0, Vector2i(9, 6))
 	flower_stewardship_layer = _add_layer("FlowerStewardship")
@@ -760,7 +778,7 @@ func _paint_floor(
 			var area := Rect2i(cell, Vector2i.ONE)
 			if POND_CLEARING.has_point(cell):
 				continue
-			if _crosses_route(area, trails, brook) or _crosses_landmarks(area):
+			if _crosses_route(area, trails, brook) or _crosses_landmarks(area) 					or VILLAGE.blocks_scenery(area):
 				continue
 			if forest.get_cell_source_id(cell) >= 0 or old_growth.get_cell_source_id(cell) >= 0 \
 					or layer.get_cell_source_id(cell) >= 0:
@@ -781,6 +799,20 @@ func _paint_floor(
 			else:
 				layer.set_cell(cell, 1, Vector2i((variation >> 4) % LOCAL_PROP_COUNT, LOCAL_PROPS_ROW))
 
+func _village_brook_route() -> Array[Vector2i]:
+	var route: Array[Vector2i] = []
+	for raw: Array in VILLAGE.data().get("water", []):
+		route.append(VILLAGE.cell_of(raw))
+	return route
+
+# Every authored route: glade trails, regional trails and the village lanes.
+static func all_routes() -> Array:
+	var routes: Array = TRAILS.duplicate()
+	routes.append(EAST_TRAIL)
+	routes.append_array(EXTRA_TRAILS)
+	routes.append_array(VILLAGE.lane_routes())
+	return routes
+
 func _crosses_landmarks(area: Rect2i) -> bool:
 	if area.intersects(HUT_FOOTPRINT) or area.intersects(Rect2i(6, 2, 3, 2)):
 		return true
@@ -800,6 +832,7 @@ func resident_navigation_obstacles() -> Array[Rect2]:
 	_append_old_growth_obstacles(obstacles)
 	_append_floor_prop_obstacles(obstacles)
 	_append_pond_bank_obstacles(obstacles)
+	obstacles.append_array(VILLAGE.navigation_obstacles())
 	return obstacles
 
 func _append_evergreen_obstacles(obstacles: Array[Rect2]) -> void:
@@ -854,11 +887,17 @@ func _paint_forest(
 		var row_offset := absi(hash(y)) % 2
 		for x in range(BOUNDS.position.x + row_offset, BOUNDS.end.x - 1, 2):
 			var cell := Vector2i(x, y)
+			var base_footprint := Rect2i(cell, Vector2i(2, 2))
+			var deep_forest_candidate := base_footprint.intersects(DEEP_FOREST_BOUNDS)
+			if deep_forest_candidate:
+				cell += _deep_forest_tree_jitter(cell, deep_forest_tree_seed)
 			var variation := absi(hash(cell))
 			var footprint := Rect2i(cell, Vector2i(2, 2))
+			if deep_forest_candidate and not DEEP_FOREST_GROUND_BOUNDS.encloses(footprint):
+				continue
 			if footprint.intersects(POND_CLEARING):
 				continue
-			if footprint.intersects(MOONLIT_CLEARING_OPEN_AREA):
+			if footprint.intersects(MOONLIT_CLEARING_OPEN_AREA) or VILLAGE.blocks_scenery(footprint):
 				continue
 			var nearest_to_glade := Vector2(209, 157).clamp(
 				Vector2(footprint.position * TILE_SIZE), Vector2(footprint.end * TILE_SIZE))
@@ -866,9 +905,14 @@ func _paint_forest(
 			if clearing_offset.length_squared() < 0.90 or variation % 7 == 0:
 				continue
 			if _crosses_route(footprint, trails, brook) or _has_tiles(footprint, old_growth) \
-					or _has_tiles(footprint, pocket_props):
+					or _has_tiles(footprint, pocket_props) or _has_tiles(footprint, layer):
 				continue
 			_stamp(layer, cell, Vector2i(6 + 2 * (variation % 4), 3), footprint.size)
+
+static func _deep_forest_tree_jitter(cell: Vector2i, seed_value: int) -> Vector2i:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(cell + Vector2i(seed_value, seed_value * 3))
+	return Vector2i(rng.randi_range(-1, 1), rng.randi_range(-1, 1))
 
 func _crosses_route(area: Rect2i, trails: TileMapLayer, brook: TileMapLayer) -> bool:
 	return _has_tiles(area, trails) or _has_tiles(area, brook)
@@ -936,7 +980,10 @@ func update_landmarks(ripe: bool, berries: int, clover: int, unread: bool) -> vo
 func region_name_at(world_position: Vector2) -> String:
 	var cell := Vector2i(floori(world_position.x / TILE_SIZE), floori(world_position.y / TILE_SIZE))
 	for region: Dictionary in REGIONS:
-		if _inside_region_shape(region.bounds, cell):
+		if bool(region.get("rect", false)):
+			if region.bounds.has_point(cell):
+				return str(region.name)
+		elif _inside_region_shape(region.bounds, cell):
 			return str(region.name)
 	return "Wild Deep"
 

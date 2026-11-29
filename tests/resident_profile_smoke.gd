@@ -1,7 +1,8 @@
 extends SceneTree
 
 const GLADE := preload("res://glade.tscn")
-const EXPECTED_ABILITIES := ["Tends carrots", "Grazes clover", "root den", "Catches insects", "catches midges", "deep forest trail"]
+const EXPECTED_ABILITIES := ["Tends carrots", "Grazes clover", "root den", "Catches insects",
+	"catches midges", "deep forest trail", "birch trail", "Rocky Ridge", "Berry Thicket"]
 
 var failed := 0
 
@@ -50,7 +51,8 @@ func _check_profiles() -> bool:
 			_check_panel(glade, resident, index, window)
 			if window.x == 1200:
 				ratings.append(glade.resident_attributes["Chattiness"].text)
-	check(ratings == ["4 / 5", "5 / 5", "2 / 5", "3 / 5", "1 / 5", "2 / 5"], "chattiness is authored individually on the common 1–5 scale")
+	check(ratings == ["4 / 5", "5 / 5", "2 / 5", "3 / 5", "1 / 5", "2 / 5", "2 / 5",
+		"3 / 5", "4 / 5"], "chattiness is authored individually on the common 1–5 scale")
 	var resident: GladeResident = glade.world.cast[3]
 	glade._open_resident(3)
 	resident.set_meta("nocturnal_schedule", true)

@@ -62,6 +62,18 @@ const REGION_LAYOUT := {
 		Vector2(19.7, 8.4), Vector2(21.2, 10.0), Vector2(21.8, 12.3), Vector2(20.7, 14.9),
 		Vector2(18.6, 16.7), Vector2(16.2, 16.3), Vector2(13.4, 15.4), Vector2(12.3, 13.2),
 	]},
+	"lanternfold": {"label": Vector2(44.0, 7.5), "outline": [
+		Vector2(33.4, 3.2), Vector2(35.5, -0.4), Vector2(39.5, -0.7), Vector2(44.0, -0.5),
+		Vector2(49.0, -0.7), Vector2(53.5, -0.4), Vector2(55.3, 2.6), Vector2(55.4, 7.0),
+		Vector2(55.0, 11.5), Vector2(53.0, 15.4), Vector2(47.0, 15.8), Vector2(41.0, 15.6),
+		Vector2(35.5, 15.7), Vector2(33.2, 12.0), Vector2(33.0, 7.5),
+	]},
+	"dewmeadow": {"label": Vector2(7.0, 22.5), "outline": [
+		Vector2(-3.6, 21.5), Vector2(-2.0, 19.6), Vector2(2.0, 18.9), Vector2(7.0, 19.1),
+		Vector2(12.5, 19.0), Vector2(16.8, 19.6), Vector2(17.6, 22.0), Vector2(17.2, 26.0),
+		Vector2(14.0, 27.7), Vector2(8.0, 27.9), Vector2(2.0, 27.6), Vector2(-2.5, 26.5),
+		Vector2(-3.7, 24.0),
+	]},
 	"pond": {"label": Vector2(25.0, 2.0)},
 }
 
@@ -99,9 +111,7 @@ func _draw() -> void:
 	for region: Dictionary in TERRAIN.REGIONS:
 		if REGION_LAYOUT.has(region.id):
 			_draw_region_label(region, inner)
-	var routes: Array = TERRAIN.TRAILS.duplicate()
-	routes.append(TERRAIN.EAST_TRAIL)
-	routes.append_array(TERRAIN.EXTRA_TRAILS)
+	var routes: Array = TERRAIN.all_routes()
 	for route: Array in routes:
 		for index in range(1, route.size()):
 			var from_cell: Vector2i = route[index - 1]

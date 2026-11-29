@@ -7,6 +7,20 @@ signal character_sound_requested(cue: StringName, world_position: Vector2)
 const STEP := GladeResident.VISUAL_STEP_SECONDS
 const DAY := 1440
 const START := 7 * 60 + 20
+# The default reaches the threshold in 6.5 days; species scale this to about 5–8 days.
+const WANDERLUST_THRESHOLD := 6.5 * DAY
+const WANDERLUST_RAIN_RATE := 0.5
+const WANDERLUST_MIN_DISTANCE := 20.0 * 32.0
+const WANDERLUST_ACTION_MINUTES := 20
+const WANDERLUST_EXPLORATION_MINUTES := DAY
+const WANDERLUST_SPECIES_MULTIPLIERS := {"wolf": 1.3, "hedgehog": 0.8}
+const WANDERLUST_HOME_TARGETS := {
+	"himp": "home", "pip": "clover", "bramble": "den", "moss": "marsh"
+}
+const WANDERLUST_OUTBOUND := "outbound"
+const WANDERLUST_STAYING := "staying"
+const WANDERLUST_RETURNING := "returning"
+const WANDERLUST_RETURN_AFTER_ACTION := "return_after_action"
 const RIDGE_CAIRN_POSITION := Vector2(1072, -240)
 const RIDGE_CAIRN_SIGHT_RADIUS := 96.0
 const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
@@ -26,6 +40,18 @@ const VISITOR_RUSTLE_APPROACH_CELLS := [Vector2i(0, -7), Vector2i(7, 0), Vector2
 const OWL_START := Vector2(-208, 240)
 const OWL_NEST := Vector2(-432, 112)
 const OWL_GOAL_TARGETS := {"den": "deep_forest_nest"}
+const HABITAT_RESIDENTS := {
+	"scratchy": {"name": "Scratchy", "species": "cat", "home": "birch_shelter",
+		"patrol": "birch_trail", "food": "forage_insects", "nocturnal": false,
+		"stump_offset": Vector2(0, 8)},
+	"wolfy": {"name": "Wolfy", "species": "wolf", "home": "ridge_shelter",
+		"patrol": "ridge_cairn", "food": "forage", "nocturnal": true,
+		"stump_offset": Vector2(-8, 0)},
+	"rowan": {"name": "Rowan", "species": "fox", "home": "thicket_shelter",
+		"patrol": "thicket_path", "food": "forage", "nocturnal": true,
+		"stump_offset": Vector2(0, -8)},
+}
+const HABITAT_FAMILIAR_PAIRS := [["scratchy", "rowan"], ["wolfy", "rowan"]]
 const CARROT_TENDINGS := 3
 const GARDEN_PLOT_COUNT := 3
 const LANDMARKS := {
@@ -36,7 +62,10 @@ const LANDMARKS := {
 	"fern": Vector2(208, 248), "western_pines": Vector2(-112, 240),
 	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
-	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION
+	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION,
+	"birch_shelter": Vector2(368, -144), "birch_trail": Vector2(368, -80),
+	"ridge_shelter": Vector2(1040, -176),
+	"thicket_shelter": Vector2(-368, 528), "thicket_path": Vector2(-432, 464)
 }
 const THOUGHT_LANDMARK_NAMES := {
 	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
@@ -44,7 +73,10 @@ const THOUGHT_LANDMARK_NAMES := {
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
 	"pond_shore": "pond shore", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
-	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine"
+	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
+	"birch_shelter": "birch shelter", "birch_trail": "birch trail",
+	"ridge_shelter": "Rocky Ridge shelter",
+	"thicket_shelter": "Berry Thicket shelter", "thicket_path": "Berry Thicket path"
 }
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", 85],
@@ -58,6 +90,7 @@ const ACTIONS := {
 	"social": ["stump", "Visiting the meeting stump", 36],
 	"brook": ["brook", "Listening by the brook", 21],
 	"den": ["den", "Resting under the roots", 75],
+	"survey_habitat": ["habitat", "Watching the local trail", 20],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -78,7 +111,8 @@ const ACTIONS := {
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
-	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", 8]
+	"push_pebble_west": ["forest_pebble", "Pushing a small pebble west", 8],
+	"explore": ["distant woodland", "Exploring a distant part of the forest", WANDERLUST_ACTION_MINUTES]
 }
 const MOVABLE_ITEM_PUSHES := {
 	"push_acorn_north": {"item": "visitor_acorn", "direction": Vector2i(0, -1), "name": "acorn_north", "direction_name": "north"},
@@ -162,10 +196,10 @@ const MODEL_SCHEDULE_POLICY := {
 	],
 	"nocturnal": [
 		{"start": 360, "end": 1080, "actions": ["den"]},
-		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social",
+		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social", "explore",
 			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
 			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
-		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social",
+		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social", "explore",
 			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
 			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
 	],
@@ -273,6 +307,7 @@ var carrot_growth: int:
 		garden_plot_growth = [normalized_growth, normalized_growth, normalized_growth]
 		garden_lifecycle.sync_growth_stages(garden_plot_growth)
 var minute := START
+var wanderlust_seed := 0
 var manual_sun_angle_active := false
 var manual_sun_angle_degrees := 0.0
 var visits := 0
@@ -302,6 +337,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	terrain.name = "Terrain"
 	add_child(terrain)
 	terrain.prop_feedback.interaction_feedback_requested.connect(_on_prop_interaction)
+	terrain.tall_grass.resident_brushed.connect(_on_tall_grass_brushed)
 	y_sort_enabled = true
 	terrain.prop_feedback.set_up_foreground(self, terrain.take_hut_sprite())
 	weather_cycle = WEATHER_CYCLE.new()
@@ -369,11 +405,21 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	owl.restore_thought("", [])
 	add_child(owl)
 	cast.append(owl)
+	_add_habitat_resident("scratchy", preload("res://art/scratchy.png"))
+	_add_habitat_resident("wolfy", preload("res://art/wolfy.png"))
+	_add_habitat_resident("rowan", preload("res://art/rowan.png"))
 	var saved := journal.read("world")
+	var saved_wanderlust_seed: Variant = saved.get("wanderlust_seed")
+	if _is_exact_integer_variant(saved_wanderlust_seed):
+		wanderlust_seed = int(saved_wanderlust_seed)
+	elif wanderlust_seed == 0:
+		wanderlust_seed = randi()
 	var previous_minute := minute
 	var recap := ""
 	if not saved.is_empty():
 		_restore(saved)
+	_seed_new_habitat_bonds(saved.get("actors", {}))
+	if not saved.is_empty():
 		previous_minute = minute
 		recap = _catch_up(float(saved.get("saved_at", 0)))
 	visits += 1
@@ -483,9 +529,8 @@ func _build_grid() -> void:
 	map_grid.update()
 	var scenery_obstacles := terrain.resident_navigation_obstacles()
 	var route_tiles: Dictionary = {}
-	var routes: Array = GLADE_TERRAIN.TRAILS.duplicate()
-	routes.append(GLADE_TERRAIN.EAST_TRAIL)
-	routes.append_array(GLADE_TERRAIN.EXTRA_TRAILS)
+	var routes: Array = GLADE_TERRAIN.all_routes()
+	var village_water: Dictionary = GLADE_TERRAIN.VILLAGE.water_cells()
 	for route: Array in routes:
 		for tile: Vector2i in route:
 			route_tiles[tile] = true
@@ -498,7 +543,8 @@ func _build_grid() -> void:
 			var open_trail: bool = route_tiles.has(tile)
 			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
 			var pond_water := GLADE_TERRAIN.POND.contains_water(point)
-			var blocked := (clearing > 1.0 and not open_trail) or (water < 1.1 and not bridge_approach) or pond_water
+			var open_ground: bool = GLADE_TERRAIN.VILLAGE.is_open(tile)
+			var blocked := (clearing > 1.0 and not open_trail and not open_ground) 				or (water < 1.1 and not bridge_approach) or pond_water or village_water.has(tile)
 			map_grid.set_point_solid(Vector2i(x, y), blocked)
 	_apply_navigation_obstacles(map_grid, scenery_obstacles)
 
@@ -525,8 +571,149 @@ func _add_resident(id: String, title: String, kind: String, sheet: Texture2D, st
 	add_child(resident)
 	cast.append(resident)
 
+func _add_habitat_resident(id: String, art: Texture2D) -> void:
+	var habitat: Dictionary = HABITAT_RESIDENTS[id]
+	_add_resident(id, habitat.name, habitat.species, art, LANDMARKS[habitat.home], habitat.nocturnal)
+
+func _seed_new_habitat_bonds(saved_actors: Dictionary) -> void:
+	for pair: Array in HABITAT_FAMILIAR_PAIRS:
+		if saved_actors.has(pair[0]) and saved_actors.has(pair[1]):
+			continue
+		var first := _conversation_resident(pair[0])
+		var second := _conversation_resident(pair[1])
+		if _bond_score(first, second) == 0:
+			_increase_bond(first, second)
+
 func set_inference_available(available: bool) -> void:
 	inference_available = available
+
+func wanderlust_multiplier(actor: GladeResident) -> float:
+	# Unlisted species use a neutral 1.0× baseline derived from stable species identity.
+	return float(WANDERLUST_SPECIES_MULTIPLIERS.get(actor.species, 1.0))
+
+func _wanderlust_home_target(actor: GladeResident) -> String:
+	if actor is OWL_RESIDENT:
+		return "deep_forest_nest"
+	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if not habitat.is_empty():
+		return str(habitat.home)
+	return str(WANDERLUST_HOME_TARGETS.get(actor.id, ""))
+
+func _wanderlust_home_position(actor: GladeResident) -> Vector2:
+	if actor is OWL_RESIDENT:
+		return actor.nest
+	var target := _wanderlust_home_target(actor)
+	return LANDMARKS.get(target, actor.spot)
+
+func _wanderlust_destination_candidates(actor: GladeResident) -> Array[Vector2]:
+	var home := _wanderlust_home_position(actor)
+	var minimum_distance_squared := WANDERLUST_MIN_DISTANCE * WANDERLUST_MIN_DISTANCE
+	var candidates: Array[Vector2] = []
+	for y in range(map_grid.region.position.y, map_grid.region.end.y):
+		for x in range(map_grid.region.position.x, map_grid.region.end.x):
+			var cell := Vector2i(x, y)
+			if map_grid.is_point_solid(cell):
+				continue
+			var destination := Vector2(cell) * map_grid.cell_size.x
+			if not GLADE_TERRAIN.WORLD_BOUNDS.has_point(destination) \
+					or destination.distance_squared_to(home) < minimum_distance_squared:
+				continue
+			candidates.append(destination)
+	return candidates
+
+func _choose_wanderlust_destination(actor: GladeResident) -> Variant:
+	var candidates := _wanderlust_destination_candidates(actor)
+	if candidates.is_empty():
+		return null
+	var random := RandomNumberGenerator.new()
+	random.seed = hash("%d:%s:%d" % [wanderlust_seed, actor.id, actor.wanderlust_trips])
+	return candidates[random.randi_range(0, candidates.size() - 1)]
+
+func _advance_wanderlust(actor: GladeResident) -> void:
+	match actor.wanderlust_phase:
+		WANDERLUST_OUTBOUND:
+			return
+		WANDERLUST_STAYING:
+			if minute >= actor.wanderlust_stay_until:
+				_begin_wanderlust_return(actor)
+			return
+		WANDERLUST_RETURN_AFTER_ACTION:
+			if actor.trail.is_empty() and actor.until <= minute:
+				_begin_wanderlust_return(actor)
+			return
+		WANDERLUST_RETURNING:
+			if actor.trail.is_empty():
+				_begin_wanderlust_return(actor)
+			return
+	var rain_rate := WANDERLUST_RAIN_RATE if _wanderlust_is_raining() else 1.0
+	actor.wanderlust_progress = minf(WANDERLUST_THRESHOLD,
+		actor.wanderlust_progress + wanderlust_multiplier(actor) * rain_rate)
+
+func _wanderlust_is_raining() -> bool:
+	if not _catching_up and weather_cycle.manual_override:
+		return weather_cycle.weather_type == WEATHER_CYCLE.WeatherType.DRIZZLE
+	return WEATHER_CYCLE.weather_for_day(int(minute / DAY)) == WEATHER_CYCLE.WeatherType.DRIZZLE
+
+func _start_wanderlust_trip(actor: GladeResident, destination: Vector2) -> bool:
+	var home_target := _wanderlust_home_target(actor)
+	var cell := _cell(destination)
+	if actor is POND_FISH or home_target.is_empty() or not GLADE_TERRAIN.WORLD_BOUNDS.has_point(destination) \
+			or not map_grid.region.has_point(cell) \
+			or destination.distance_to(_wanderlust_home_position(actor)) < WANDERLUST_MIN_DISTANCE \
+			or actor.wanderlust_phase != "":
+		return false
+	actor.wanderlust_trips += 1
+	actor.wanderlust_progress = 0.0
+	actor.wanderlust_phase = WANDERLUST_OUTBOUND
+	actor.wanderlust_destination = destination
+	actor.wanderlust_stay_until = -1
+	actor.intent = "explore"
+	actor.goal_activity = "explore"
+	actor.goal_target = "distant woodland (%d, %d)" % [cell.x, cell.y]
+	actor.last_action_result = "Set out for a distant part of the forest."
+	var route := map_grid.get_point_path(_cell(actor.spot), cell)
+	if route.is_empty():
+		actor.last_action_result = "The distant route was blocked; heading home."
+		record("%s could not reach a distant place and headed home." % actor.label)
+		_begin_wanderlust_return(actor)
+		return true
+	actor.trail.assign(Array(route).slice(1))
+	record("%s set out to explore a distant part of the forest." % actor.label)
+	if actor.trail.is_empty():
+		_arrive(actor)
+	return true
+
+func _begin_wanderlust_return(actor: GladeResident) -> void:
+	if actor.wanderlust_phase == WANDERLUST_RETURNING and not actor.trail.is_empty():
+		return
+	actor.wanderlust_phase = WANDERLUST_RETURNING
+	actor.wanderlust_stay_until = -1
+	actor.intent = "return_home"
+	actor.goal_activity = "return_home"
+	actor.goal_target = _wanderlust_home_target(actor)
+	actor.trail.clear()
+	var home := _wanderlust_home_position(actor)
+	if _cell(actor.spot) == _cell(home):
+		_finish_wanderlust_return(actor)
+		return
+	var route := map_grid.get_point_path(_cell(actor.spot), _cell(home))
+	if route.is_empty():
+		actor.until = minute + 1
+		return
+	actor.trail.assign(Array(route).slice(1))
+	if actor.trail.is_empty():
+		_finish_wanderlust_return(actor)
+
+func _finish_wanderlust_return(actor: GladeResident) -> void:
+	actor.wanderlust_phase = ""
+	actor.wanderlust_destination = Vector2.ZERO
+	actor.wanderlust_stay_until = -1
+	actor.intent = ""
+	actor.goal_activity = ""
+	actor.goal_target = ""
+	actor.until = minute
+	actor.last_action_result = "Returned home after exploring."
+	record("%s returned home after exploring." % actor.label)
 
 func _process(delta: float) -> void:
 	if not _interactive or cast.is_empty():
@@ -552,10 +739,10 @@ func advance() -> void:
 			if actor.advance_in_pond(minute):
 				record("Ripple caught a midge in the pond shallows.")
 			continue
+		_advance_wanderlust(actor)
 		actor.hunger = minf(100.0, actor.hunger + 0.56)
 		if not actor.trail.is_empty():
-			actor.begin_visual_step(actor.trail.pop_front())
-			if actor.trail.is_empty():
+			if actor.advance_trail(STEP):
 				_arrive(actor)
 	_check_social()
 	_observe_weather_memories()
@@ -572,6 +759,14 @@ func _observe_weather_memories() -> void:
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
 		return false
+	if action == "explore":
+		return not _wanderlust_home_target(actor).is_empty() and actor.wanderlust_phase.is_empty() \
+			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
+	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", habitat.food]:
+		return false
+	if action == "survey_habitat":
+		return not habitat.is_empty()
 	if MOVABLE_ITEM_PUSHES.has(action):
 		return _world_item_push_plan(actor, action).size() > 0
 	if action == "notice_rustle":
@@ -626,6 +821,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			and inventory_count(actor.id, item.item_id) > 0 \
 			and _can_advance_shared_path_with_stone(actor, day) \
 			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.stump)).is_empty()
+	if action == "forage_insects" and actor.id == "scratchy":
+		return actor.hunger >= 45.0
 	if action in ["forage_insects", "marsh", "marsh_rest"]:
 		return actor.id == "moss"
 	if FOOD.has(action):
@@ -770,6 +967,10 @@ func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
 	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
 	var windows: Array = MODEL_SCHEDULE_POLICY[schedule_kind]
 	var minute_of_day: int = posmod(minute, DAY)
+	if HABITAT_RESIDENTS.has(actor.id):
+		var awake := minute_of_day < 360 or minute_of_day >= 1080 if schedule_kind == "nocturnal" \
+			else minute_of_day >= 360 and minute_of_day < 1260
+		return awake or action == "den"
 	for window: Dictionary in windows:
 		if minute_of_day < int(window.start) or minute_of_day >= int(window.end):
 			continue
@@ -810,9 +1011,18 @@ func _choose(actor: GladeResident, action: String) -> void:
 		if actor.choose_pond_action(action, minute):
 			record("Ripple caught a midge in the pond shallows.")
 		return
+	if action == "explore":
+		var destination: Variant = _choose_wanderlust_destination(actor)
+		if destination is Vector2:
+			_start_wanderlust_trip(actor, destination)
+		return
 	var route := _route_for_action(actor, action)
 	if route.is_empty():
 		return
+	if actor.wanderlust_phase in [WANDERLUST_OUTBOUND, WANDERLUST_STAYING,
+			WANDERLUST_RETURNING] and action != "explore":
+		actor.wanderlust_phase = WANDERLUST_RETURN_AFTER_ACTION
+		actor.wanderlust_stay_until = -1
 	var goal := RESIDENT_SUGGESTION.goal_for(action, ACTIONS, _goal_target_overrides(actor))
 	if action == "notice_rustle":
 		actor.visitor_disturbance_sequence = int(visitor_tree_rustle.sequence)
@@ -826,6 +1036,10 @@ func _choose(actor: GladeResident, action: String) -> void:
 func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
 	if not ACTIONS.has(action):
 		return PackedVector2Array()
+	if action == "explore":
+		if actor.wanderlust_phase != WANDERLUST_OUTBOUND:
+			return PackedVector2Array()
+		return map_grid.get_point_path(_cell(actor.spot), _cell(actor.wanderlust_destination))
 	if MOVABLE_ITEM_PUSHES.has(action):
 		var plan := _world_item_push_plan(actor, action)
 		if plan.is_empty():
@@ -833,10 +1047,16 @@ func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Arr
 		return map_grid.get_point_path(_cell(actor.spot), _cell(plan.approach))
 	if action == "notice_rustle":
 		return _visitor_tree_rustle_route(actor)
-	var destination: Vector2 = LANDMARKS[ACTIONS[action][0]]
+	var habitat_target := _habitat_target(actor, action)
+	var landmark: String = habitat_target if not habitat_target.is_empty() else ACTIONS[action][0]
+	if not LANDMARKS.has(landmark):
+		return PackedVector2Array()
+	var destination: Vector2 = LANDMARKS[landmark]
 	if actor is OWL_RESIDENT and action == "den":
 		destination = actor.nest
-	elif action == "social" or action == "den":
+	elif action == "social" and HABITAT_RESIDENTS.has(actor.id):
+		destination += HABITAT_RESIDENTS[actor.id].stump_offset
+	elif habitat_target.is_empty() and (action == "social" or action == "den"):
 		destination += Vector2(8 * cast.find(actor), 0)
 	return map_grid.get_point_path(_cell(actor.spot), _cell(destination))
 
@@ -868,6 +1088,8 @@ func _visitor_tree_rustle_is_active() -> bool:
 		and minute <= int(visitor_tree_rustle.get("expires_at", -1))
 
 func _has_action_route(actor: GladeResident, action: String) -> bool:
+	if action == "explore":
+		return _can_do(actor, action)
 	return not _route_for_action(actor, action).is_empty()
 
 func _world_item_push_plan(actor: GladeResident, action: String) -> Dictionary:
@@ -929,6 +1151,24 @@ func _arrive(actor: GladeResident) -> void:
 	var action := actor.intent
 	var event_before: Dictionary = events.front() if not events.is_empty() else {}
 	actor.last_action_result = "%s was unavailable on arrival." % action
+	if action == "return_home":
+		if actor.wanderlust_phase == WANDERLUST_RETURNING:
+			_finish_wanderlust_return(actor)
+		else:
+			actor.until = minute + 1
+		return
+	if action == "explore":
+		if actor.wanderlust_phase != WANDERLUST_OUTBOUND \
+				or _cell(actor.spot) != _cell(actor.wanderlust_destination):
+			actor.last_action_result = "The distant route ended early; heading home."
+			_begin_wanderlust_return(actor)
+			return
+		actor.wanderlust_phase = WANDERLUST_STAYING
+		actor.wanderlust_stay_until = minute + WANDERLUST_EXPLORATION_MINUTES
+		actor.until = minute + WANDERLUST_ACTION_MINUTES
+		actor.last_action_result = "Reached a distant part of the forest."
+		record("%s reached a distant part of the forest." % actor.label)
+		return
 	if MOVABLE_ITEM_PUSHES.has(action):
 		actor.until = minute + int(ACTIONS[action][2])
 		if not _push_movable_world_item(actor, action):
@@ -949,9 +1189,14 @@ func _arrive(actor: GladeResident) -> void:
 		visitor_tree_rustle.handled = true
 	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
 		return
+	var habitat_target := _habitat_target(actor, action)
+	if not habitat_target.is_empty() and _cell(actor.spot) != _cell(LANDMARKS[habitat_target]):
+		actor.until = minute + 4
+		return
 	var details: Array = ACTIONS[action]
 	actor.until = minute + int(details[2])
-	actor.last_action_result = "Reached %s." % actor.goal_target
+	actor.last_action_result = "Reached %s." % str(THOUGHT_LANDMARK_NAMES.get(habitat_target,
+		actor.goal_target))
 	var trace_action := ""
 	match action:
 		"forage", "graze":
@@ -1058,7 +1303,10 @@ func _arrive(actor: GladeResident) -> void:
 		"forage_insects":
 			actor.hunger = maxf(0.0, actor.hunger - 58.0)
 			trace_action = action
-			record("Moss caught an insect in the fern marsh.")
+			record("%s caught an insect in the fern marsh." % actor.label)
+		"survey_habitat":
+			if not habitat_target.is_empty():
+				record("%s watched the %s." % [actor.label, THOUGHT_LANDMARK_NAMES[habitat_target]])
 		"den":
 			trace_action = "nest" if actor is OWL_RESIDENT else "den"
 		"inspect_cairn":
@@ -1453,6 +1701,9 @@ func request_character_sound(cue: StringName, world_position: Vector2) -> void:
 	if _interactive and not _catching_up and can_process():
 		character_sound_requested.emit(cue, world_position)
 
+func _on_tall_grass_brushed(world_position: Vector2) -> void:
+	request_character_sound(&"leaf_rustle", world_position)
+
 func _unread_note() -> int:
 	for i in range(notes.size()):
 		if not notes[i].get("read", false):
@@ -1562,12 +1813,22 @@ func ready_for_decision(actor: GladeResident) -> bool:
 	return actor.trail.is_empty() and actor.until <= minute
 
 func activity(actor: GladeResident) -> String:
+	if actor.wanderlust_phase == WANDERLUST_RETURNING or actor.intent == "return_home":
+		return "Returning home after exploring"
+	if actor.wanderlust_phase == WANDERLUST_STAYING and actor.intent == "explore" \
+			and not ready_for_decision(actor):
+		return "Exploring a distant part of the forest"
 	if ready_for_decision(actor):
 		return "Waiting for the next decision"
 	if actor is POND_FISH:
 		return actor.pond_activity()
 	if not ACTIONS.has(actor.intent):
 		return "Taking in the morning"
+	var habitat_target := _habitat_target(actor, actor.intent)
+	if not habitat_target.is_empty():
+		var description := "Walking to" if not actor.trail.is_empty() else (
+			"Resting at" if actor.intent == "den" else "Watching")
+		return "%s the %s" % [description, THOUGHT_LANDMARK_NAMES[habitat_target]]
 	if not actor.trail.is_empty():
 		var names := {"home":"the hut", "garden":"the garden", "post":"the letter post",
 			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
@@ -1583,6 +1844,12 @@ func activity(actor: GladeResident) -> String:
 	return ACTIONS[actor.intent][1]
 
 func typical_schedule_hint(actor: GladeResident) -> String:
+	if HABITAT_RESIDENTS.has(actor.id):
+		var habitat: Dictionary = HABITAT_RESIDENTS[actor.id]
+		return "Usually watches the %s %s and rests at the %s." % [
+			THOUGHT_LANDMARK_NAMES[habitat.patrol],
+			"after dusk" if habitat.nocturnal else "in daylight",
+			THOUGHT_LANDMARK_NAMES[habitat.home]]
 	var schedule: Array = []
 	if actor is OWL_RESIDENT and bool(actor.get_meta("nocturnal_schedule", false)):
 		schedule = OWL_USUAL_SCHEDULE
@@ -1636,6 +1903,7 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 
 func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
+	var sightings := _awareness_sightings()  # Scanned once per request, shared by every resident.
 	for actor in cast:
 		if ready_only and not ready_for_decision(actor):
 			continue
@@ -1660,6 +1928,8 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			character["home"] = THOUGHT_LANDMARK_NAMES.home
 		if actor is OWL_RESIDENT:
 			character["home"] = "deep forest nest"
+		if HABITAT_RESIDENTS.has(actor.id):
+			character["home"] = THOUGHT_LANDMARK_NAMES[HABITAT_RESIDENTS[actor.id].home]
 		var context := {
 			"id": actor.id,
 			"name": actor.label,
@@ -1669,6 +1939,16 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			"offered_goals": offered_goals
 		}
 		context.merge(_thought_situation(actor), true)
+		context["surroundings"] = SituationalAwareness.summarize(sightings, actor.spot)
+		if not actor is POND_FISH:
+			var home_target := _wanderlust_home_target(actor)
+			context["wanderlust"] = {
+				"status": "ready" if actions.has("explore") else "building",
+				"progress_percent": roundi(100.0 * actor.wanderlust_progress / WANDERLUST_THRESHOLD),
+				"trait_multiplier": wanderlust_multiplier(actor),
+				"home": THOUGHT_LANDMARK_NAMES.get(home_target, "home"),
+				"minimum_distance_tiles": 20
+			}
 		if actions.has("sort_seeds"):
 			var seed_bed_index := garden_lifecycle.next_empty_bed()
 			if seed_bed_index >= 0:
@@ -1710,11 +1990,23 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
+	targets["explore"] = "distant woodland"
+	if HABITAT_RESIDENTS.has(actor.id):
+		targets["den"] = _habitat_target(actor, "den")
+		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
 	for action: String in MOVABLE_ITEM_PUSHES:
 		targets[action] = str(MOVABLE_ITEM_PUSHES[action].name)
 	if _visitor_tree_rustle_is_active():
 		targets["notice_rustle"] = "shaken_tree_%d" % int(visitor_tree_rustle.sequence)
 	return targets
+
+func _habitat_target(actor: GladeResident, action: String) -> String:
+	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if action == "den":
+		return habitat.get("home", "")
+	if action == "survey_habitat":
+		return habitat.get("patrol", "")
+	return ""
 
 func _thought_hunger_level(hunger: float) -> String:
 	if hunger >= 65.0:
@@ -1734,6 +2026,128 @@ func _thought_time_period() -> String:
 	if hour < 18:
 		return "afternoon"
 	return "evening"
+
+# --- Situational awareness -------------------------------------------------------------------
+# Each source returns sightings {"kind", "pos" (world-local), "name"?, "state"?}. SituationalAwareness
+# turns the ones near a resident into density words. To teach residents about a new kind of thing,
+# call register_awareness_source with a Callable that returns its sightings.
+var awareness_sources: Dictionary = {}
+
+# Meaning of the small-prop atlas row (source 1, y == LOCAL_PROPS_ROW), read from art/forest_props.png.
+# Update when that sprite row changes. Unlisted columns still count, under a generic kind.
+const AWARENESS_SMALL_PROPS := {
+	0: &"mushrooms", 1: &"logs", 2: &"rocks", 3: &"ferns", 4: &"logs", 5: &"mushrooms",
+	6: &"mushrooms", 7: &"mushrooms", 8: &"logs", 9: &"bushes", 10: &"ferns", 11: &"acorns",
+	12: &"rocks", 13: &"rocks", 14: &"cattails",
+}
+const AWARENESS_TREE_COLUMNS := [6, 8, 10, 12]
+
+func register_awareness_source(id: StringName, source: Callable) -> void:
+	awareness_sources[id] = source
+
+func _awareness_sightings() -> Array[Dictionary]:
+	if awareness_sources.is_empty():
+		_register_default_awareness_sources()
+	var sightings: Array[Dictionary] = []
+	for id: StringName in awareness_sources:
+		sightings.append_array(awareness_sources[id].call())
+	return sightings
+
+func _register_default_awareness_sources() -> void:
+	register_awareness_source(&"props", _awareness_props)
+	register_awareness_source(&"tiles", _awareness_tiles)
+	register_awareness_source(&"tall_grass", _awareness_tall_grass)
+	register_awareness_source(&"flowers", _awareness_flowers)
+	register_awareness_source(&"water", _awareness_water)
+	register_awareness_source(&"wildlife", _awareness_wildlife)
+	register_awareness_source(&"food", _awareness_food)
+
+func _awareness_cell_position(layer: TileMapLayer, cell: Vector2i) -> Vector2:
+	return to_local(layer.to_global(layer.map_to_local(cell)))
+
+func _awareness_props() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for prop: Dictionary in terrain.prop_feedback.props:
+		var pivot := prop.get("pivot") as Node2D
+		if pivot == null:
+			continue
+		var kind := &"trees" if prop.get("kind") == &"tree" else StringName(str(prop.get("kind", "")) + "s")
+		sightings.append({"kind": kind, "pos": to_local(pivot.global_position)})
+	return sightings
+
+func _awareness_tiles() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var forest := terrain.get_node("Forest") as TileMapLayer
+	for cell: Vector2i in forest.get_used_cells():
+		var atlas := forest.get_cell_atlas_coords(cell)
+		# Trees are 2x2 stamps; only the top-left tile counts so each tree is one sighting.
+		if atlas.y == 3 and atlas.x in AWARENESS_TREE_COLUMNS:
+			sightings.append({"kind": &"trees", "pos": _awareness_cell_position(forest, cell)})
+	for layer_name: String in ["ForestFloor", "OldGrowth", "PondBankPlantsAndStones"]:
+		var layer := terrain.get_node(layer_name) as TileMapLayer
+		for cell: Vector2i in layer.get_used_cells():
+			var source_id := layer.get_cell_source_id(cell)
+			var atlas := layer.get_cell_atlas_coords(cell)
+			var kind: StringName = &"undergrowth"
+			if layer_name == "OldGrowth":
+				kind = &"old_growth"
+			elif source_id == 1 and atlas.y == GLADE_TERRAIN.LOCAL_PROPS_ROW:
+				kind = AWARENESS_SMALL_PROPS.get(atlas.x, &"plants")
+			elif source_id == 0 and atlas.y == 8 and atlas.x in [10, 11]:
+				kind = &"logs"
+			sightings.append({"kind": kind, "pos": _awareness_cell_position(layer, cell)})
+	return sightings
+
+func _awareness_tall_grass() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for patch: Variant in terrain.tall_grass.patch_sprites:
+		var sprite := patch as Sprite2D
+		if sprite != null and sprite.visible:
+			sightings.append({"kind": &"tall_grass", "pos": to_local(sprite.global_position),
+				"name": "tall grass patch"})
+	return sightings
+
+func _awareness_flowers() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var layer: TileMapLayer = terrain.flower_stewardship_layer
+	if layer != null:
+		for cell: Vector2i in layer.get_used_cells():
+			sightings.append({"kind": &"flowers", "pos": _awareness_cell_position(layer, cell)})
+	return sightings
+
+func _awareness_water() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	var brook := terrain.get_node("Brook") as TileMapLayer
+	for cell: Vector2i in brook.get_used_cells():
+		sightings.append({"kind": &"water", "pos": _awareness_cell_position(brook, cell),
+			"name": "brook water"})
+	var pond := terrain.get_node("Pond") as Sprite2D
+	var step := int(GLADE_TERRAIN.TILE_SIZE)
+	var bounds := GLADE_TERRAIN.POND.ART_BOUNDS
+	for x in range(0, bounds.size.x, step):
+		for y in range(0, bounds.size.y, step):
+			sightings.append({"kind": &"water", "name": "pond water",
+				"pos": to_local(pond.to_global(Vector2(x, y) + Vector2(step, step) / 2.0))})
+	return sightings
+
+func _awareness_wildlife() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	if ambient_wildlife != null:
+		for insect: Variant in ambient_wildlife.insects:
+			sightings.append({"kind": &"insects", "pos": insect.spot})
+	if firefly_lights != null and firefly_lights.visible:
+		for firefly: Variant in firefly_lights.fireflies:
+			if firefly.light != null and firefly.light.energy > 0.0:
+				sightings.append({"kind": &"fireflies", "pos": to_local(firefly.light.global_position)})
+	return sightings
+
+func _awareness_food() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for food_id: String in FOOD.values():
+		if int(foods.get(food_id, 0)) > 0 and LANDMARKS.has(food_id):
+			sightings.append({"kind": &"food", "pos": LANDMARKS[food_id],
+				"name": str(THOUGHT_LANDMARK_NAMES.get(food_id, food_id)), "state": "stocked"})
+	return sightings
 
 func _thought_nearby(actor: GladeResident) -> Dictionary:
 	var places: Array[String] = []
@@ -1776,7 +2190,7 @@ func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
 			continue
 		var bond := _bond_score(actor, peer)
 		if bond > 0:
-			relationships.append({"resident": peer.label, "familiarity": bond})
+			relationships.append({"id": peer.id, "resident": peer.label, "familiarity": bond})
 	return relationships
 
 func _thought_location(actor: GladeResident) -> Dictionary:
@@ -1788,6 +2202,10 @@ func _thought_location(actor: GladeResident) -> Dictionary:
 		place = "deep forest nest"
 	elif actor is OWL_RESIDENT and actor.goal_target == OWL_GOAL_TARGETS.den:
 		place = "trail toward the deep forest nest"
+	elif HABITAT_RESIDENTS.has(actor.id):
+		var home: String = HABITAT_RESIDENTS[actor.id].home
+		if actor.spot.distance_to(LANDMARKS[home]) <= 24.0:
+			place = THOUGHT_LANDMARK_NAMES[home]
 	return {"region": region, "place": place}
 
 func _thought_situation(actor: GladeResident) -> Dictionary:
@@ -2050,6 +2468,12 @@ func persist() -> bool:
 			"last_item_action": actor.last_item_action,
 			"last_action_result": actor.last_action_result,
 			"visitor_disturbance_sequence": actor.visitor_disturbance_sequence,
+			"wanderlust_progress": actor.wanderlust_progress,
+			"wanderlust_phase": actor.wanderlust_phase,
+			"wanderlust_destination_x": actor.wanderlust_destination.x,
+			"wanderlust_destination_y": actor.wanderlust_destination.y,
+			"wanderlust_stay_until": actor.wanderlust_stay_until,
+			"wanderlust_trips": actor.wanderlust_trips,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
 			actors[actor.id].merge(actor.capture_pond_state())
@@ -2087,7 +2511,8 @@ func persist() -> bool:
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
 		"home_visit_open": home_visit_open,
-		"actors": actors, "saved_at": Time.get_unix_time_from_system()})
+		"actors": actors, "wanderlust_seed": wanderlust_seed,
+		"saved_at": Time.get_unix_time_from_system()})
 	return save_ok
 
 func _restore(saved: Dictionary) -> void:
@@ -2154,6 +2579,25 @@ func _restore(saved: Dictionary) -> void:
 		actor.goal_target = str(state.get("goal_target", ACTIONS[actor.intent][0] if ACTIONS.has(actor.intent) else ""))
 		actor.until = int(state.until)
 		actor.hunger = float(state.hunger)
+		var saved_wanderlust_progress: Variant = state.get("wanderlust_progress", 0.0)
+		if _finite_number(saved_wanderlust_progress):
+			actor.wanderlust_progress = clampf(float(saved_wanderlust_progress), 0.0,
+				WANDERLUST_THRESHOLD)
+		var saved_wanderlust_phase: Variant = state.get("wanderlust_phase", "")
+		if saved_wanderlust_phase is String and saved_wanderlust_phase in ["", WANDERLUST_OUTBOUND,
+				WANDERLUST_STAYING, WANDERLUST_RETURNING, WANDERLUST_RETURN_AFTER_ACTION]:
+			actor.wanderlust_phase = saved_wanderlust_phase
+		var saved_destination_x: Variant = state.get("wanderlust_destination_x", 0.0)
+		var saved_destination_y: Variant = state.get("wanderlust_destination_y", 0.0)
+		if _finite_number(saved_destination_x) and _finite_number(saved_destination_y):
+			actor.wanderlust_destination = Vector2(float(saved_destination_x),
+				float(saved_destination_y))
+		var saved_stay_until: Variant = state.get("wanderlust_stay_until", -1)
+		if _is_exact_integer_variant(saved_stay_until):
+			actor.wanderlust_stay_until = int(saved_stay_until)
+		var saved_trips: Variant = state.get("wanderlust_trips", 0)
+		if _is_exact_integer_variant(saved_trips):
+			actor.wanderlust_trips = maxi(0, int(saved_trips))
 		var thought_history: Array = state.get("thought_history", [])
 		actor.restore_thought(str(state.get("thought", actor.thought)), thought_history)
 		var companion_id: Variant = state.get("last_companion_id")
@@ -2182,7 +2626,52 @@ func _restore(saved: Dictionary) -> void:
 		for point: Array in state.get("trail", []):
 			actor.trail.append(Vector2(point[0], point[1]))
 	_reroute_restored_trails()
+	_restore_wanderlust_routes()
 	_normalize_relationships()
+
+func _restore_wanderlust_routes() -> void:
+	for actor: GladeResident in cast:
+		if actor is POND_FISH or actor.wanderlust_phase.is_empty():
+			continue
+		if actor.wanderlust_phase == WANDERLUST_OUTBOUND:
+			var destination_cell := _cell(actor.wanderlust_destination)
+			if not GLADE_TERRAIN.WORLD_BOUNDS.has_point(actor.wanderlust_destination) \
+					or not map_grid.region.has_point(destination_cell) \
+					or map_grid.is_point_solid(destination_cell) \
+					or actor.wanderlust_destination.distance_to(_wanderlust_home_position(actor)) \
+						< WANDERLUST_MIN_DISTANCE:
+				_begin_wanderlust_return(actor)
+				continue
+			var route := map_grid.get_point_path(_cell(actor.spot), destination_cell)
+			if route.is_empty():
+				actor.last_action_result = "The distant route was blocked; heading home."
+				_begin_wanderlust_return(actor)
+			else:
+				actor.intent = "explore"
+				actor.goal_activity = str(ACTIONS.explore[1])
+				actor.goal_target = "distant woodland (%d, %d)" % [destination_cell.x,
+					destination_cell.y]
+				actor.trail.assign(Array(route).slice(1))
+				if actor.trail.is_empty():
+					_arrive(actor)
+		elif actor.wanderlust_phase == WANDERLUST_STAYING:
+			if _cell(actor.spot) != _cell(actor.wanderlust_destination) \
+					or actor.wanderlust_stay_until < 0:
+				_begin_wanderlust_return(actor)
+			else:
+				actor.intent = "explore"
+		elif actor.wanderlust_phase == WANDERLUST_RETURNING:
+			actor.intent = "return_home"
+			actor.trail.clear()
+			_begin_wanderlust_return(actor)
+		elif actor.wanderlust_phase == WANDERLUST_RETURN_AFTER_ACTION:
+			if not actor.trail.is_empty():
+				var destination := _route_for_action(actor, actor.intent)
+				if destination.is_empty():
+					actor.trail.clear()
+					actor.until = minute
+				else:
+					actor.trail.assign(Array(destination).slice(1))
 
 func _reroute_restored_trails() -> void:
 	for actor: GladeResident in cast:

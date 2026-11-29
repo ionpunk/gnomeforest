@@ -16,6 +16,11 @@ function Resolve-Godot {
 }
 
 $executable = Resolve-Godot
+# Stamp the commit so builds without .git still show it in the HUD (see scripts/build_revision.gd).
+$revision = & git -C $projectRoot rev-parse HEAD 2>$null
+if ($LASTEXITCODE -eq 0 -and $revision) {
+    Set-Content -LiteralPath (Join-Path $projectRoot 'build_revision.txt') -Value $revision.Trim() -Encoding ascii
+}
 Write-Host "Launching game from $projectRoot"
 # The import step can return a non-zero code even when it succeeds, so it never blocks launch.
 & $executable --headless --path $projectRoot --import | Out-Null

@@ -1,0 +1,101 @@
+{
+  "ticket": "https://github.com/ionpunk/gnomeworld/issues/112",
+  "pipeline": "Local ComfyUI 0.46.0, SDXL Base and Pixel Art XL",
+  "preparation": "Sampled background color key, whole-canvas nearest-neighbor downsampling, edge matting, and isolated-pixel removal",
+  "animation": "One readable pose per resident pending a directional pixel-art workflow tracked at https://github.com/ionpunk/gnomeworld/issues/212",
+  "sprites": {
+    "scratchy.png": {
+      "raw_local_path": ".development/sprite-generator/batch-ifjfbjao/raw/batch-ifjfbjao-03.png",
+      "candidate_count": 4,
+      "seed": 13796387534756874667,
+      "source_size": [
+        768,
+        768
+      ],
+      "alpha_bounds": [
+        2,
+        2,
+        28,
+        30
+      ],
+      "prompt": "solid bright magenta chroma key background, one isolated small gray tabby cat, full body standing on all four paws, upright curled tail, cute top-down isometric 16 bit pixel sprite, isolated object on a flat magenta color field, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, no scene, no scenery, no environmental backdrop, no ground plane, flat uniform solid bright magenta background only for color keying, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "sha256": "392a027013c54561439aed7783f49381f43f839bba90969c812ddc787d6f99d8",
+      "settings": {
+        "checkpoint": "sd_xl_base_1.0.safetensors",
+        "lora": "pixel-art-xl.safetensors",
+        "lora_strength_model": 0.85,
+        "lora_strength_clip": 0.85,
+        "steps": 16,
+        "cfg": 6.5,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "target_size": [
+          32,
+          32
+        ]
+      }
+    },
+    "wolfy.png": {
+      "raw_local_path": ".development/sprite-generator/batch-3ceed48s/raw/batch-3ceed48s-03.png",
+      "candidate_count": 4,
+      "seed": 3219715042798779087,
+      "source_size": [
+        768,
+        768
+      ],
+      "alpha_bounds": [
+        2,
+        1,
+        30,
+        31
+      ],
+      "prompt": "a single original ash-grey timber wolf resident, whole four-legged wolf standing, long charcoal muzzle, thick silvery neck ruff, long legs and a low bushy tail, facing toward bottom right at a top-down three-quarter angle, gentle woodland simulation character, compact legible long silhouette, chunky muted pixel art clusters, no clothes or accessories or shadow, subject fills roughly 80 percent of frame with clear margin around the complete ears paws and tail, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, no scene, no scenery, no environmental backdrop, no ground plane, flat uniform solid light cream background only for color keying, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "sha256": "feb25eea6e6cb981c76fe491f5dc1427721e3e828684ea4402fd92b926f77a81",
+      "settings": {
+        "checkpoint": "sd_xl_base_1.0.safetensors",
+        "lora": "pixel-art-xl.safetensors",
+        "lora_strength_model": 0.85,
+        "lora_strength_clip": 0.85,
+        "steps": 16,
+        "cfg": 6.5,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "target_size": [
+          32,
+          32
+        ]
+      }
+    },
+    "rowan.png": {
+      "raw_local_path": ".development/sprite-generator/batch-fue72he9/raw/batch-fue72he9-01.png",
+      "candidate_count": 4,
+      "seed": 2965858055250356330,
+      "source_size": [
+        768,
+        768
+      ],
+      "alpha_bounds": [
+        8,
+        6,
+        26,
+        27
+      ],
+      "prompt": "one small red fox animal in full side profile, sitting on its hind legs with pointed ears black paws and a long thick tail curled around both front paws, natural orange red fur and white chin and tail tip, isolated on a single flat solid vivid magenta field, no clothing, simple 16 bit pixel art character icon, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, no scene, no scenery, no environmental backdrop, no ground plane, flat uniform solid bright magenta background only for color keying, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "sha256": "a19a87c1a8d118533a0d877996b484f29874bc86215f51a99936a1beb7bba1d8",
+      "settings": {
+        "checkpoint": "sd_xl_base_1.0.safetensors",
+        "lora": "pixel-art-xl.safetensors",
+        "lora_strength_model": 0.85,
+        "lora_strength_clip": 0.85,
+        "steps": 16,
+        "cfg": 6.5,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "target_size": [
+          32,
+          32
+        ]
+      }
+    }
+  }
+}

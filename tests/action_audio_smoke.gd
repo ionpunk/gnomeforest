@@ -20,6 +20,7 @@ func _check_audio() -> bool:
 	world.open_world(directory)
 	world.set_process(false)
 	world.terrain.prop_feedback.set_process(false)
+	world.terrain.tall_grass.set_process(false)
 	var audio := world.get_node("ActionAudio") as ACTION_AUDIO
 	check(audio.bus == &"SFX" and audio.flute_player.bus == &"SFX"
 		and AudioServer.get_bus_index(&"SFX") >= 0 and audio.max_polyphony == 1
@@ -52,7 +53,9 @@ func _check_audio() -> bool:
 	check(not audio.play_cue(&"clover_nibble", Vector2.ZERO), "the same cue has a longer repetition limit")
 	var visitor_tree := _prop_spot(world.terrain.prop_feedback, &"tree")
 	world.terrain.prop_feedback.interact_at(visitor_tree, &"visitor")
-	check(not audio.playing, "visitor prop clicks do not play character cues")
+	check(audio.playing and audio.stream == ACTION_AUDIO._streams[&"tree_shake"],
+		"visitor tree clicks play the quiet scenery cue")
+	await _wait_milliseconds(ACTION_AUDIO.MIN_CUE_GAP_MS + 60)
 	var tree_spot := _prop_spot(world.terrain.prop_feedback, &"tree", 1)
 	pip.spot = tree_spot
 	world.terrain.prop_feedback.step_contacts([pip])
@@ -75,6 +78,32 @@ func _check_audio() -> bool:
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	world.request_character_sound(&"meal", Vector2.ZERO)
 	check(audio.playing and audio.stream == ACTION_AUDIO._streams[&"meal"], "the world can request a cue after resuming")
+	await _wait_milliseconds(ACTION_AUDIO.REPEAT_GAP_MS + 60)
+	var grass := world.terrain.tall_grass
+	var resident: GladeResident = world.cast[0]
+	var original_cast: Array[GladeResident] = world.cast.duplicate()
+	world.cast.clear()
+	world.cast.append(resident)
+	var grass_sprite: Sprite2D = grass.patch_sprites[0]
+	var trails := world.terrain.get_node("Trails") as TileMapLayer
+	var route_cell := Vector2i.ZERO
+	for direction: Vector2i in grass.DIRECTIONS:
+		if trails.get_cell_source_id(grass.patch_cells[0] + direction) >= 0:
+			route_cell = grass.patch_cells[0] + direction
+			break
+	var route_position := Vector2(route_cell * 32) + Vector2(16, 16)
+	resident.position = route_position + Vector2(-80, 0)
+	grass._process(0.4)
+	resident.position = route_position
+	grass._process(0.016)
+	check(audio.playing and audio.stream == ACTION_AUDIO._streams[&"leaf_rustle"]
+		and audio.global_position.is_equal_approx(grass_sprite.global_position),
+		"a resident brushing tall grass plays one positional rustle")
+	var first_rustle_time: int = audio._last_cue_ms[&"leaf_rustle"]
+	grass._process(0.016)
+	check(audio._last_cue_ms[&"leaf_rustle"] == first_rustle_time,
+		"a resident staying beside one grass patch does not repeat the cue every frame")
+	world.cast.assign(original_cast)
 	world.free()
 	return true
 

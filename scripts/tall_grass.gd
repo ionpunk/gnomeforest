@@ -1,6 +1,8 @@
 class_name GladeTallGrass
 extends Node2D
 
+signal resident_brushed(world_position: Vector2)
+
 const TERRAIN := preload("res://scripts/glade_terrain.gd")
 const TALL_GRASS_SHEET := preload("res://art/tall_grass.png")
 const PATCH_ZONES: Array[Rect2i] = [
@@ -101,6 +103,8 @@ func _process(delta: float) -> void:
 	for index in patch_sprites.size():
 		var sprite: Sprite2D = patch_sprites[index]
 		if _resident_near(sprite.global_position, actors):
+			if _state[index] != PatchState.BRUSHED:
+				resident_brushed.emit(sprite.global_position)
 			_state[index] = PatchState.BRUSHED
 			_elapsed[index] = 0.0
 			sprite.frame = BRUSHED_FRAME

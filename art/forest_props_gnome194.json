@@ -1,0 +1,451 @@
+{
+  "ticket": "GNOME-194",
+  "source_atlas": "art/forest_props.png",
+  "source_atlas_size": [
+    480,
+    224
+  ],
+  "tile_size": 32,
+  "inventory": [
+    {
+      "asset": "cedar",
+      "atlas_cell": [
+        3,
+        0
+      ],
+      "atlas_pixel_origin": [
+        96,
+        0
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-bmbdxc0e-03",
+      "batch_id": "batch-bmbdxc0e",
+      "seed": 6773301661834605219,
+      "prompt": "pixel art game sprite, one complete isolated mature cedar tree, broad tiered evergreen canopy with dark blue-green scale-like foliage, short sturdy brown trunk exposed at base, top-down three-quarter view, full subject centered with generous margins, 96 pixel native scale, crisp chunky pixel clusters, restrained forest palette, no face, no eyes, no scenery, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/cedar.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        12,
+        6,
+        84,
+        90
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "oak",
+      "atlas_cell": [
+        0,
+        0
+      ],
+      "atlas_pixel_origin": [
+        0,
+        0
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-hqxue65f-02",
+      "batch_id": "batch-hqxue65f",
+      "seed": 3402545508876884556,
+      "prompt": "single mature broadleaf oak tree game sprite, centered alone, full tree silhouette from rounded dense dark olive leaf crown down to a thick warm brown trunk with visible roots ending near the bottom edge, canopy fills the upper two thirds and the trunk remains visible in the lower third, full subject clearly inside image with several pixels of margin, realistic natural oak branches, crisp chunky pixel clusters, no face, no extra trees, no collage, no flowers, no grass, no ground shadow, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/oak.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        10,
+        3,
+        87,
+        92
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "redwood",
+      "atlas_cell": [
+        0,
+        3
+      ],
+      "atlas_pixel_origin": [
+        0,
+        96
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-wzfczznl-01",
+      "batch_id": "batch-wzfczznl",
+      "seed": 9051319850385800611,
+      "prompt": "one complete isolated coastal redwood tree seen from a high three-quarter view, tall upright open layered crown of dark deep green foliage with horizontal branch tiers, straight prominent reddish brown trunk visible through the lower canopy, natural narrow vertical silhouette, full subject centered with margin, crisp hard edged pixel clusters, no face, no landscape, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/redwood.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        7,
+        4,
+        90,
+        90
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "willow",
+      "atlas_cell": [
+        6,
+        0
+      ],
+      "atlas_pixel_origin": [
+        192,
+        0
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-t5wfkm46-01",
+      "batch_id": "batch-t5wfkm46",
+      "seed": 14326911140804044213,
+      "prompt": "one complete isolated mature weeping willow tree seen from a high three-quarter view, a wide rounded canopy of long drooping willow branch curtains hanging around a clearly visible warm brown trunk, soft layered muted moss green narrow leaves, elegant downturned branches, gently irregular teardrop silhouette, full subject centered with margins, crisp hard edged pixels, no face, no scenery, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/willow.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        4,
+        1,
+        92,
+        94
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "spruce",
+      "atlas_cell": [
+        12,
+        0
+      ],
+      "atlas_pixel_origin": [
+        384,
+        0
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-7o_z_2a4-04",
+      "batch_id": "batch-7o_z_2a4",
+      "seed": 13212064093590445664,
+      "prompt": "one complete isolated black spruce tree seen from a high three-quarter view, tall narrow pointed pyramidal evergreen silhouette with clearly separated layered drooping branch whorls, deep blue-green needle clusters, tiny dark brown trunk base, entire tree visible centered with margin, crisp chunky pixel-art clusters and clear silhouette, no face, no snow, no landscape, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/spruce.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        20,
+        8,
+        72,
+        91
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "birch",
+      "atlas_cell": [
+        9,
+        0
+      ],
+      "atlas_pixel_origin": [
+        288,
+        0
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "3x3 32px cells; unchanged",
+      "selected_candidate": "batch-nnm3uttn-04",
+      "batch_id": "batch-nnm3uttn",
+      "seed": 7542644732054016999,
+      "prompt": "one complete isolated mature silver birch tree seen from a high three-quarter view, slim pale ivory trunk with a few dark horizontal bark marks, light yellow-green small leaves forming an airy irregular canopy around thin branches, graceful narrow trunk and asymmetric rounded crown, full sprite centered with margins, crisp hard-edged pixel clusters, no face, no landscape, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/birch.png",
+      "final_sprite_size": [
+        96,
+        96
+      ],
+      "final_alpha_bbox": [
+        21,
+        6,
+        69,
+        91
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample to 96x96, edge matting, isolated-speck removal."
+    },
+    {
+      "asset": "snag",
+      "atlas_cell": [
+        3,
+        3
+      ],
+      "atlas_pixel_origin": [
+        96,
+        96
+      ],
+      "atlas_region_size": [
+        96,
+        96
+      ],
+      "consumer": "scripts/glade_terrain.gd LOCAL_TREES -> scripts/glade_prop_feedback.gd _extract_trees",
+      "navigation_footprint": "existing 3x3 reserved footprint; unchanged",
+      "selected_candidate": "batch-4q7p6nj2-04",
+      "batch_id": "batch-4q7p6nj2",
+      "seed": 2458586375990393986,
+      "prompt": "one small isolated low forest-floor stickpile and root tangle prop, a compact knot of a few twisted exposed dark brown roots and short broken sticks with tiny moss accents, viewed from a high three-quarter angle, about one quarter of the canvas width and height, clearly much smaller than a tree, neat readable compact silhouette, centered with broad empty margins, crisp chunky pixels, no stump, no face, no ground plane, no shadow, pixel art, one standalone woodland game asset, single complete subject in the center of the canvas, generous empty margins, flat uniform solid bright cyan background that contrasts with the sprite, crisp chunky pixel clusters, simple woodland palette, no cast shadow",
+      "negative_prompt": "multiple objects, collage, landscape, ground plane, cropped subject, perspective horizon, blurry, photorealistic, smooth gradients, text, watermark, checkerboard, sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame",
+      "checkpoint": "sd_xl_base_1.0.safetensors",
+      "lora": "pixel-art-xl.safetensors",
+      "lora_strength_model": 0.85,
+      "lora_strength_clip": 0.85,
+      "steps": 16,
+      "cfg": 6.5,
+      "sampler": "euler",
+      "scheduler": "normal",
+      "raw_source_size": [
+        768,
+        768
+      ],
+      "batch_target_size": [
+        96,
+        96
+      ],
+      "final_sprite": "art/forest_props_gnome194/snag.png",
+      "final_sprite_size": [
+        32,
+        32
+      ],
+      "final_alpha_bbox": [
+        6,
+        4,
+        26,
+        28
+      ],
+      "preparation": "Corner color-key, whole-image nearest-neighbor downsample from the 768x768 source to native 32x32, edge matting, isolated-speck removal; pack at native scale, centered horizontally at y=58 within the 96x96 slot."
+    }
+  ],
+  "atlas_change_scope": {
+    "tree_and_snag_regions": [
+      {
+        "atlas_cell": [
+          0,
+          0
+        ],
+        "pixel_rect": [
+          0,
+          0,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          3,
+          0
+        ],
+        "pixel_rect": [
+          96,
+          0,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          0,
+          3
+        ],
+        "pixel_rect": [
+          0,
+          96,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          6,
+          0
+        ],
+        "pixel_rect": [
+          192,
+          0,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          12,
+          0
+        ],
+        "pixel_rect": [
+          384,
+          0,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          9,
+          0
+        ],
+        "pixel_rect": [
+          288,
+          0,
+          96,
+          96
+        ]
+      },
+      {
+        "atlas_cell": [
+          3,
+          3
+        ],
+        "pixel_rect": [
+          96,
+          96,
+          96,
+          96
+        ]
+      }
+    ],
+    "all_other_pixels_unchanged": true
+  },
+  "batch_settings_note": "ComfyUI 0.46.0, SDXL Base 1.0, Pixel Art XL LoRA; raw renders and rejected trial batches are preserved locally under .development/sprite-generator/."
+}

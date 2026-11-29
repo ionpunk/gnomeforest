@@ -1,0 +1,56 @@
+{
+  "_note": "Proposed Wild Deep villagers (2026-11-28). 'sprite' is the walk-sheet description (no hand-held props, short); 'prop' is added only to the concept art. Backstories: docs/characters.md",
+  "cast": {
+    "grum_ashbark": {
+      "role": "adult male",
+      "sprite": "a stout gnome miner with a bushy brown beard, a leather cap with a small brass lamp, a slate-blue work shirt, a brown leather apron, grey trousers and heavy boots",
+      "prop": "holding a pickaxe over one shoulder"
+    },
+    "alder_quill": {
+      "role": "adult male",
+      "sprite": "a tall thin gnome with round spectacles, a short neat ginger beard, a teal coat with brass buttons, a long moss-green scarf, a flat cap with a feather and brown boots",
+      "prop": "a leather satchel of letters at his hip"
+    },
+    "tobias_mossback": {
+      "role": "adult male",
+      "sprite": "a very old gnome with a long white beard and bushy white eyebrows, a yellow wide-brim rain hat, a grey-green oilskin coat and tall brown boots",
+      "prop": "leaning on a walking stick, a small lantern at his belt"
+    },
+    "marigold_burrowes": {
+      "role": "adult female",
+      "sprite": "a plump cheerful female gnome with rosy cheeks, a wide straw hat with a flower band, a lavender dress, a cream apron with big pockets and brown boots",
+      "prop": "carrying a basket of herbs"
+    },
+    "wren_cobblestitch": {
+      "role": "adult female",
+      "sprite": "a slim female gnome with short black hair, a red polka-dot headscarf, a patchwork shawl in many colours over a navy dress, a yellow measuring tape around her neck and brown shoes",
+      "prop": "a pincushion on her wrist"
+    },
+    "hazel_underhill": {
+      "role": "adult female (elder)",
+      "sprite": "a short stout grandmother gnome lady with big pointy ears, a round button nose, rosy cheeks and no beard, a very tall droopy dusty-rose pointed hat with silver hair peeking out, round glasses, a soft grey wool shawl over a plum dress and brown boots",
+      "prop": "leaning on a wooden cane",
+      "neg_extra": "beard, mustache, whiskers, wizard, man, male, tall, slender, human proportions, round hat, bonnet"
+    },
+    "pebble_ashbark": {
+      "role": "child male",
+      "sprite": "a small gnome boy child with freckles, a too-big brown miner's cap, a rust-orange sweater, grey short trousers and brown boots",
+      "prop": "holding a smooth round stone"
+    },
+    "fen_quill": {
+      "role": "child male",
+      "sprite": "a small gnome boy child with messy blond hair, a green acorn-cap hat, a cream shirt with muddy knees, olive shorts and oversized brown wellington boots",
+      "prop": "holding a small wooden stick"
+    },
+    "posy_burrowes": {
+      "role": "child female",
+      "sprite": "a small gnome girl child with two ginger pigtails, a crown of yellow daisies, a sunny yellow dress, white stockings and brown shoes",
+      "prop": "holding a tiny watering can"
+    },
+    "juni_cobblestitch": {
+      "role": "child female",
+      "sprite": "a very small gnome girl child with dark hair, a lavender knitted hat with two little pom-poms, an oversized cream cardigan, a red skirt and little brown boots",
+      "prop": "hugging a patchwork rag doll"
+    }
+  }
+}

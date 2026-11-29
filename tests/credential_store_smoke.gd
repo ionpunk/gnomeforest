@@ -4,12 +4,14 @@ const GLADE := preload("res://glade.tscn")
 
 class FakeStore extends GladeCredentialStore:
 	var entries: Dictionary[String, String] = {}
+	var calls: Array[Dictionary] = []
 	var fail_operation := ""
 
 	func is_supported() -> bool:
 		return true
 
 	func _run(action: String, target: String, secret := "") -> String:
+		calls.append({"action": action, "target": target})
 		last_error = ""
 		if not fail_operation.is_empty() and action.contains(fail_operation):
 			last_error = "This process has no Windows logon credential session (Win32 1312)."
@@ -26,11 +28,15 @@ var passed := 0
 var failed := 0
 
 func _initialize() -> void:
+	await process_frame
+	var fake_checks_passed := _check_fake_store()
+	check(fake_checks_passed, "fake target and settings checks completed")
+	if not fake_checks_passed:
+		_finish()
+		return
 	if OS.get_cmdline_user_args().has("--windows-credential-manager"):
 		_check_windows_store()
 		return
-	await process_frame
-	check(_check_fake_store(), "fake target and settings checks completed")
 	_finish()
 
 func _check_fake_store() -> bool:
@@ -40,10 +46,12 @@ func _check_fake_store() -> bool:
 	check(store.store_key("app-test-key"), "seeds the fake app target")
 	check(store.store_key("target-test-key", target) and store.load_key(target) == "target-test-key",
 		"stores and loads a separate target")
+	check(store.calls.back().get("target") == target, "forwards the requested target to the load bridge")
 	check(store.store_key("replacement-test-key", target) and store.load_key(target) == "replacement-test-key",
 		"replaces the separate target")
 	check(store.clear_key(target) and store.load_key(target).is_empty() and store.load_key() == "app-test-key",
 		"clears only the requested target")
+	check(store.calls[-3].get("target") == target, "forwards the requested target to the clear bridge")
 	check(store.store_key("", target) and store.load_key() == "app-test-key",
 		"an empty value also clears only the requested target")
 	var directory := "user://credential-settings-%d" % Time.get_ticks_usec()
@@ -93,7 +101,7 @@ func _check_fake_store() -> bool:
 	for filename in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(filename))
 	DirAccess.remove_absolute(directory)
-	return true
+	return failed == 0
 
 func _open_glade(directory: String, store: GladeCredentialStore) -> Control:
 	var glade := GLADE.instantiate() as Control

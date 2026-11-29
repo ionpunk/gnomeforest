@@ -10,6 +10,7 @@ const INTERIOR_TILES := {
 	"moonlit_clearing": Vector2(29, 24),
 	"birch_grove": Vector2(8, -6),
 	"flower_opening": Vector2(10, 13), "fern_marsh": Vector2(18, 13), "pond": Vector2(23, 3),
+	"lanternfold": Vector2(44, 7), "dewmeadow": Vector2(7, 22),
 }
 
 var failed := 0
@@ -67,6 +68,7 @@ func _check_minimap() -> bool:
 	pointer.pressed = true
 	pointer.position = pond_map_point
 	map._gui_input(pointer)
+	await create_timer(0.4).timeout
 	check(requested.size() == 1 and requested[0].is_equal_approx(pond_point)
 		and glade.camera.position.is_equal_approx(pond_point), "clicking inside the pond focuses the real camera")
 	var drag := InputEventMouseMotion.new()
@@ -74,6 +76,7 @@ func _check_minimap() -> bool:
 	var western_point := Vector2(-6, 7) * TERRAIN.TILE_SIZE
 	drag.position = map._map_point(western_point, bounds, inner)
 	map._gui_input(drag)
+	await create_timer(0.4).timeout
 	check(requested.size() == 2 and requested[1].is_equal_approx(western_point)
 		and glade.camera.position.is_equal_approx(western_point), "dragging across region outlines keeps panning the real camera")
 	pointer.pressed = false

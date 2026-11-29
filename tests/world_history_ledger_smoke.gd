@@ -27,7 +27,7 @@ func _check_schema_cap_and_restore() -> void:
 	_check(not ledger.append_record("duplicate", "stump_meeting", 5, ["himp", "himp"]),
 		"duplicate participants are rejected")
 	_check(not ledger.append_record("too-many", "resident_milestone", 5,
-		["himp", "pip", "bramble", "moss", "ripple", "owl", "himp"]),
+		["himp", "pip", "bramble", "moss", "ripple", "owl", "scratchy", "wolfy", "rowan", "himp"]),
 		"participant count is bounded")
 	_check(not ledger.append_record("negative", "resident_milestone", -1),
 		"negative day is rejected")

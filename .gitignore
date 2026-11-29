@@ -2,3 +2,4 @@
 .development/
 *.tmp
 __pycache__/
+build_revision.txt

@@ -196,6 +196,11 @@ func _setup_ambience_eq() -> void:
 	AudioServer.add_bus_effect(bus_index, ambience_eq)
 
 func _handle_map_pointer(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT 			and world.terrain != null and world.terrain.village != null:
+		var screen_point := Vector2i(get_viewport().get_mouse_position())
+		if world.terrain.village.open_chooser(world.get_global_mouse_position(), screen_point):
+			camera.suppress_pending_click()
+			return
 	if world.terrain != null and world.terrain.prop_feedback.handle_pointer(event):
 		camera.suppress_pending_click()
 	camera.handle_pointer(event)
@@ -241,6 +246,16 @@ func _build_ui() -> void:
 	minimap.offset_top = -162
 	minimap.offset_right = -18
 	minimap.offset_bottom = -18
+
+	var revision_label := _label(BuildRevision.label_text(), 11, MUTED)
+	revision_label.name = "BuildRevision"
+	revision_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	revision_label.modulate.a = 0.7
+	hud.add_child(revision_label)
+	revision_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	revision_label.offset_left = 20
+	revision_label.offset_top = -17
+	revision_label.offset_bottom = -2
 
 	var follow_status := CenterContainer.new()
 	follow_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -486,8 +501,8 @@ func _open_home_visit(restoring := false) -> void:
 		home_visit_previous_follow = null
 	camera.stop_observing()
 	camera.set_process_unhandled_key_input(false)
-	camera.zoom = Vector2.ONE * clampf(maxf(camera.zoom.x, 3.2), GLADE_CAMERA.MIN_ZOOM, GLADE_CAMERA.MAX_ZOOM)
-	camera.focus_on(GladeWorld.LANDMARKS.home)
+	camera.focus_on(GladeWorld.LANDMARKS.home,
+		clampf(maxf(camera.zoom.x, 3.2), GLADE_CAMERA.MIN_ZOOM, GLADE_CAMERA.MAX_ZOOM))
 	world.home_visit_open = true
 	home_visit_layer.show()
 	_refresh_home_visit()
@@ -501,11 +516,10 @@ func _close_home_visit() -> void:
 	world.home_visit_open = false
 	home_visit_layer.hide()
 	camera.set_process_unhandled_key_input(true)
-	camera.zoom = home_visit_previous_camera_zoom
 	if is_instance_valid(home_visit_previous_follow):
-		camera.follow_resident(home_visit_previous_follow)
+		camera.follow_resident(home_visit_previous_follow, home_visit_previous_camera_zoom.x)
 	else:
-		camera.focus_on(home_visit_previous_camera_position)
+		camera.focus_on(home_visit_previous_camera_position, home_visit_previous_camera_zoom.x)
 	world.persist()
 	map_surface.grab_focus()
 
@@ -575,7 +589,7 @@ func _build_resident_ui(hud: Control) -> void:
 	resident_portrait.name = "SelectedResidentPortrait"
 	resident_portrait.custom_minimum_size = Vector2(64, 64)
 	resident_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	resident_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	resident_portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	resident_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	resident_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(resident_portrait)
@@ -655,7 +669,7 @@ func _build_resident_ui(hud: Control) -> void:
 	attribute_content.add_theme_constant_override("separation", 5)
 	attribute_page.add_child(attribute_content)
 	var attributes := _resident_attribute_grid(attribute_content)
-	for label in ["Species", "Nocturnal", "Movement speed", "Abilities"]:
+	for label in ["Species", "Nocturnal", "Movement speed", "Wanderlust", "Abilities"]:
 		_add_resident_attribute(attributes, label)
 	attribute_content.add_child(HSeparator.new())
 	attribute_content.add_child(_label("Personality · 1 low, 5 high", 14, GOLD))
@@ -1321,7 +1335,7 @@ func _refresh_portraits() -> void:
 			button.toggle_mode = true
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.add_theme_constant_override("icon_max_width", 44)
+			button.add_theme_constant_override("icon_max_width", 32)
 			button.add_theme_constant_override("h_separation", 2)
 			button.add_theme_font_size_override("font_size", 14)
 			button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1330,7 +1344,7 @@ func _refresh_portraits() -> void:
 			button.gui_input.connect(_on_portrait_gui_input.bind(index))
 			portrait_row.add_child(button)
 			portrait_buttons.append(button)
-		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 112.0 * portrait_buttons.size())
+		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 96.0 * portrait_buttons.size())
 	for index in portrait_buttons.size():
 		var button := portrait_buttons[index]
 		button.visible = index < world.cast.size()
@@ -1380,6 +1394,7 @@ func _refresh() -> void:
 	resident_attributes["Species"].text = resident.species.capitalize()
 	resident_attributes["Nocturnal"].text = "Yes" if bool(resident.get_meta("nocturnal_schedule", false)) else "No"
 	resident_attributes["Movement speed"].text = "Up to %.0f px/s" % resident.movement_speed()
+	resident_attributes["Wanderlust"].text = "%.1f×" % world.wanderlust_multiplier(resident)
 	resident_attributes["Abilities"].text = resident.profile_abilities()
 	for trait_name in GladeResident.PROFILE_TRAITS:
 		resident_attributes[trait_name].text = "%d / 5" % resident.profile_rating(trait_name)
