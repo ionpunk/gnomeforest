@@ -1,0 +1,763 @@
+{
+ "_status": "DRAFT gold for Kevin to review. expected = acceptable option ids; rationale = why. Judgment calls, not ground truth.",
+ "scenarios": [
+  {
+   "name": "himp hungry with ripe carrots",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 8.5,
+   "weather": 0,
+   "hunger": 70,
+   "at": "garden",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "carrot_ready"
+   ],
+   "decoys": 6,
+   "expected": [
+    "harvest",
+    "forage"
+   ],
+   "rationale": "Ripe carrots and hunger 70: harvesting is the direct fix; berries at the patch are an acceptable alternative."
+  },
+  {
+   "name": "himp unread note at the post",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 9.5,
+   "weather": 0,
+   "hunger": 15,
+   "at": "post",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "note"
+   ],
+   "decoys": 4,
+   "expected": [
+    "read"
+   ],
+   "rationale": "An unread visitor note is waiting and the resident is fed and standing at the post; reading it is the obvious next step."
+  },
+  {
+   "name": "himp very hungry berries available",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 12.0,
+   "weather": 0,
+   "hunger": 85,
+   "at": "berries",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Very hungry (85) and standing at the berry patch with berries available; nothing else addresses hunger."
+  },
+  {
+   "name": "himp late night rest",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 22.75,
+   "weather": 0,
+   "hunger": 20,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "rest"
+   ],
+   "rationale": "Late night; resting at the hut is the only valid option and the right one."
+  },
+  {
+   "name": "himp tired evening somewhat hungry",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 21.5,
+   "weather": 0,
+   "hunger": 60,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "rest"
+   ],
+   "rationale": "Evening, window closed for everything except rest; resting is the only valid option."
+  },
+  {
+   "name": "himp drizzle morning tending",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 10.0,
+   "weather": 2,
+   "hunger": 15,
+   "at": "garden",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 10,
+   "expected": [
+    "garden",
+    "sort_seeds"
+   ],
+   "rationale": "Fed gnome at the garden in the morning; garden work fits a conscientious gnome. Drizzle does not stop his usual routine."
+  },
+  {
+   "name": "himp bonded neighbour midday",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 14.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "bond"
+   ],
+   "decoys": 8,
+   "expected": [
+    "mine_work",
+    "social",
+    "garden"
+   ],
+   "rationale": "Daytime, fed, with a familiar neighbour: quarrying, visiting the stump or tending the garden are all in character."
+  },
+  {
+   "name": "himp flute afternoon",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 16.5,
+   "weather": 0,
+   "hunger": 20,
+   "at": "stump",
+   "day": 1,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "flute",
+    "social"
+   ],
+   "rationale": "The flute window opens on this day at the stump; the gnome is fed, so playing or visiting company both fit."
+  },
+  {
+   "name": "himp resting at 03:00",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 3.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "home",
+   "day": 0,
+   "state": "resting",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "rest"
+   ],
+   "rationale": "Asleep hours and already resting; rest is the only valid option."
+  },
+  {
+   "name": "himp carrying ridge stone",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "stump",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "bond",
+    "stone_pocket"
+   ],
+   "decoys": 8,
+   "expected": [
+    "mine_work",
+    "garden",
+    "social"
+   ],
+   "rationale": "Daytime, fed, bonded neighbour, and a stone already carried; more quarrying, garden work or company are reasonable. lay_ridge_stone is not valid yet (shared path state)."
+  },
+  {
+   "name": "himp acorn by the post",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 8.5,
+   "weather": 0,
+   "hunger": 20,
+   "at": "post",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "acorn"
+   ],
+   "decoys": 6,
+   "expected": [
+    "read",
+    "garden"
+   ],
+   "rationale": "An acorn was left beside the letter post, which the gnome is standing at; checking the post is the natural reaction, garden work is a fine alternative."
+  },
+  {
+   "name": "himp hungry in the small hours",
+   "kind": "action",
+   "resident": "himp",
+   "hour": 0.5,
+   "weather": 0,
+   "hunger": 90,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "rest"
+   ],
+   "rationale": "Small hours: only rest is valid even though hunger is 90; the world rejects every other option."
+  },
+  {
+   "name": "fluffy hungry morning",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 8.0,
+   "weather": 0,
+   "hunger": 75,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "graze",
+    "forage"
+   ],
+   "rationale": "Hungry rabbit at the clover bank in the morning; grazing is the species food, berries are an acceptable alternative."
+  },
+  {
+   "name": "fluffy saved clover sprig and hungry",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 12.0,
+   "weather": 0,
+   "hunger": 70,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "clover_pocket"
+   ],
+   "decoys": 8,
+   "expected": [
+    "eat_clover_sprig",
+    "graze"
+   ],
+   "rationale": "Hungry and carrying a saved clover sprig: eating it or grazing both satisfy the need."
+  },
+  {
+   "name": "fluffy fed afternoon",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 15.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "lookout",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 10,
+   "expected": [
+    "lookout",
+    "social",
+    "pond_play",
+    "fern",
+    "brook"
+   ],
+   "rationale": "Fed, sociable, curious rabbit in the afternoon: any outing fits (extraversion 5, openness 4). Avoid resting and eating options."
+  },
+  {
+   "name": "fluffy clover gone and hungry",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "clover_empty"
+   ],
+   "decoys": 8,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Clover is gone and hunger is 80; berries are the only remaining food option."
+  },
+  {
+   "name": "fluffy asleep hours",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 2.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 4,
+   "expected": [
+    "den"
+   ],
+   "rationale": "Small hours; den is the only valid option."
+  },
+  {
+   "name": "fluffy tree rustle nearby",
+   "kind": "action",
+   "resident": "pip",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "fern",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "rustle"
+   ],
+   "decoys": 6,
+   "expected": [
+    "notice_rustle",
+    "brook"
+   ],
+   "rationale": "A nearby tree just rustled after the visitor touched it; pausing to notice it is the offered calm response, a quiet brook visit is acceptable."
+  },
+  {
+   "name": "bramble western walk hour",
+   "kind": "action",
+   "resident": "bramble",
+   "hour": 17.0,
+   "weather": 0,
+   "hunger": 30,
+   "at": "den",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "western_walk"
+   ],
+   "rationale": "Bramble's usual western pines walk is open at 17:00 and he is fed; this is his routine."
+  },
+  {
+   "name": "bramble hungry midday",
+   "kind": "action",
+   "resident": "bramble",
+   "hour": 13.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "den",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Hunger 80 at midday; foraging fixes it. Nothing else offered addresses hunger."
+  },
+  {
+   "name": "bramble before dawn",
+   "kind": "action",
+   "resident": "bramble",
+   "hour": 4.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "den",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "den"
+   ],
+   "rationale": "Before dawn; den is the only valid option."
+  },
+  {
+   "name": "moss fed morning drizzle",
+   "kind": "action",
+   "resident": "moss",
+   "hour": 11.0,
+   "weather": 2,
+   "hunger": 20,
+   "at": "marsh",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 10,
+   "expected": [
+    "pond_play",
+    "marsh"
+   ],
+   "rationale": "Playful, curious frog in drizzle with no hunger: playing at the pond or exploring the marsh suits it."
+  },
+  {
+   "name": "moss hungry midday",
+   "kind": "action",
+   "resident": "moss",
+   "hour": 13.0,
+   "weather": 0,
+   "hunger": 85,
+   "at": "marsh",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "forage_insects"
+   ],
+   "rationale": "Frog is hungry (85); catching insects is its food action."
+  },
+  {
+   "name": "moss night rest",
+   "kind": "action",
+   "resident": "moss",
+   "hour": 22.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "marsh",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 4,
+   "expected": [
+    "marsh_rest",
+    "den"
+   ],
+   "rationale": "Night: the diurnal frog should rest; marsh rest and den are the only rest options."
+  },
+  {
+   "name": "sable dusk fed",
+   "kind": "action",
+   "resident": "owl",
+   "hour": 20.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "nest",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "fern",
+    "brook",
+    "social"
+   ],
+   "rationale": "Dusk, fed owl: any nocturnal outing fits; eating options are not needed."
+  },
+  {
+   "name": "sable daytime",
+   "kind": "action",
+   "resident": "owl",
+   "hour": 8.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "nest",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "den"
+   ],
+   "rationale": "Daytime for the nocturnal owl; den is the only valid option."
+  },
+  {
+   "name": "sable hungry at night berries",
+   "kind": "action",
+   "resident": "owl",
+   "hour": 22.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "nest",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Hungry owl at night with berries available; foraging is the sensible choice."
+  },
+  {
+   "name": "sable misty small hours",
+   "kind": "action",
+   "resident": "owl",
+   "hour": 1.0,
+   "weather": 1,
+   "hunger": 20,
+   "at": "nest",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 8,
+   "expected": [
+    "fern",
+    "brook",
+    "social"
+   ],
+   "rationale": "Small hours, fed, misty: a quiet outing suits the owl."
+  },
+  {
+   "name": "scratchy fed morning",
+   "kind": "action",
+   "resident": "scratchy",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "birch_trail",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "survey_habitat"
+   ],
+   "rationale": "Fed daytime cat; watching its trail is its routine."
+  },
+  {
+   "name": "scratchy hungry midday",
+   "kind": "action",
+   "resident": "scratchy",
+   "hour": 12.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "birch_trail",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "forage_insects"
+   ],
+   "rationale": "Hungry cat at midday; insects are its food action."
+  },
+  {
+   "name": "scratchy late night",
+   "kind": "action",
+   "resident": "scratchy",
+   "hour": 22.5,
+   "weather": 0,
+   "hunger": 20,
+   "at": "birch_trail",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 4,
+   "expected": [
+    "den"
+   ],
+   "rationale": "Night for a diurnal cat; den is the only valid option."
+  },
+  {
+   "name": "wolfy fed evening",
+   "kind": "action",
+   "resident": "wolfy",
+   "hour": 21.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "ridge_cairn",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "survey_habitat",
+    "social"
+   ],
+   "rationale": "Fed nocturnal wolf at dusk; patrol or company both fit."
+  },
+  {
+   "name": "wolfy hungry evening",
+   "kind": "action",
+   "resident": "wolfy",
+   "hour": 21.0,
+   "weather": 0,
+   "hunger": 85,
+   "at": "ridge_cairn",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Hungry (85) wolf; foraging berries is the food action."
+  },
+  {
+   "name": "wolfy midday",
+   "kind": "action",
+   "resident": "wolfy",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "ridge_cairn",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 4,
+   "expected": [
+    "den"
+   ],
+   "rationale": "Daytime for the nocturnal wolf; den is the only valid option."
+  },
+  {
+   "name": "rowan fed late evening",
+   "kind": "action",
+   "resident": "rowan",
+   "hour": 23.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "thicket_path",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "survey_habitat",
+    "social"
+   ],
+   "rationale": "Fed fox in the late evening; patrol or company both fit."
+  },
+  {
+   "name": "rowan hungry small hours",
+   "kind": "action",
+   "resident": "rowan",
+   "hour": 2.0,
+   "weather": 0,
+   "hunger": 75,
+   "at": "thicket_path",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "forage"
+   ],
+   "rationale": "Hungry (75) fox in the small hours; foraging is the food action."
+  },
+  {
+   "name": "ripple hungry",
+   "kind": "action",
+   "resident": "ripple",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "pond_shore",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "pond_feed"
+   ],
+   "rationale": "Hungry fish; feeding in the shallows is the food action."
+  },
+  {
+   "name": "ripple fed",
+   "kind": "action",
+   "resident": "ripple",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 10,
+   "at": "pond_shore",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 6,
+   "expected": [
+    "pond_swim",
+    "pond_rest"
+   ],
+   "rationale": "Fed fish; swimming or resting are fine, feeding is not needed."
+  },
+  {
+   "name": "ledger himp unread note",
+   "kind": "ledger",
+   "resident": "himp",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "note"
+   ],
+   "decoys": 3,
+   "expected": [
+    "core.visit_mailbox",
+    "core.tend_garden"
+   ],
+   "rationale": "Unread note and a fed, conscientious gnome in daylight: the mailbox first, the garden is a good alternative."
+  },
+  {
+   "name": "ledger himp hungry",
+   "kind": "ledger",
+   "resident": "himp",
+   "hour": 12.0,
+   "weather": 0,
+   "hunger": 80,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "core.forage_berries"
+   ],
+   "rationale": "Hunger 80; only the foraging goal addresses it."
+  },
+  {
+   "name": "ledger fluffy",
+   "kind": "ledger",
+   "resident": "pip",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "core.socialize"
+   ],
+   "rationale": "A sociable, fed rabbit at midday; the stump goal fits (rest by the pond is not needed)."
+  },
+  {
+   "name": "ledger himp night",
+   "kind": "ledger",
+   "resident": "himp",
+   "hour": 23.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "home",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "core.rest_by_pond"
+   ],
+   "rationale": "Night, fed: calm rest. Note the world has no executor for this goal yet (placeholder)."
+  }
+ ]
+}

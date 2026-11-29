@@ -99,3 +99,71 @@ All in `F:\GnomeWorld\models\decision\`, one folder per source repo, sha256 chec
 - `LiquidAI_LFM2.5-1.2B-Instruct-GGUF/`: `LFM2.5-1.2B-Instruct-Q4_K_M.gguf` (0.73 GB) and its licence.
 
 Gotcha: `mstrasser/jeff-base-gguf` answers 401 (private), so the research note's first Jeff link cannot be downloaded.
+
+
+## Benchmark harness
+
+Built 2026-11-28 while the GPU was busy with sprite generation, so **nothing below has been run against a model**; only `--dry-run` and `--self-test` were executed. Files:
+
+- `tools/decision_bench/capture_prompts.gd`: headless Godot capture, no inference. Opens a scratch world, sets up scenarios (resident, hour, weather, hunger, place, busy or resting, world changes) and records each decision as a JSONL line.
+- `tools/decision_bench/gold_scenarios.json`: 42 gold scenarios (data), each with `expected` (several acceptable option ids) and a one-line `rationale`. **Draft gold for Kevin to review.** They are judgment calls, not ground truth.
+- `tools/decision_bench/run_bench.py`: the runner (standard library plus `requests`).
+- Output, git-ignored: `.development/decision-bench/prompts.jsonl`, `game_system.txt`, `meta.json`, and `results/<run-name>.jsonl` plus `.summary.json`.
+
+### What the prompts are
+
+262 prompts by default: 42 gold, 189 random action prompts, 31 random goal-ledger prompts (seed 225, byte-identical on a rerun). Each has a natural-language `state`, a `question`, and 3 to 30 `options` (median 9). Options are the actions the world really offers (the same `_can_do`, schedule and route filter `perception()` uses) plus decoys the world would reject, shuffled. Every option carries `valid` and, when false, the reason, so "chose a world-invalid option" is measurable. About half of all options are valid; no prompt lacks a valid option. Coverage: nine residents including the nocturnal owl and the pond fish, 22 distinct hours, clear, mist and drizzle, idle, busy and resting residents, hunger 8 to 95, unread note, empty berry patch, ripe carrots, visitor acorn, tree rustle, bonded neighbour, carried items, last-action failure. The ledger prompts use the goal-ledger shortlist (the ledger is not wired into the game; the context is built as in [goal-ledger](goal-ledger.md), and there are only six goals, so those lists are 3 to 6 long). `game_user` holds the exact user message `GladeBrain._prompt_context` would send for that resident, with the offered list replaced by the benchmark options, for the Qwen3 4B baseline.
+
+Recapture (CPU only, a few seconds, no model):
+
+```
+godot --headless --path . --script res://tools/decision_bench/capture_prompts.gd -- --count=220 --seed=225
+```
+
+`--out=DIR` changes the folder; `--print-valid` prints each prompt's valid ids (useful when editing gold). After editing the gold file, recapture; the runner's `--dry-run` fails if a gold option is not world-valid.
+
+### Backends
+
+| Backend | Request | Use for |
+|---|---|---|
+| `llama_logprob_decider` | `llama-server` `/completion`, lettered options, 1 token, `n_probs`, readout over the offered letters at T 2.465 | Decider GGUF scored through stock llama.cpp |
+| `llama_logprob_jeff` | same readout, "live-last" layout (instructions and options first, state last), T 1.012, offered codes logit-biased into the top-N | Zeph Jeff GGUF (readout is the output head) |
+| `llama_logprob_chat` | same readout with a chat template (`chatml_nothink`, or `--template lfm`), T 1 | Generic instruct models (Qwen3.5-2B, LFM2.5) |
+| `llama_json_enum` | `/v1/chat/completions`, `response_format` JSON schema with an `enum` of the offered ids | Constrained generation |
+| `llama_gbnf` | `/completion` with a GBNF grammar that only allows the offered ids | Constrained generation, no schema support needed |
+| `decide_gguf` | Decider's own `decide_gguf.py` in this process (llama-cpp-python) | The exact Decider readout |
+| `qwen3_baseline` | The game's own request (system prompt, JSON context, `json_object`, game sampling) to Ollama's `qwen3:4b-instruct-2507-q4_K_M`, parsing `action` | Control: quality ceiling, latency floor, real invalid rate |
+
+The two `llama_logprob_decider` and `_jeff` prompts are **approximations** of the real prompt builders (`decider.prompt`, the `jeff` package, neither installed). They test whether a stock llama.cpp readout is good enough; `decide_gguf` is the faithful Decider number. There is no faithful Jeff path yet: the Zeph GGUF is meant for Zeph's own engine, and `mstrasser_jeff-base` needs the `jeff` package and PyTorch (not installed).
+
+Metrics (summary JSON): latency p50, p95 and mean (ms, requests that succeeded, first 2 excluded as warm-up); `invalid_proposal_rate` (answered with a world-invalid or unknown id; `no_answer_rate` and `invalid_rate_over_all_prompts` count unparseable answers too); `gold_agreement` over the gold prompts; option-distribution entropy three ways (`mean_normalized_prob_entropy` of each prompt's probabilities, `chosen_id_entropy_bits` and `chosen_position_entropy_bits` across prompts, the last for position bias); `agreement_with_control` when `--control` points at the baseline results; `readout_coverage_mean` (share of offered codes the server returned logprobs for, should be 1.0); `--reorder-check N` flips (choice changes when the option order is reversed); `--vram` samples `nvidia-smi` (peak minus the starting figure, whole GPU).
+
+### Checks that need no model
+
+```
+python -I tools/decision_bench/run_bench.py --self-test     # parsers and scoring on canned server responses
+python -I tools/decision_bench/run_bench.py --dry-run       # validates every prompt, builds every backend's request, reports environment
+python -I tools/decision_bench/run_bench.py --dry-run --backend decide_gguf --gold-only
+```
+
+The 2026-11-28 dry run formatted 262/262 requests for all seven backends. Estimated prompt size (chars / 3.6): 410 tokens median and 690 max for the lettered prompts, 1,700 median and 2,150 max for the baseline's game JSON. It reported missing: `llama-server` and `llama-quantize` (not on PATH, no llama.cpp build installed), and the Python packages `llama_cpp`, `transformers`, `decider` and `torch`. `requests` and `numpy` are present, Ollama is installed.
+
+### Running it, in order
+
+Do not start any of this while sprite generation owns the GPU (check `nvidia-smi`: it showed 6.7 GB and 100% while the harness was written). The runner refuses to start when the GPU has more than 1500 MiB in use (a `llama-server` you started yourself counts, so pass `--max-gpu-used-mib 4000` once your server is up, or `--force`). Keep every cache on F: (`HF_HOME=F:\hf-cache`, `LLAMA_CACHE=F:\llama-cache`, `OLLAMA_MODELS=F:\ollama\models`). Models stay in `F:\GnomeWorld\models\decision\`; the runner reads them from there.
+
+0. Prerequisite (needs Kevin's go-ahead, it is a download): a CUDA llama.cpp build for compute 6.1, for example `cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=61`, giving `llama-server` and `llama-quantize`. Capture once: the command above.
+1. **Control, Qwen3 4B** (Ollama, already installed): `ollama serve`, then
+   `python tools/decision_bench/run_bench.py --backend qwen3_baseline --model qwen3:4b-instruct-2507-q4_K_M --run-name qwen3-4b --vram --max-gpu-used-mib 8000`.
+   Its `results/qwen3-4b.jsonl` is the `--control` file for every later run. Expect about 1 to 2 s per decision, since it also writes a thought.
+2. **Decider 2B Q8_0, llama-server readout.** Start `llama-server -m F:\GnomeWorld\models\decision\Mapika_decider-2b-GGUF\decider-2b-v12-Q8_0.gguf --port 11440 -c 4096 -ngl 99 -np 1`, then
+   `python tools/decision_bench/run_bench.py --backend llama_logprob_decider --run-name decider-q8 --control .development/decision-bench/results/qwen3-4b.jsonl --vram --max-gpu-used-mib 8000 --reorder-check 40`.
+   First check `readout_coverage_mean` is 1.0 and that Qwen3.5 hybrid layers run at a sane speed on Pascal; if not, stop and record it.
+3. **Decider exact readout** (needs `pip install decider-ai==1.5.0 llama-cpp-python transformers` with a CUDA build, a download decision): `python tools/decision_bench/run_bench.py --backend decide_gguf --gguf F:\GnomeWorld\models\decision\Mapika_decider-2b-GGUF\decider-2b-v12-Q8_0.gguf --run-name decider-q8-exact --control ...`. `--n-gpu-layers 0` runs it on the CPU (then the GPU check is skipped). Compare with step 2: if the stock readout agrees, the plain server is enough. Then repeat step 2 with the `Q4_K_M` file (`--run-name decider-q4`).
+4. **Jeff 0.8B.** The Zeph GGUF is BF16, and Pascal has no BF16 math, so requantize first:
+   `llama-quantize F:\GnomeWorld\models\decision\ZephClick_jeff\jeff-0.8b-bf16.gguf F:\GnomeWorld\models\decision\ZephClick_jeff\jeff-0.8b-q8_0.gguf Q8_0`
+   (a newer llama.cpp may want `--allow-requantize` for a BF16 source; add `--output-tensor-type f16` if the readout head looks noisy, the head is mostly zero rows). Serve it the same way on port 11440 and run `--backend llama_logprob_jeff --run-name jeff-q8`. The head scores only the answer codes, every other token has logit 0, so the runner biases the offered codes into the top-N; if `readout_coverage_mean` is below 1.0 the readout is not reaching the server's output and the result is meaningless. This path is unproven. The native route (`mstrasser_jeff-base` plus the `jeff` package, PyTorch, no CUDA kernels on Pascal) is not wired into the runner.
+5. **Generic instruct, scored and constrained.** For `F:\...\unsloth_Qwen3.5-2B-GGUF\Qwen3.5-2B-Q4_K_M.gguf` run `--backend llama_logprob_chat`, `llama_json_enum` and `llama_gbnf` (one server start, three runs; add `--jinja` to `llama-server` for the JSON-schema chat route). Repeat for `LFM2.5-1.2B-Instruct-Q4_K_M.gguf` with `--template lfm` for the logprob and GBNF runs.
+6. Fill a results table here: p50 and p95 latency, invalid rate, gold agreement, agreement with the 4B, entropy, VRAM, per model and mode. The pass bar is the one under "Proposed benchmark method". Still to measure by hand with `llama-bench`: tokens per second, and the 12-resident and parallel-slot latencies, which this runner does not do.
+
+Notes and limits. `--cache-prompt` is off so latency includes prefill; turn it on to see the prefix-cache gain. Gold agreement over 42 prompts is coarse (one prompt is 2.4 points); read it next to the invalid rate. Option order is shuffled and fixed per prompt, so position bias shows up in `chosen_position_entropy_bits`. Busy and resting prompts are included although the game only asks ready residents; they test decisions under interruption. The game's own sampler settings are used for the baseline only; the other backends are greedy. The state text carries no `recent_thoughts`, so the repetition problem of the 4B is not covered by this set.
