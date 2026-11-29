@@ -17,3 +17,15 @@ Findings:
 - **Ollama already reuses the system prompt.** The identical system text evaluates in about 0.03 s on repeat; only the resident's roughly 650 tokens are read each time. Putting stable text first is already how the request is built.
 - **The reply length is the biggest lever:** about 1 s of the 1.8 s is the thought text. A shorter thought limit would be a design choice (the prompt currently allows up to 320 characters).
 - **Next lever to test: concurrent requests.** Decode is memory-bound, so Ollama running two to four requests at once (`OLLAMA_NUM_PARALLEL`) should raise throughput; the game's brain currently allows one request in flight.
+
+## Concurrent requests (measured the same day)
+
+Qwen3 4B, 15 one-resident requests, Ollama started with `OLLAMA_NUM_PARALLEL=4` and `OLLAMA_FLASH_ATTENTION=1`:
+
+| requests at once | time per resident | reply tokens/s |
+|---|---|---|
+| 1 | 1.87 s | 29 |
+| 2 | 1.44 s | 40 |
+| 4 | 1.03 s | 51 |
+
+Four at once is about 45% faster per resident, and VRAM rose from about 3.9 GB to 5.6 GB (four context slots). The game's brain currently allows one request in flight, so it cannot use this yet, and the server must be started with `OLLAMA_NUM_PARALLEL` set (the game cannot set it).
