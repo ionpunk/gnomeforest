@@ -92,7 +92,7 @@ const THOUGHT_LANDMARK_NAMES := {
 }
 # The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
-const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore"]
+const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read"]
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", 85],
 	"garden": ["garden", "Tending the garden", 23],
@@ -631,7 +631,7 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 		"weather": weather,
 		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
 			"garden.ready_count": garden_ready_count(), "garden.empty_bed": garden_plot_growth.count(0) > 0,
-			"mailbox.unread": _unread_note_count() > 0, "bond.familiar_neighbor": familiar},
+			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
 		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}
@@ -1050,8 +1050,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		"den":
 			return actor.id != "himp"
 		"read":
-			return actor.id == "himp" and (_unread_note() >= 0
-				or (has_visitor_acorn and not himp_noticed_visitor_acorn)) \
+			return actor.species == "gnome" and (_unread_note(actor.id) >= 0
+				or (actor.id == "himp" and has_visitor_acorn and not himp_noticed_visitor_acorn)) \
 				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
 		"social":
 			return minute - last_social > 45
@@ -1390,7 +1390,7 @@ func _arrive(actor: GladeResident) -> void:
 			actor.until = minute + 1
 			return
 		visitor_tree_rustle.handled = true
-	if action == "read" and (actor.id != "himp" or _cell(actor.spot) != _cell(LANDMARKS.post)):
+	if action == "read" and (actor.species != "gnome" or _cell(actor.spot) != _cell(LANDMARKS.post)):
 		return
 	var habitat_target := _habitat_target(actor, action)
 	if not habitat_target.is_empty() and _cell(actor.spot) != _cell(LANDMARKS[habitat_target]):
@@ -1473,11 +1473,11 @@ func _arrive(actor: GladeResident) -> void:
 			else:
 				actor.until = minute + 4
 		"read":
-			var index := _unread_note()
+			var index := _unread_note(actor.id)
 			if index >= 0:
 				notes[index]["read"] = true
-				record("Himp read your note.")
-			if has_visitor_acorn and not himp_noticed_visitor_acorn:
+				record("%s read your note." % actor.label)
+			if actor.id == "himp" and has_visitor_acorn and not himp_noticed_visitor_acorn:
 				himp_noticed_visitor_acorn = true
 				himp_visitor_acorn_notice_position = visitor_acorn_position
 				if _visitor_acorn_is_at_post():
@@ -1926,20 +1926,33 @@ func request_character_sound(cue: StringName, world_position: Vector2) -> void:
 func _on_tall_grass_brushed(world_position: Vector2) -> void:
 	request_character_sound(&"leaf_rustle", world_position)
 
-func _unread_note() -> int:
+# A note is addressed to one resident ("to"; older saves have no recipient and mean Himp). An empty
+# recipient asks about any resident's mail.
+func _note_is_for(note: Dictionary, recipient: String) -> bool:
+	return recipient.is_empty() or str(note.get("to", "himp")) == recipient
+
+func _unread_note(recipient := "") -> int:
 	for i in range(notes.size()):
-		if not notes[i].get("read", false):
+		if not notes[i].get("read", false) and _note_is_for(notes[i], recipient):
 			return i
 	return -1
 
-func _unread_note_count() -> int:
+func _unread_note_count(recipient := "") -> int:
 	var count := 0
 	for note: Dictionary in notes:
-		if not note.get("read", false):
+		if not note.get("read", false) and _note_is_for(note, recipient):
 			count += 1
 	return count
 
-func leave_note(raw: String) -> bool:
+# Residents who can read a letter: the gnomes (Himp and the villagers). Animals cannot.
+func note_recipients() -> Array[GladeResident]:
+	var out: Array[GladeResident] = []
+	for actor in cast:
+		if actor is GladeResident and not actor is POND_FISH and actor.species == "gnome":
+			out.append(actor)
+	return out
+
+func leave_note(raw: String, recipient := "himp") -> bool:
 	var message := raw.strip_edges().left(220)
 	if message.is_empty():
 		return false
@@ -1947,7 +1960,8 @@ func leave_note(raw: String) -> bool:
 	var before_events := events.duplicate()
 	var before_history := world_history_ledger.capture_state()
 	var before_sequence := visitor_note_sequence
-	notes.append({"text": message, "minute": minute, "read": false})
+	var addressee := recipient if _conversation_resident(recipient) != null else "himp"
+	notes.append({"text": message, "minute": minute, "read": false, "to": addressee})
 	if notes.size() > MAX_NOTES:
 		notes.pop_front()
 	visitor_note_sequence += 1
@@ -2183,16 +2197,16 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 				"current_stage": int(shared_path_project.get("stage", 0)),
 				"next_stage": mini(SHARED_PATH_PROJECT.MAX_STAGE, int(shared_path_project.get("stage", 0)) + 1),
 			}
-		if actor.id == "himp":
-			var unread_index := _unread_note()
-			var mailbox := {"unread_count": _unread_note_count()}
+		if actor.id == "himp" or _unread_note(actor.id) >= 0:
+			var unread_index := _unread_note(actor.id)
+			var mailbox := {"unread_count": _unread_note_count(actor.id)}
 			if unread_index >= 0:
 				var note_minute := int(notes[unread_index].get("minute", minute))
 				mailbox["oldest_unread_day"] = maxi(1, int(note_minute / DAY) + 1)
 			context["mailbox"] = mailbox
-		if share_note and actor.id == "himp":
+		if share_note and actor.species == "gnome":
 			for i in range(notes.size() - 1, -1, -1):
-				if notes[i].get("read", false):
+				if notes[i].get("read", false) and _note_is_for(notes[i], actor.id):
 					context["visitor_note"] = notes[i].text
 					break
 		batch.append(context)

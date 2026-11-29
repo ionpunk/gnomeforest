@@ -107,6 +107,8 @@ var note_history_scroll: ScrollContainer
 var note_history_list: VBoxContainer
 var note_history_stamp := ""
 var note_dialog: AcceptDialog
+var note_recipient: OptionButton
+var note_recipient_label: Label
 var note_entry: TextEdit
 var note_feedback: Label
 var brook_audio: AudioStreamPlayer
@@ -1677,7 +1679,12 @@ func _build_note_dialog() -> void:
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = 440
 	note_dialog.add_child(body)
-	body.add_child(_label("Leave a few words for Himp to find.", 16, CREAM))
+	note_recipient_label = _label("Leave a few words for someone to find.", 16, CREAM)
+	body.add_child(note_recipient_label)
+	note_recipient = OptionButton.new()
+	note_recipient.name = "NoteRecipient"
+	note_recipient.item_selected.connect(_note_recipient_changed)
+	body.add_child(note_recipient)
 	note_entry = TextEdit.new()
 	note_entry.custom_minimum_size.y = 100
 	note_entry.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
@@ -1687,7 +1694,29 @@ func _build_note_dialog() -> void:
 	note_feedback = _label("", 14, MUTED)
 	body.add_child(note_feedback)
 
+func _fill_note_recipients() -> void:
+	var previous := _selected_note_recipient()
+	note_recipient.clear()
+	for resident in world.note_recipients():
+		note_recipient.add_item(resident.label)
+		note_recipient.set_item_metadata(note_recipient.item_count - 1, resident.id)
+	for item_index in note_recipient.item_count:
+		if str(note_recipient.get_item_metadata(item_index)) == previous:
+			note_recipient.select(item_index)
+	_note_recipient_changed(note_recipient.selected)
+
+func _selected_note_recipient() -> String:
+	if note_recipient == null or note_recipient.selected < 0 or note_recipient.item_count == 0:
+		return "himp"
+	return str(note_recipient.get_item_metadata(note_recipient.selected))
+
+func _note_recipient_changed(_index: int) -> void:
+	var recipient_name := note_recipient.get_item_text(note_recipient.selected) if note_recipient.selected >= 0 else "Himp"
+	note_recipient_label.text = "Leave a few words for %s to find." % recipient_name
+	note_entry.placeholder_text = "Dear %s…" % recipient_name
+
 func _open_note() -> void:
+	_fill_note_recipients()
 	_note_changed()
 	note_dialog.popup_centered()
 	note_entry.grab_focus()
@@ -1698,7 +1727,7 @@ func _note_changed() -> void:
 	note_feedback.text = "%d / 220 characters" % length
 
 func _submit_note() -> void:
-	if world.leave_note(note_entry.text):
+	if world.leave_note(note_entry.text, _selected_note_recipient()):
 		note_entry.clear()
 		note_dialog.hide()
 	else:
