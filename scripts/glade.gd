@@ -674,7 +674,7 @@ func _build_resident_ui(hud: Control) -> void:
 	need_grid.add_theme_constant_override("h_separation", 8)
 	need_grid.add_theme_constant_override("v_separation", 3)
 	stats.add_child(need_grid)
-	for need: String in ["hunger", "thirst", "fatigue", "wanderlust", "social", "damp", "warmth"]:
+	for need: String in NeedsTraits.NEEDS + NeedsTraits.MOODLETS:
 		var need_label := _label(need.capitalize(), 12, MUTED)
 		need_label.custom_minimum_size.x = 76
 		need_grid.add_child(need_label)

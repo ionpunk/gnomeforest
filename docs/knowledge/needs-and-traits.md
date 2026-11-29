@@ -72,7 +72,12 @@ Proposed for the ten villagers in [characters.md](../characters.md), data only i
 - **Goal ledger shape:** `world.need_values(actor)` returns `{hunger, thirst, fatigue, wanderlust, social}` as floats 0-100, and `world.trait_ratings(actor)` returns `{Chattiness, Openness, ...}` as integers 1-5, exactly the `needs` and `traits` keys `GoalLedger` reads (`vocabulary.json` names match). Wiring them in is `ctx.needs = world.need_values(actor)` and `ctx.traits = world.trait_ratings(actor)` when `_goal_context` is written.
 - **Saves:** each actor saves `needs: {thirst, fatigue, social}`. A save without it, or with malformed values, loads with the starting values (thirst 15, fatigue 15, social 20). Offline catch-up on reopen is the existing code path and now advances the new needs as well.
 
-## Moodlets (damp, warmth)
+## Moodlets (damp, warmth, unease, homesickness, boredom, contentment)
+
+Unease uses Wolfy's proximity (non-friends only; fox, owl and wolf excluded) and night away from
+home. Contentment is the one positive moodlet (higher = more content) and fades slowly; meals and
+shared visits raise it. Curiosity is not built: it needs a "something new nearby" signal.
+
 
 Kept in `NeedsTraits.MOODLETS`, separate from `NEEDS` on purpose: the goal ledger vocabulary
 validates need names, and adding moodlets there would invalidate its data. They live in the same

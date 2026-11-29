@@ -69,9 +69,25 @@ const VILLAGER_TRAITS := {
 # Moodlets: themed pressures shown as equal bars beside the needs and offered to the model as
 # context. Same 0-100 scale, higher more urgent (damp = wetter, warmth = colder). They are kept
 # apart from NEEDS so the goal ledger vocabulary is unchanged. All numbers are PROPOSALS to tune.
-const MOODLETS: Array[String] = ["damp", "warmth"]
-const MOODLET_START := {"damp": 0.0, "warmth": 10.0}
-const MOODLET_WORDS := {"damp": "damp", "warmth": "cold"}
+const MOODLETS: Array[String] = ["damp", "warmth", "unease", "homesickness", "boredom", "contentment"]
+# Contentment is the one positive moodlet: a higher value means more content, and it fades.
+const MOODLET_START := {"damp": 0.0, "warmth": 10.0, "unease": 0.0, "homesickness": 0.0,
+	"boredom": 10.0, "contentment": 30.0}
+const MOODLET_WORDS := {"damp": "damp", "warmth": "cold", "unease": "uneasy",
+	"homesickness": "homesick", "boredom": "bored", "contentment": "content"}
+const HOMESICK_DISTANCE := 350.0   # pixels from home before homesickness grows
+const HOME_NEAR_DISTANCE := 80.0
+const MENACE_DISTANCE := 260.0     # pixels within which Wolfy unsettles non-friends
+const UNEASE_MENACE_RATE := 0.8
+const UNEASE_NIGHT_AWAY_RATE := 0.1
+const UNEASE_CALM_RATE := 0.3
+const HOMESICK_RATE := 0.05
+const HOMESICK_HOME_RELIEF := 0.6
+const BORED_RATE := 0.05           # per minute standing still without resting
+const BORED_MOVING_RELIEF := 0.25
+const CONTENT_FADE := 0.03
+const CONTENT_EAT_GAIN := 25.0
+const CONTENT_VISIT_GAIN := 20.0
 const DAMP_RAIN_RATE := 1.5        # per minute caught in rain outdoors
 const DAMP_DRY_RATE := 0.4         # per minute drying outdoors without rain
 const DAMP_SHELTER_DRY_RATE := 1.0 # per minute drying while settled in a rest spot
@@ -98,6 +114,37 @@ static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: boo
 		cold -= WARM_RATE
 	needs["damp"] = clampf(damp, 0.0, 100.0)
 	needs["warmth"] = clampf(cold, 0.0, 100.0)
+
+# One minute for the place-and-company moodlets. `home_distance` is pixels from the resident's
+# home; `near_menace` is true when a non-friend is close to Wolfy; `moving` means on a trail.
+static func advance_felt(needs: Dictionary, home_distance: float, minute_of_day: int, near_menace: bool,
+		moving: bool, resting: bool) -> void:
+	var unease := float(needs.get("unease", 0.0))
+	if near_menace:
+		unease += UNEASE_MENACE_RATE
+	elif in_active_window(minute_of_day, true) and home_distance > HOMESICK_DISTANCE:
+		unease += UNEASE_NIGHT_AWAY_RATE
+	else:
+		unease -= UNEASE_CALM_RATE
+	var homesick := float(needs.get("homesickness", 0.0))
+	if home_distance > HOMESICK_DISTANCE:
+		homesick += HOMESICK_RATE
+	elif home_distance < HOME_NEAR_DISTANCE:
+		homesick -= HOMESICK_HOME_RELIEF
+	else:
+		homesick -= HOMESICK_RATE
+	var bored := float(needs.get("boredom", 0.0))
+	if moving:
+		bored -= BORED_MOVING_RELIEF
+	elif not resting:
+		bored += BORED_RATE
+	needs["unease"] = clampf(unease, 0.0, 100.0)
+	needs["homesickness"] = clampf(homesick, 0.0, 100.0)
+	needs["boredom"] = clampf(bored, 0.0, 100.0)
+	needs["contentment"] = clampf(float(needs.get("contentment", 0.0)) - CONTENT_FADE, 0.0, 100.0)
+
+static func add_contentment(needs: Dictionary, amount: float) -> void:
+	needs["contentment"] = clampf(float(needs.get("contentment", 0.0)) + amount, 0.0, 100.0)
 
 static func moodlet_phrase(moodlet: String, value: float) -> String:
 	var word: String = MOODLET_WORDS.get(moodlet, moodlet)

@@ -607,6 +607,19 @@ func wanderlust_multiplier(actor: GladeResident) -> float:
 	# Unlisted species use a neutral 1.0× baseline derived from stable species identity.
 	return float(WANDERLUST_SPECIES_MULTIPLIERS.get(actor.species, 1.0))
 
+func _eat_relief(actor: GladeResident) -> void:
+	actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
+	NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_EAT_GAIN)
+
+# Wolfy is the forest's menace; the fox and the owl stay his friends (docs/characters.md).
+func _near_menace(actor: GladeResident) -> bool:
+	if actor.id == "wolfy" or actor.species in ["fox", "wolf", "owl"]:
+		return false
+	for other in cast:
+		if other.id == "wolfy" and other.spot.distance_to(actor.spot) < NeedsTraits.MENACE_DISTANCE:
+			return true
+	return false
+
 func _wanderlust_home_target(actor: GladeResident) -> String:
 	if actor is OWL_RESIDENT:
 		return "deep_forest_nest"
@@ -761,6 +774,9 @@ func advance() -> void:
 			bool(actor.get_meta("nocturnal_schedule", false)), posmod(minute, DAY),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
 		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
+			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
+		NeedsTraits.advance_felt(actor.needs, actor.spot.distance_to(_wanderlust_home_position(actor)),
+			posmod(minute, DAY), _near_menace(actor), not actor.trail.is_empty(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
@@ -1265,7 +1281,7 @@ func _arrive(actor: GladeResident) -> void:
 			var food: String = FOOD[action]
 			if forage_ecology.consume(food, minute, foods):
 				trace_action = action
-				actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
+				_eat_relief(actor)
 				meals_eaten[food] = int(meals_eaten[food]) + 1
 				actor.last_item_action = action
 				record("%s ate %s." % [actor.label, food])
@@ -1292,7 +1308,7 @@ func _arrive(actor: GladeResident) -> void:
 			if not try_remove_inventory_item(actor.id, "clover_sprig"):
 				actor.until = minute + 4
 				return
-			actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
+			_eat_relief(actor)
 			meals_eaten.clover = int(meals_eaten.clover) + 1
 			actor.last_item_action = "graze"
 			record("Pip ate a saved clover sprig.")
@@ -1323,7 +1339,7 @@ func _arrive(actor: GladeResident) -> void:
 				garden_lifecycle.transition(bed_id, "harvest")
 				garden_plot_growth = garden_lifecycle.growth_stages()
 				trace_action = action
-				actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
+				_eat_relief(actor)
 				meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
 				var recollection_action := "turnip_harvest" if crop_id == "turnip" else action
 				actor.last_item_action = recollection_action
@@ -1363,7 +1379,7 @@ func _arrive(actor: GladeResident) -> void:
 					and flower_stewardship.advance_to_day(int(minute / DAY)):
 				record("Pip spread seeds in the Flower Opening.")
 		"forage_insects":
-			actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
+			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
 		"survey_habitat":
@@ -1616,6 +1632,7 @@ func _check_social() -> void:
 				_increase_bond(company[i], company[j])
 		for actor in company:
 			actor.needs["social"] = maxf(0.0, float(actor.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
 			var companion := _preferred_companion(actor, company, actor.preferred_companion_id)
 			if companion == null:
 				actor.preferred_companion_id = ""

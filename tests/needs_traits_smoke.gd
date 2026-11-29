@@ -177,7 +177,7 @@ func _check_legacy_and_panel(directory: String) -> void:
 	glade._refresh()
 	await process_frame
 	await process_frame
-	check(glade.need_bars.size() == 7 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
+	check(glade.need_bars.size() == 11 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
 		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per need")
 	var bar_sizes := {}
 	for need: String in glade.need_bars:
@@ -207,6 +207,18 @@ func _check_moodlets() -> void:
 	for i in 120:
 		NeedsTraits.advance_moodlets(night, 60, false, true)
 	check(float(night.warmth) < 5.0, "sheltering warms a resident again")
+	var away := NeedsTraits.default_stored()
+	for i in 300:
+		NeedsTraits.advance_felt(away, 600.0, 60, true, false, false)
+	check(float(away.unease) > 90.0 and float(away.homesickness) > 10.0 and float(away.boredom) > 20.0,
+		"a menace nearby, distance from home and standing still raise unease, homesickness and boredom")
+	for i in 400:
+		NeedsTraits.advance_felt(away, 10.0, 720, false, true, false)
+	check(float(away.unease) < 1.0 and float(away.homesickness) < 1.0 and float(away.boredom) < 5.0,
+		"home, calm and moving about ease them again")
+	var glad := NeedsTraits.default_stored()
+	NeedsTraits.add_contentment(glad, NeedsTraits.CONTENT_EAT_GAIN)
+	check(float(glad.contentment) > 50.0, "a meal or a shared visit adds contentment")
 	check(NeedsTraits.NEEDS.size() == 5 and not NeedsTraits.NEEDS.has("damp"),
 		"moodlets stay outside the goal ledger need vocabulary")
 	check(NeedsTraits.restore_stored({"damp": 33.0, "warmth": 200.0}).warmth == 100.0
