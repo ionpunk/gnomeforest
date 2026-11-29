@@ -50,10 +50,22 @@ func _check_world_application_and_save() -> void:
 	check(moss.intent == "pond_play" and moss.goal_activity == "play" and moss.goal_target == "pond_shore"
 		and not moss.trail.is_empty(), "the validated named goal updates the offline route")
 	check(moss.thought == "The pond shines softly.", "accepted goal thoughts remain attached to the resident")
+	# A resident already walking a route is not offered a new decision, so the invalid goal is
+	# tested once Moss is idle again with a current route of her own.
+	moss.trail.clear()
+	moss.until = world.minute - 1
+	moss.intent = "marsh"
+	moss.goal_activity = ""
+	moss.goal_target = ""
 	world.apply_thoughts({"moss": {"thought": "An invalid idea.",
 		"goal": {"activity": "play", "target": "secret_grotto"}}}, {"moss": ["pond_play"]})
-	check(moss.intent == "pond_play" and moss.thought == "An invalid idea.",
+	check(moss.intent == "marsh" and moss.goal_target.is_empty() and moss.trail.is_empty()
+		and moss.thought == "An invalid idea.",
 		"invalid goals can still provide text but cannot replace the valid route")
+	world.apply_thoughts({"moss": {"thought": "The pond shines again.",
+		"goal": {"activity": "play", "target": "pond_shore"}}}, {"moss": ["pond_play"]})
+	check(moss.intent == "pond_play" and moss.goal_target == "pond_shore",
+		"the valid named goal is accepted again once Moss is idle")
 	check(world._bond_score(world.cast[0], moss) == bond_before,
 		"a model suggestion cannot directly change a resident relationship")
 	check(world.persist(), "save the accepted named resident goal")
@@ -92,6 +104,9 @@ func _check_companion_preference() -> void:
 	for peer_id: String in ["himp", "unknown", "ripple", "bramble"]:
 		var invalid_goal := {"thought": "A quiet visit.",
 			"goal": {"activity": "social", "target": "stump", "preferred_companion": peer_id}}
+		# Himp is walking to the stump from the accepted goal; make him idle so a new decision applies.
+		himp.trail.clear()
+		himp.until = world.minute - 1
 		world.apply_thoughts({"himp": invalid_goal}, {"himp": offered})
 		check(himp.preferred_companion_id.is_empty(),
 			"self, unknown, and non-resident peers are ignored (%s)" % peer_id)

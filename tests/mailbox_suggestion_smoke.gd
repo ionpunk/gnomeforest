@@ -67,9 +67,9 @@ func _run() -> void:
 	check(world.notes[0].read and not world.notes[1].read,
 		"arrival reads only the oldest message once")
 	check(world.notes[0].text == first_text and int(world.notes[0].minute) == first_minute
-		and not str(world.notes[0].get("reply", "")).is_empty()
+		and str(world.notes[0].get("reply", "")).is_empty()
 		and world.notes[1].text == second_text and int(world.notes[1].minute) == second_minute,
-		"reading preserves both note records and adds a reply to the read one")
+		"reading preserves both note records and writes no authored reply")
 
 	check(world.persist(), "persist the read and unread mailbox state")
 	var saved: Dictionary = world.journal.read("world")
@@ -85,8 +85,8 @@ func _run() -> void:
 	var reopened_himp: GladeResident = reopened.cast[0]
 	check(reopened.notes.size() == 2 and reopened.notes[0].read and not reopened.notes[1].read
 		and reopened.notes[0].text == first_text and reopened.notes[1].text == second_text
-		and not str(reopened.notes[0].get("reply", "")).is_empty(),
-		"read, unread, reply, and complete note history survive reopening")
+		and str(reopened.notes[0].get("reply", "")).is_empty(),
+		"read, unread, and complete note history survive reopening with no authored reply")
 	reopened_himp.spot = GladeWorld.LANDMARKS.home
 	reopened_himp.position = reopened_himp.spot
 	reopened_himp.trail.clear()
@@ -94,7 +94,7 @@ func _run() -> void:
 	reopened_himp.goal_activity = "rest"
 	reopened_himp.goal_target = "home"
 	reopened_himp.hunger = 24.0
-	reopened_himp.until = reopened.minute + 100
+	reopened_himp.until = reopened.minute - 1
 	var reopened_request: Dictionary = reopened.perception(false)[0]
 	check(reopened_request.mailbox.unread_count == 1
 		and reopened_request.offered_actions.has("read"),
@@ -106,7 +106,7 @@ func _run() -> void:
 		reopened.advance()
 		if reopened.notes[1].read:
 			break
-	check(reopened.notes[1].read and not str(reopened.notes[1].get("reply", "")).is_empty()
+	check(reopened.notes[1].read and str(reopened.notes[1].get("reply", "")).is_empty()
 		and reopened.notes[1].text == second_text and int(reopened.notes[1].minute) == second_minute,
 		"the next proposal reads the next message without rewriting its history")
 	var events_after_read := reopened.events.size()

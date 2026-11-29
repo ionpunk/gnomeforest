@@ -106,7 +106,9 @@ func _initialize() -> void:
 	await process_frame
 	glade.world._interactive = false
 	glade.portrait_buttons[0].pressed.emit()
-	glade.resident_tabs.current_tab = 4
+	var schedule_tab := _tab_index(glade.resident_tabs, "Schedule")
+	check(schedule_tab >= 0, "resident details retain a named Schedule tab")
+	glade.resident_tabs.current_tab = schedule_tab
 	check(glade.schedule_hint.text == glade.world.typical_schedule_hint(glade.world.cast[0])
 		and glade.schedule_hint.text.contains("Usually "),
 		"the Schedule tab displays the selected resident's derived hint")
@@ -126,10 +128,10 @@ func _initialize() -> void:
 			"Schedule tab content is visible and bounded at %s" % size)
 		var tab_bar: TabBar = glade.resident_tabs.get_tab_bar()
 		var tab_shape: Rect2 = tab_bar.get_global_rect()
-		var last_tab: Rect2 = tab_bar.get_tab_rect(4)
+		var last_tab: Rect2 = tab_bar.get_tab_rect(schedule_tab)
 		check(tab_shape.encloses(Rect2(tab_bar.global_position + last_tab.position, last_tab.size)),
 			"the Schedule tab header fits its bar at %s" % size)
-		for tab in 5:
+		for tab in glade.resident_tabs.get_tab_count():
 			var tab_point: Vector2 = tab_bar.global_position + tab_bar.get_tab_rect(tab).get_center()
 			_click_tab(viewport, tab_point)
 			check(glade.resident_tabs.current_tab == tab
@@ -137,9 +139,9 @@ func _initialize() -> void:
 				"mouse reaches %s at %s" % [tab_bar.get_tab_title(tab), size])
 		glade.resident_tabs.current_tab = 0
 		tab_bar.grab_focus()
-		for _step in 4:
+		for _step in schedule_tab:
 			_press_key(viewport, KEY_RIGHT)
-		check(glade.resident_tabs.current_tab == 4 and viewport.gui_get_focus_owner() == tab_bar,
+		check(glade.resident_tabs.current_tab == schedule_tab and viewport.gui_get_focus_owner() == tab_bar,
 			"keyboard navigation reaches Schedule at %s" % size)
 		check(glade.schedule_hint.text == glade.world.typical_schedule_hint(glade.world.cast[glade.selected]),
 			"the selected resident's Schedule card refreshes at %s" % size)
@@ -157,6 +159,12 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(directory)
 	print("Resident schedule checks: %d failed" % failed)
 	quit(1 if failed > 0 else 0)
+
+func _tab_index(tabs: TabContainer, title: String) -> int:
+	for index in tabs.get_tab_count():
+		if tabs.get_tab_title(index) == title:
+			return index
+	return -1
 
 func _press_key(viewport: Viewport, code: Key) -> void:
 	var event := InputEventKey.new()

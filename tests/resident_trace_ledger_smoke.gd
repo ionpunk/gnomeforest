@@ -74,7 +74,8 @@ func _check_world_actions_and_save() -> void:
 	pip.spot = WORLD.LANDMARKS.clover
 	pip.hunger = 60.0
 	world.foods.clover = 4
-	world.has_pocket_clover_sprig = true
+	# A full sprig stack keeps Pip from tucking away a second portion, so only the meal is taken.
+	world.try_add_inventory_item("pip", "clover_sprig", 2)
 	world._arrive(pip)
 	check(world.resident_trace_ledger.traces.back().action == "graze"
 		and world.resident_trace_ledger.traces.back().location == [112.0, 224.0]

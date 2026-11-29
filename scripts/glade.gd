@@ -579,7 +579,7 @@ func _build_resident_ui(hud: Control) -> void:
 	resident_panel.name = "ResidentDetails"
 	hud.add_child(resident_panel)
 	resident_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	resident_panel.offset_left = -428
+	resident_panel.offset_left = -500
 	resident_panel.offset_right = -18
 	resident_panel.offset_top = 64
 	var details := VBoxContainer.new()
