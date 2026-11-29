@@ -11,3 +11,5 @@ Kevin, 2026-11-28: downloads are fine and licences do not block work now, but re
 | LFM2.5-1.2B-Instruct GGUF (Q4_K_M) | https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF | LFM Open License v1.0 | #225 benchmark | Revenue thresholds apply to commercial use; licence copy on F:. |
 
 Local model files live under `F:\GnomeWorld\models\`. Earlier tools and models (Godot, Ollama and Qwen3 4B, ComfyUI, SDXL, Pixel Art XL, FLUX.2 Klein and its LoRAs) predate this file; add them when next touched.
+
+- `docs/concept/inspiration/deep_forest_pond.webp`: mood reference supplied by Kevin in chat 2026-11-28, source and licence unknown. Reference only; never ship it or trace it into game art.

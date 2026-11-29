@@ -95,3 +95,5 @@ Optional second step (needs the GPU and Kevin's go-ahead): a 512 x 512 water swa
 ## Decision (Kevin, 2026-11-28)
 
 Option 1 (mask-driven procedural renderer), with generated swatches as fill and baked frame cycles for flow. The current pond art is off-theme and is to be restyled, not tuned. Target look: dark forest pond, visible bank with mossy roots along most of the edge and some grass-to-water stretches, large scale, reeds, lilies, rapids foam, night fireflies, plus dragonflies. Prototype one section first and judge at 1x.
+
+Revision the same night: no grass at the water's edge (deep forest: moss, ferns, roots, stones, leaf litter). Inspiration image `docs/concept/inspiration/deep_forest_pond.webp` sets the mood for the whole game; use it as the palette guide but a step lighter. River runs a long way across the map; growing the map and moving homesteads outward is approved.
