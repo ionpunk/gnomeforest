@@ -313,7 +313,6 @@ var lantern_light := PointLight2D.new()
 var moonlight_light := PointLight2D.new()
 var save_ok := true
 var inference_available := true
-var home_visit_open := false
 var _interactive := true
 var _catching_up := false
 
@@ -2919,15 +2918,12 @@ func persist() -> bool:
 		"himp_visitor_acorn_notice_y": himp_visitor_acorn_notice_position.y,
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
-		"home_visit_open": home_visit_open,
 		"actors": actors, "wanderlust_seed": wanderlust_seed,
 		"saved_at": Time.get_unix_time_from_system()})
 	return save_ok
 
 func _restore(saved: Dictionary) -> void:
 	minute = int(saved.get("minute", START))
-	var saved_home_visit: Variant = saved.get("home_visit_open", false)
-	home_visit_open = saved_home_visit if saved_home_visit is bool else false
 	flower_stewardship.restore_state(saved.get("flower_stewardship", null), int(minute / DAY))
 	var trace_residents: Array[String] = []
 	for actor in cast:

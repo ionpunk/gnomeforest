@@ -10,7 +10,6 @@ const SETTINGS_PANEL := preload("res://scripts/glade_settings_panel.gd")
 const REGION_AMBIENCE := preload("res://scripts/region_ambience.gd")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
 const BROOK_STREAM: AudioStream = preload("res://audio/brook.ogg")
-const HOME_INTERIOR_ART: Texture2D = preload("res://art/himp_mushroom_hut_interior.png")
 
 var world := GladeWorld.new()
 var camera := GLADE_CAMERA.new()
@@ -42,15 +41,6 @@ var scrapbook_category_filter: OptionButton
 var scrapbook_reset_filters: Button
 var scrapbook_filter_refreshing := false
 var suppress_sighting_record := false
-var home_visit_layer: CanvasLayer
-var home_visit_scene: TextureRect
-var home_visit_presence: Label
-var home_visit_details: Label
-var home_visit_portrait: TextureRect
-var home_visit_close_button: Button
-var home_visit_previous_follow: GladeResident
-var home_visit_previous_camera_position := Vector2.ZERO
-var home_visit_previous_camera_zoom := Vector2.ONE
 var portrait_panel: PanelContainer
 var portrait_row: HFlowContainer
 var portrait_buttons: Array[Button] = []
@@ -157,8 +147,6 @@ func _ready() -> void:
 	world.changed.connect(_refresh)
 	world.open_world(settings_file.directory)
 	_setup_tree_art()
-	if world.home_visit_open:
-		_open_home_visit(true)
 	_record_camera_sighting(camera.position)
 	_refresh()
 
@@ -360,9 +348,6 @@ func _build_ui() -> void:
 	center_button = _button("Center on the glade")
 	center_button.pressed.connect(camera.center_on_glade)
 	info.add_child(center_button)
-	var visit_home_button := _button("Visit Himp’s home")
-	visit_home_button.pressed.connect(_open_home_visit)
-	info.add_child(visit_home_button)
 	fullscreen_button = _button("")
 	fullscreen_button.pressed.connect(_toggle_fullscreen)
 	info.add_child(fullscreen_button)
@@ -431,135 +416,6 @@ func _build_ui() -> void:
 	_build_note_history()
 	settings_panel.build()
 	_build_dev_tools(hud, left_actions)
-	_build_home_visit_ui()
-
-func _build_home_visit_ui() -> void:
-	home_visit_layer = CanvasLayer.new()
-	home_visit_layer.name = "HomeVisitOverlay"
-	home_visit_layer.layer = 10
-	add_child(home_visit_layer)
-	var blocker := Control.new()
-	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
-	home_visit_layer.add_child(blocker)
-	var scrim := ColorRect.new()
-	scrim.color = Color(0.035, 0.055, 0.045, 0.88)
-	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blocker.add_child(scrim)
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blocker.add_child(center)
-	var panel := PanelContainer.new()
-	panel.name = "HimpHomeInterior"
-	panel.custom_minimum_size = Vector2(480, 520)
-	panel.add_theme_stylebox_override("panel", _box("#3f3428", "#b18a53", 16))
-	center.add_child(panel)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
-	content.add_child(_label("Himp’s mushroom hut", 23, CREAM))
-	content.add_child(_label("Inside the home", 14, GOLD))
-	var room := PanelContainer.new()
-	room.name = "HutInteriorFrame"
-	room.custom_minimum_size = Vector2(440, 366)
-	room.add_theme_stylebox_override("panel", _box("#514432", "#786448", 14))
-	content.add_child(room)
-	var room_content := VBoxContainer.new()
-	room_content.add_theme_constant_override("separation", 8)
-	room.add_child(room_content)
-	home_visit_scene = TextureRect.new()
-	home_visit_scene.name = "HutInteriorArt"
-	home_visit_scene.texture = HOME_INTERIOR_ART
-	home_visit_scene.custom_minimum_size = Vector2(384, 288)
-	home_visit_scene.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	home_visit_scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	home_visit_scene.stretch_mode = TextureRect.STRETCH_SCALE
-	home_visit_scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	home_visit_scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room_content.add_child(home_visit_scene)
-	var room_row := HBoxContainer.new()
-	room_row.add_theme_constant_override("separation", 16)
-	room_content.add_child(room_row)
-	home_visit_portrait = TextureRect.new()
-	home_visit_portrait.name = "HimpAtHome"
-	home_visit_portrait.custom_minimum_size = Vector2(32, 32)
-	home_visit_portrait.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	home_visit_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	home_visit_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room_row.add_child(home_visit_portrait)
-	var room_copy := VBoxContainer.new()
-	room_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	room_row.add_child(room_copy)
-	home_visit_presence = _label("", 17, CREAM)
-	room_copy.add_child(home_visit_presence)
-	home_visit_details = _label("", 14, MUTED)
-	home_visit_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	room_copy.add_child(home_visit_details)
-	home_visit_close_button = _button("Return to the glade  ·  Esc")
-	home_visit_close_button.pressed.connect(_close_home_visit)
-	content.add_child(home_visit_close_button)
-	home_visit_layer.hide()
-
-func _open_home_visit(restoring := false) -> void:
-	if world.home_visit_open and not restoring:
-		return
-	if not restoring:
-		home_visit_previous_camera_position = camera.position
-		home_visit_previous_camera_zoom = camera.zoom
-		home_visit_previous_follow = camera.followed_resident()
-	else:
-		home_visit_previous_camera_position = camera.position
-		home_visit_previous_camera_zoom = camera.zoom
-		home_visit_previous_follow = null
-	camera.stop_observing()
-	camera.set_process_unhandled_key_input(false)
-	camera.focus_on(GladeWorld.LANDMARKS.home,
-		clampf(maxf(camera.zoom.x, 3.2), GLADE_CAMERA.MIN_ZOOM, GLADE_CAMERA.MAX_ZOOM))
-	world.home_visit_open = true
-	home_visit_layer.show()
-	_refresh_home_visit()
-	home_visit_close_button.grab_focus()
-	if not restoring:
-		world.persist()
-
-func _close_home_visit() -> void:
-	if not world.home_visit_open:
-		return
-	world.home_visit_open = false
-	home_visit_layer.hide()
-	camera.set_process_unhandled_key_input(true)
-	if is_instance_valid(home_visit_previous_follow):
-		camera.follow_resident(home_visit_previous_follow, home_visit_previous_camera_zoom.x)
-	else:
-		camera.focus_on(home_visit_previous_camera_position, home_visit_previous_camera_zoom.x)
-	world.persist()
-	map_surface.grab_focus()
-
-func _refresh_home_visit() -> void:
-	if not world.home_visit_open or world.cast.is_empty():
-		return
-	var himp: GladeResident
-	for resident: GladeResident in world.cast:
-		if resident.id == "himp":
-			himp = resident
-			break
-	if himp == null:
-		return
-	var near_home := himp.trail.is_empty() and himp.spot.distance_to(GladeWorld.LANDMARKS.home) <= 24.0
-	var at_home := near_home and himp.intent == "rest"
-	home_visit_portrait.texture = himp.portrait_texture()
-	home_visit_portrait.visible = at_home
-	if at_home:
-		home_visit_presence.text = "Himp is home"
-		home_visit_details.text = world.activity(himp)
-	elif near_home:
-		home_visit_presence.text = "Himp is outside"
-		home_visit_details.text = "Just beyond the doorway."
-	else:
-		home_visit_presence.text = "The hut is quiet"
-		home_visit_details.text = "Himp is away · %s" % world.activity(himp)
 
 func _build_dev_tools(hud: Control, left_actions: HBoxContainer) -> void:
 	dev_tools.build_panel(world, hud, left_actions)
@@ -1195,12 +1051,6 @@ func _input(event: InputEvent) -> void:
 		camera.stop_observing()
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if world.home_visit_open:
-		if event.is_action_pressed("ui_cancel"):
-			_close_home_visit()
-		else:
-			get_viewport().set_input_as_handled()
-		return
 	if dev_tools.is_open() and event.is_action_pressed("ui_cancel"):
 		_set_dev_tools_visible(false)
 	elif event.is_action_pressed("ui_cancel") and journal_panel.visible \
@@ -1284,9 +1134,6 @@ func _update_fullscreen_label() -> void:
 	fullscreen_button.text = "Exit fullscreen (F11)" if get_window().mode == Window.MODE_FULLSCREEN else "Fullscreen (F11)"
 
 func _pick_map_point(point: Vector2) -> void:
-	if point.distance_to(GladeWorld.LANDMARKS.home) <= 20.0:
-		_open_home_visit()
-		return
 	for i in range(world.cast.size()):
 		var resident := world.cast[i]
 		if Rect2(resident.position + resident.offset + Vector2(-13, -16), Vector2(26, 30)).has_point(point):
@@ -1377,7 +1224,6 @@ func _refresh() -> void:
 	_refresh_portraits()
 	_refresh_sleep_cues()
 	_refresh_resources()
-	_refresh_home_visit()
 	if world.cast.is_empty():
 		_set_resident_visible(false)
 		return

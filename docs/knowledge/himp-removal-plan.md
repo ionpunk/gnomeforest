@@ -33,3 +33,4 @@ Kevin decided 2026-11-28 that Himp, his hut and his garden leave the game and th
 ## Progress
 
 - 2026-11-29: pocket-berry packing and sharing removed (`has_pocket_berry`, `_share_pocket_berry`, the `shared_berries` memory). The `packed_berry` item stays as a generic inventory item for goals. Old saves with the pocket-berry flag drop it.
+- 2026-11-29: the "Visit Himp's home" view removed (button, overlay, hut click, saved `home_visit_open`, interior art and its smoke test).
