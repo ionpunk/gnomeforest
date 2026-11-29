@@ -30,8 +30,6 @@ const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground sta
 const MINE_POSITION := Vector2(976, -272)
 const MINE_SIGHT_RADIUS := 60.0
 const MINE_FACT := "A timber-braced stone seam opens on the north spur of Rocky Ridge, where Himp can occasionally quarry ridge stone for the forest path."
-const VISITOR_ACORN_DEFAULT_POSITION := Vector2(192, 218)
-const VISITOR_ACORN_MOVE_RADIUS := 192.0
 const FOREST_PEBBLE_DEFAULT_POSITION := Vector2(192, 104)
 const FOREST_PEBBLE_MOVE_RADIUS := 128.0
 const MOVABLE_ITEM_SIGHT_RADIUS := 128.0
@@ -138,10 +136,6 @@ const ACTIONS := {
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", 20],
 	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", 24],
 	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", 18],
-	"push_acorn_north": ["visitor_acorn", "Pushing the visitor acorn north", 8],
-	"push_acorn_south": ["visitor_acorn", "Pushing the visitor acorn south", 8],
-	"push_acorn_east": ["visitor_acorn", "Pushing the visitor acorn east", 8],
-	"push_acorn_west": ["visitor_acorn", "Pushing the visitor acorn west", 8],
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
@@ -149,18 +143,12 @@ const ACTIONS := {
 	"explore": ["distant woodland", "Exploring a distant part of the forest", WANDERLUST_ACTION_MINUTES]
 }
 const MOVABLE_ITEM_PUSHES := {
-	"push_acorn_north": {"item": "visitor_acorn", "direction": Vector2i(0, -1), "name": "acorn_north", "direction_name": "north"},
-	"push_acorn_south": {"item": "visitor_acorn", "direction": Vector2i(0, 1), "name": "acorn_south", "direction_name": "south"},
-	"push_acorn_east": {"item": "visitor_acorn", "direction": Vector2i(1, 0), "name": "acorn_east", "direction_name": "east"},
-	"push_acorn_west": {"item": "visitor_acorn", "direction": Vector2i(-1, 0), "name": "acorn_west", "direction_name": "west"},
 	"push_pebble_north": {"item": "forest_pebble", "direction": Vector2i(0, -1), "name": "small_pebble_north", "direction_name": "north"},
 	"push_pebble_south": {"item": "forest_pebble", "direction": Vector2i(0, 1), "name": "small_pebble_south", "direction_name": "south"},
 	"push_pebble_east": {"item": "forest_pebble", "direction": Vector2i(1, 0), "name": "small_pebble_east", "direction_name": "east"},
 	"push_pebble_west": {"item": "forest_pebble", "direction": Vector2i(-1, 0), "name": "small_pebble_west", "direction_name": "west"}
 }
 const MOVABLE_ITEM_DEFAULTS := {
-	"visitor_acorn": {"owner": "visitor", "position": VISITOR_ACORN_DEFAULT_POSITION,
-		"radius": VISITOR_ACORN_MOVE_RADIUS, "name": "visitor acorn"},
 	"forest_pebble": {"owner": "forest", "position": FOREST_PEBBLE_DEFAULT_POSITION,
 		"radius": FOREST_PEBBLE_MOVE_RADIUS, "name": "small pebble"}
 }
@@ -255,23 +243,8 @@ var has_pocket_clover_sprig: bool:
 				try_add_inventory_item("pip", "clover_sprig")
 		else:
 			_set_inventory_count("pip", "clover_sprig", 0)
-var has_visitor_acorn: bool:
-	get:
-		return movable_world_items.has("visitor_acorn")
-	set(value):
-		if value:
-			_ensure_visitor_acorn()
-		else:
-			movable_world_items.erase("visitor_acorn")
-var visitor_acorn_position: Vector2:
-	get:
-		var item: GladeMovableItem = movable_world_items.get("visitor_acorn")
-		return item.position if item != null else VISITOR_ACORN_DEFAULT_POSITION
-	set(value):
-		_ensure_visitor_acorn().position = value
 var visitor_tree_rustle: Dictionary = {}
 var visitor_note_sequence := 0
-var visitor_acorn_move_sequence := 0
 # Each homestead has its own small garden (the villagers tend them); see homestead_gardens.gd.
 var homestead_gardens = HOMESTEAD_GARDENS.new()
 # Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
@@ -422,13 +395,6 @@ func _reset_movable_world_items() -> void:
 	var pebble: GladeMovableItem = MOVABLE_ITEM.new("forest_pebble", "forest",
 		FOREST_PEBBLE_DEFAULT_POSITION)
 	movable_world_items = {"forest_pebble": pebble}
-
-func _ensure_visitor_acorn() -> GladeMovableItem:
-	var item: GladeMovableItem = movable_world_items.get("visitor_acorn")
-	if item == null:
-		item = MOVABLE_ITEM.new("visitor_acorn", "visitor", VISITOR_ACORN_DEFAULT_POSITION)
-		movable_world_items["visitor_acorn"] = item
-	return item
 
 func _world_item(item_id: String) -> GladeMovableItem:
 	var item: Variant = movable_world_items.get(item_id)
@@ -1358,11 +1324,7 @@ func _is_movable_item_target_valid(item_id: String, target: Vector2,
 	if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
 		return false
 	var default_position: Vector2 = definition.position
-	if target.distance_to(default_position) > float(definition.radius) \
-			and item_id != "visitor_acorn":
-		return false
-	if item_id == "visitor_acorn" and (target.distance_to(LANDMARKS.post) > VISITOR_ACORN_MOVE_RADIUS \
-			or target.distance_to(LANDMARKS.post) < 28.0):
+	if target.distance_to(default_position) > float(definition.radius):
 		return false
 	if target.distance_to(default_position) >= 0.01:
 		for landmark: String in LANDMARKS:
@@ -1940,63 +1902,6 @@ func leave_note(raw: String, recipient := POST_KEEPER) -> bool:
 	_refresh_decor()
 	changed.emit()
 	return true
-
-func leave_visitor_acorn() -> bool:
-	if has_visitor_acorn:
-		return false
-	var before_events: Array = events.duplicate(true)
-	var before_history := world_history_ledger.capture_state()
-	has_visitor_acorn = true
-	visitor_acorn_position = VISITOR_ACORN_DEFAULT_POSITION
-	_ensure_visitor_acorn().last_moved_by = "visitor"
-	world_history_ledger.append_record("visitor_acorn:placed", "visitor_acorn_placed",
-		int(minute / DAY), [], terrain.region_name_at(visitor_acorn_position), "visitor_acorn")
-	record("You left an acorn beside the letter post.")
-	_refresh_decor()
-	if not persist():
-		has_visitor_acorn = false
-		events = before_events
-		world_history_ledger.restore_state(before_history)
-		_refresh_decor()
-		return false
-	changed.emit()
-	return true
-
-func move_visitor_acorn(point: Vector2) -> bool:
-	if not has_visitor_acorn:
-		return false
-	var cell := _cell(point)
-	var target := Vector2(cell) * 8.0
-	if not _is_static_visitor_acorn_target_valid(target):
-		return false
-	var previous_position := visitor_acorn_position
-	var item := _ensure_visitor_acorn()
-	var previous_mover := item.last_moved_by
-	var previous_events: Array = events.duplicate(true)
-	var previous_history := world_history_ledger.capture_state()
-	var previous_move_sequence := visitor_acorn_move_sequence
-	visitor_acorn_position = target
-	item.last_moved_by = "visitor"
-	visitor_acorn_move_sequence += 1
-	var target_cell := _cell(target)
-	world_history_ledger.append_record("visitor_acorn:moved:%d" % visitor_acorn_move_sequence,
-		"visitor_acorn_moved", int(minute / DAY), [], terrain.region_name_at(target),
-		"visitor_acorn_%d_%d" % [target_cell.x, target_cell.y])
-	record("You moved the acorn to a nearby forest spot.")
-	_refresh_decor()
-	if not persist():
-		visitor_acorn_position = previous_position
-		item.last_moved_by = previous_mover
-		events = previous_events
-		visitor_acorn_move_sequence = previous_move_sequence
-		world_history_ledger.restore_state(previous_history)
-		_refresh_decor()
-		return false
-	changed.emit()
-	return true
-
-func _is_static_visitor_acorn_target_valid(target: Vector2) -> bool:
-	return _is_movable_item_target_valid("visitor_acorn", target)
 
 func ready_for_decision(actor: GladeResident) -> bool:
 	if actor is POND_FISH:
@@ -2718,19 +2623,10 @@ func _capture_movable_world_items() -> Dictionary:
 			saved_items[item_id] = item.capture_state()
 	return saved_items
 
-func _restore_movable_world_items(raw: Variant, saved: Dictionary) -> void:
+func _restore_movable_world_items(raw: Variant) -> void:
 	_reset_movable_world_items()
+	# Older saves kept a visitor acorn ("world_items.visitor_acorn", "has_visitor_acorn"); it is ignored.
 	var saved_items: Dictionary = raw if raw is Dictionary else {}
-	if saved_items.has("visitor_acorn"):
-		var acorn_defaults: Dictionary = MOVABLE_ITEM_DEFAULTS.visitor_acorn
-		movable_world_items["visitor_acorn"] = MOVABLE_ITEM.restore("visitor_acorn",
-			str(acorn_defaults.owner), acorn_defaults.position, saved_items.visitor_acorn)
-	elif bool(saved.get("has_visitor_acorn", false)):
-		var acorn: GladeMovableItem = _ensure_visitor_acorn()
-		var saved_x: Variant = saved.get("visitor_acorn_x", VISITOR_ACORN_DEFAULT_POSITION.x)
-		var saved_y: Variant = saved.get("visitor_acorn_y", VISITOR_ACORN_DEFAULT_POSITION.y)
-		if _finite_number(saved_x) and _finite_number(saved_y):
-			acorn.position = Vector2(float(saved_x), float(saved_y))
 	if saved_items.has("forest_pebble"):
 		var pebble_defaults: Dictionary = MOVABLE_ITEM_DEFAULTS.forest_pebble
 		movable_world_items["forest_pebble"] = MOVABLE_ITEM.restore("forest_pebble",
@@ -2802,12 +2698,8 @@ func persist() -> bool:
 		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),
 		"has_pocket_clover_sprig": has_pocket_clover_sprig,
-		"has_visitor_acorn": has_visitor_acorn,
 		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
-		"visitor_acorn_x": visitor_acorn_position.x,
-		"visitor_acorn_y": visitor_acorn_position.y,
 		"visitor_note_sequence": visitor_note_sequence,
-		"visitor_acorn_move_sequence": visitor_acorn_move_sequence,
 		"last_western_visit_day": last_western_visit_day,
 		"last_lookout_visit_day": last_lookout_visit_day,
 		"actors": actors, "wanderlust_seed": wanderlust_seed,
@@ -2856,11 +2748,10 @@ func _restore(saved: Dictionary) -> void:
 			if _is_exact_integer_variant((saved_regrow as Dictionary).get(kind)):
 				prey_regrow_at[kind] = int(saved_regrow[kind])
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
-	_restore_movable_world_items(saved.get("world_items", null), saved)
+	_restore_movable_world_items(saved.get("world_items", null))
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
 	notes = saved.get("notes", [])
 	visitor_note_sequence = maxi(0, int(saved.get("visitor_note_sequence", notes.size())))
-	visitor_acorn_move_sequence = maxi(0, int(saved.get("visitor_acorn_move_sequence", 0)))
 	events = saved.get("events", [])
 	foods.merge(saved.get("foods", {}), true)
 	forage_ecology.restore_state(saved.get("forage_patches", {}), foods, minute, foods)
@@ -3148,11 +3039,9 @@ func _refresh_decor() -> void:
 	terrain.set_season(current_season())
 	terrain.update_landmarks(false, foods.berries, foods.clover, _unread_note() >= 0)
 	terrain.update_movable_items(movable_world_items)
-	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid,
-		has_visitor_acorn, visitor_acorn_position)
+	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid)
 	terrain.update_homestead_gardens(homestead_gardens)
-	terrain.update_flower_stewardship(flower_stewardship.stage, cast,
-		has_visitor_acorn, visitor_acorn_position)
+	terrain.update_flower_stewardship(flower_stewardship.stage, cast)
 
 func natural_sun_angle_degrees() -> float:
 	return clampf(float(posmod(minute, DAY) - 720) / 4.0, -90.0, 90.0)

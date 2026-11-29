@@ -327,7 +327,6 @@ const SEASONAL_ACCENT_SPACING := 3
 const FLOWER_STEWARDSHIP_COUNTS: Array[int] = [0, 2, 5, 8]
 const FLOWER_OPENING_BOUNDS := Rect2i(4, 9, 12, 7)
 const RESIDENT_SPAWN_CELLS := [Vector2i(4, 3), Vector2i(3, 7), Vector2i(2, 5), Vector2i(18, 13)]
-const VISITOR_ACORN_CELL := Vector2i(6, 6)
 const FOREST_PEBBLE_CELL := Vector2i(6, 3)
 const CANOPY_LIGHT := preload("res://art/canopy_light.png")
 
@@ -346,7 +345,6 @@ var flower_cast_keys: Array[String] = []
 var flower_stewardship_layer: TileMapLayer
 var prop_feedback: GladePropFeedback
 var tall_grass: GladeTallGrass
-var visitor_acorn: Sprite2D
 var movable_item_sprites: Dictionary = {}
 var shared_path_project_layer: TileMapLayer
 var resident_trace_layer: ResidentTraceLayer
@@ -439,18 +437,6 @@ func _ready() -> void:
 	flower_stewardship_layer = _add_layer("FlowerStewardship")
 	resident_trace_layer = RESIDENT_TRACE_LAYER.new()
 	add_child(resident_trace_layer)
-	visitor_acorn = Sprite2D.new()
-	visitor_acorn.name = "VisitorAcorn"
-	var acorn_texture := AtlasTexture.new()
-	acorn_texture.atlas = forest_props_atlas
-	acorn_texture.region = Rect2(Vector2(352, 192), Vector2(32, 32))
-	acorn_texture.filter_clip = true
-	visitor_acorn.texture = acorn_texture
-	visitor_acorn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	visitor_acorn.position = Vector2(192, 218)
-	visitor_acorn.z_index = 2
-	visitor_acorn.hide()
-	add_child(visitor_acorn)
 	for item_id: String in MOVABLE_ITEM_TEXTURE_REGIONS:
 		var sprite := Sprite2D.new()
 		sprite.name = "WorldItem_" + item_id
@@ -563,19 +549,12 @@ func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLa
 	for spawn_cell: Vector2i in RESIDENT_SPAWN_CELLS:
 		if area.has_point(spawn_cell):
 			return false
-	if area.has_point(VISITOR_ACORN_CELL):
-		return false
 	if area.has_point(FOREST_PEBBLE_CELL):
 		return false
 	if is_instance_valid(tall_grass):
 		for patch_cell: Vector2i in tall_grass.patch_cells:
 			if area.has_point(patch_cell):
 				return false
-	if is_instance_valid(visitor_acorn):
-		var visitor_cell := Vector2i(floori(visitor_acorn.position.x / TILE_SIZE),
-			floori(visitor_acorn.position.y / TILE_SIZE))
-		if area.has_point(visitor_cell):
-			return false
 	return _scenery_fits(area, trails, brook, floor_details) \
 		and not _has_tiles(area, forest) and not _has_tiles(area, old_growth)
 
@@ -973,10 +952,9 @@ func _landmark_sprite(atlas: Texture2D, tiles: Rect2i) -> Sprite2D:
 
 func update_resident_traces(
 	traces: Array[Dictionary], current_minute: int, residents: Array,
-	map_grid: AStarGrid2D, visitor_visible: bool, visitor_position: Vector2
+	map_grid: AStarGrid2D
 ) -> void:
-	resident_trace_layer.refresh_traces(traces, current_minute, residents, map_grid,
-		visitor_visible, visitor_position)
+	resident_trace_layer.refresh_traces(traces, current_minute, residents, map_grid)
 
 func update_landmarks(ripe: bool, berries: int, clover: int, unread: bool) -> void:
 	# Atlas columns 3–6 show one or two berries per bush tile, west then east.
@@ -995,24 +973,7 @@ func region_name_at(world_position: Vector2) -> String:
 			return str(region.name)
 	return "Wild Deep"
 
-func set_visitor_acorn_visible(is_visible: bool) -> void:
-	if is_instance_valid(visitor_acorn):
-		visitor_acorn.visible = is_visible
-		if not is_visible:
-			_unregister_daylight_cast("visitor-acorn")
-
-func set_visitor_acorn_position(world_position: Vector2) -> void:
-	if is_instance_valid(visitor_acorn):
-		visitor_acorn.position = world_position
-		_register_daylight_cast(forest_props_atlas, Rect2(Vector2(352, 192), Vector2(32, 32)),
-			world_position + Vector2(0, 14), Vector2(-16, -28), "visitor-acorn")
-		_clear_seasonal_accent_at(world_position)
-
 func update_movable_items(items: Dictionary) -> void:
-	var acorn: Variant = items.get("visitor_acorn")
-	set_visitor_acorn_visible(acorn is GladeMovableItem)
-	if acorn is GladeMovableItem:
-		set_visitor_acorn_position(acorn.position)
 	for item_id: String in movable_item_sprites:
 		var state: Variant = items.get(item_id)
 		var sprite: Sprite2D = movable_item_sprites[item_id]
@@ -1074,8 +1035,7 @@ func update_homestead_gardens(homestead) -> void:
 			else:
 				state_tiles.set_cell(cell, 0, Vector2i(6 + slot + (stage - 1) * 3, 10))
 
-func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bool,
-		visitor_position: Vector2) -> void:
+func update_flower_stewardship(stage: int, residents: Array) -> void:
 	flower_stewardship_layer.clear()
 	var next_flower_cast_keys: Array[String] = []
 	var normalized_stage := clampi(stage, 0, FLOWER_STEWARDSHIP_COUNTS.size() - 1)
@@ -1111,7 +1071,7 @@ func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bo
 				or resident_trace_layer.get_cell_source_id(cell) >= 0:
 			continue
 		var center := (Vector2(cell) + Vector2(0.5, 0.5)) * TILE_SIZE
-		var occupied := visitor_visible and center.distance_to(visitor_position) < 18.0
+		var occupied := false
 		for resident: Variant in residents:
 			if is_instance_valid(resident) and center.distance_to(resident.position) < 20.0:
 				occupied = true

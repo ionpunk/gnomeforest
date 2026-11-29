@@ -78,7 +78,6 @@ func _check_world_memory() -> void:
 	world.open_world(directory, false)
 	world.minute = 4 * DAY + 600
 	world.notes = [{"text": "A private note", "read": true}]
-	world.has_visitor_acorn = true
 	for actor in world.cast:
 		actor.trail.clear()
 		actor.until = world.minute + 30

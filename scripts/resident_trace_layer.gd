@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func refresh_traces(
 	traces: Array[Dictionary], current_minute: int, residents: Array,
-	map_grid: AStarGrid2D, visitor_visible: bool, visitor_position: Vector2
+	map_grid: AStarGrid2D
 ) -> void:
 	clear()
 	var used: Dictionary = {}
@@ -76,16 +76,14 @@ func refresh_traces(
 		for offset: Vector2i in SEARCH_OFFSETS:
 			var candidate := origin + offset
 			var atlas_x: int = ACTION_ATLAS[action]
-			if used.has(candidate) or not _cell_is_clear(candidate, atlas_x, residents, map_grid,
-					visitor_visible, visitor_position):
+			if used.has(candidate) or not _cell_is_clear(candidate, atlas_x, residents, map_grid):
 				continue
 			used[candidate] = true
 			set_cell(candidate, 0, Vector2i(atlas_x, 0))
 			break
 
 func _cell_is_clear(
-	cell: Vector2i, atlas_x: int, residents: Array, map_grid: AStarGrid2D,
-	visitor_visible: bool, visitor_position: Vector2
+	cell: Vector2i, atlas_x: int, residents: Array, map_grid: AStarGrid2D
 ) -> bool:
 	var cells_per_tile := Vector2i(roundi(TILE_SIZE / map_grid.cell_size.x),
 		roundi(TILE_SIZE / map_grid.cell_size.y))
@@ -100,8 +98,6 @@ func _cell_is_clear(
 		var layer := get_parent().get_node_or_null(NodePath(layer_name)) as TileMapLayer
 		if layer != null and layer.get_cell_source_id(cell) >= 0:
 			return false
-	if visitor_visible and _point_in_cell(visitor_position, cell):
-		return false
 	for resident: Variant in residents:
 		if resident is Node2D and _point_in_cell(to_local(resident.global_position), cell):
 			return false

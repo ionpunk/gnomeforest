@@ -80,12 +80,13 @@ func _run() -> void:
 	terrain.set_season("Spring")
 	_check(terrain.seasonal_accent_cells == spring_cells,
 		"returning to Spring reproduces the exact deterministic markers")
-	var acorn_target: Vector2i = terrain.seasonal_accent_cells[0]
-	terrain.set_visitor_acorn_position(Vector2(acorn_target * TERRAIN.TILE_SIZE) + Vector2.ONE * 16.0)
-	_check(not terrain.seasonal_accent_cells.has(acorn_target)
-		and floor_layer.get_cell_source_id(acorn_target) < 0,
-		"moving the visitor acorn clears a seasonal marker from its cell")
-	terrain.set_visitor_acorn_position(WORLD.VISITOR_ACORN_DEFAULT_POSITION)
+	var item_target: Vector2i = terrain.seasonal_accent_cells[0]
+	terrain.update_movable_items({"forest_pebble": GladeMovableItem.new("forest_pebble", "forest",
+		Vector2(item_target * TERRAIN.TILE_SIZE) + Vector2.ONE * 16.0)})
+	_check(not terrain.seasonal_accent_cells.has(item_target)
+		and floor_layer.get_cell_source_id(item_target) < 0,
+		"placing a movable item clears a seasonal marker from its cell")
+	terrain.update_movable_items(world.movable_world_items)
 	var saved := world.journal.read("world")
 	_check(not saved.has("season") and not saved.has("seasonal_accents"),
 		"season and decorative markers remain derived rather than saved")
@@ -115,7 +116,7 @@ func _cells_are_clear(cells: Array[Vector2i], terrain: Node2D, trails: TileMapLa
 				or terrain.call("_has_tiles", area, old_growth) \
 				or TERRAIN.POND_CLEARING.intersects(area) \
 				or cell == TERRAIN.BRIDGE_CELL \
-				or cell == TERRAIN.VISITOR_ACORN_CELL or spawn_cells.has(cell):
+				or spawn_cells.has(cell):
 			return false
 	return true
 

@@ -840,7 +840,7 @@ func _history_atlas_rows() -> Array[Dictionary]:
 	return rows
 
 func _history_record_category(kind: String) -> String:
-	if kind in ["visitor_note_submission", "visitor_acorn_placed", "visitor_acorn_moved"]:
+	if kind in ["visitor_note_submission"]:
 		return "Visitor moments"
 	if kind in ["rain_memory", "shared_path_stage", "shared_path_completion", "resident_milestone",
 			"garden_harvest", "garden_seed_sorting", "mine_work", "stump_meeting",
@@ -921,15 +921,11 @@ func _history_record_title(kind: String, record: Dictionary) -> String:
 		"stump_meeting": return "Residents met at the stump"
 		"seasonal_change": return "The season changed"
 		"visitor_note_submission": return "A note was left at the letter post"
-		"visitor_acorn_placed": return "An acorn was left by the visitor"
-		"visitor_acorn_moved": return "The visitor moved the acorn"
 	return ""
 
 func _history_record_source(kind: String, record: Dictionary) -> String:
 	if kind == "visitor_note_submission":
 		return "Visitor · Letter post"
-	if kind in ["visitor_acorn_placed", "visitor_acorn_moved"]:
-		return "Visitor · Acorn keepsake"
 	var labels: PackedStringArray = []
 	for resident_id: Variant in record.get("resident_ids", []):
 		if not resident_id is String:
@@ -950,10 +946,6 @@ func _history_record_detail(kind: String, record: Dictionary) -> String:
 			return "Stewardship stage %d · Saved world milestone" % int(record.get("value", -1))
 		"visitor_note_submission":
 			return "Submission metadata only · Letter text stays private"
-		"visitor_acorn_placed":
-			return "World-history detail · Placement recorded"
-		"visitor_acorn_moved":
-			return "World-history detail · Move destination saved"
 		"stump_meeting":
 			return "Resident meeting recorded"
 		"seasonal_change":

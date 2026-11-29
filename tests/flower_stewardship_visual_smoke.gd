@@ -82,8 +82,6 @@ func _run_visual_checks() -> void:
 					and center.distance_to(WORLD.LANDMARKS[landmark_id]) > 20.0
 			check(landmarks_clear,
 				"placement %s stays clear of every resident landmark and action point" % cell)
-			check(center.distance_to(WORLD.VISITOR_ACORN_DEFAULT_POSITION) > 20.0,
-				"placement %s stays clear of the default visitor acorn position" % cell)
 			for resident: GladeResident in world.cast:
 				check(center.distance_to(resident.position) >= 20.0,
 					"placement %s stays clear of resident %s" % [cell, resident.id])
@@ -112,15 +110,6 @@ func _run_visual_checks() -> void:
 		has_wood_sorrel = has_wood_sorrel or layer.get_cell_source_id(cell) == 1
 	check(has_clover and has_wood_sorrel,
 		"stage 3 visibly mixes the existing clover and wood-sorrel atlas cells")
-	var acorn_cell: Vector2i = stage_three_cells[0]
-	var acorn_center := (Vector2(acorn_cell) + Vector2(0.5, 0.5)) * 32.0
-	world.has_visitor_acorn = true
-	world.visitor_acorn_position = acorn_center
-	world._refresh_decor()
-	check(not layer.get_used_cells().has(acorn_cell),
-		"the stewardship layer leaves a moved visitor acorn unobscured")
-	world.has_visitor_acorn = false
-	world.visitor_acorn_position = WORLD.VISITOR_ACORN_DEFAULT_POSITION
 	world.flower_stewardship.stage = 3
 	world._refresh_decor()
 	var stage_three := _tile_snapshot(layer)

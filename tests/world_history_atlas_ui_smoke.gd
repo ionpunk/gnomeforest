@@ -40,8 +40,8 @@ func _initialize() -> void:
 	glade.journal_tabs.current_tab = 1
 	glade.call("_refresh_scrapbook")
 	var list: VBoxContainer = glade.get("scrapbook_list") as VBoxContainer
-	_check(list.get_child_count() == 6,
-		"Scrapbook renders canonical region discovery alongside saved history records")
+	_check(list.get_child_count() == 4,
+		"Scrapbook renders canonical region discovery alongside saved history records, hiding legacy visitor acorn records")
 	_check(_title(list, 0) == "Glade" and _date(list, 0) == "First sighting · Day 10",
 		"newest region discovery appears first with its original day label")
 	_check(_title(list, 1) == "Carrot seeds sorted for garden bed 1"
@@ -54,16 +54,10 @@ func _initialize() -> void:
 		"same-day history sorts stably by key and names the factual milestone")
 	_check(_source(list, 2).contains("Marigold") and _source(list, 2).contains("Fluffy"),
 		"resident source metadata is rendered from canonical participant IDs")
-	_check(_title(list, 3) == "The visitor moved the acorn"
-		and _source(list, 3).contains("Visitor") and _source(list, 3).contains("Birch Grove"),
-		"same-day visitor move sorts by its canonical source key and keeps provenance")
-	_check(_title(list, 4) == "An acorn was left by the visitor"
-		and _source(list, 4).contains("Visitor") and _source(list, 4).contains("Birch Grove"),
-		"same-day acorn placement follows the stable key order and names its region")
-	_check(_title(list, 5) == "A note was left at the letter post"
-		and _source(list, 5).contains("Letter post")
-		and _detail(list, 5).contains("Submission metadata only")
-		and _detail(list, 5).contains("Letter text stays private"),
+	_check(_title(list, 3) == "A note was left at the letter post"
+		and _source(list, 3).contains("Letter post")
+		and _detail(list, 3).contains("Submission metadata only")
+		and _detail(list, 3).contains("Letter text stays private"),
 		"note provenance and privacy-safe submission detail use saved metadata only")
 	_check(glade.get("scrapbook_entry_buttons").size() == 1,
 		"only canonical region sightings retain map-navigation controls")
@@ -83,7 +77,7 @@ func _initialize() -> void:
 		await process_frame
 		_check(focus_buttons[3].has_focus(), "Down moves keyboard focus to the next chronological row")
 	glade.call("_refresh_scrapbook")
-	_check(list.get_child_count() == 6, "repeated refresh does not duplicate history rows")
+	_check(list.get_child_count() == 4, "repeated refresh does not duplicate history rows")
 	var rendered_text := _rendered_text(list)
 	_check(not rendered_text.contains(PRIVATE_NOTE),
 		"private note body is excluded from every atlas label")

@@ -57,51 +57,6 @@ func _run_source_checks() -> void:
 		"failed note save rolls back body, event, history metadata, and sequence")
 	world.journal.directory = valid_directory
 
-	var place_events_before: int = world.events.size()
-	var place_history_before := world.world_history_ledger.capture_state()
-	world.journal.directory = blocked_path
-	_check(not world.leave_visitor_acorn() and not world.has_visitor_acorn,
-		"a failed acorn placement save preserves the existing action rollback")
-	_check(world.world_history_ledger.records == place_history_before
-		and world.events.size() == place_events_before,
-		"failed acorn placement leaves no permanent history or event record")
-	world.journal.directory = valid_directory
-	_check(world.leave_visitor_acorn(), "the visitor can place one acorn successfully")
-	_check(not world.leave_visitor_acorn(), "the existing single-acorn guard remains active")
-	var placed_records := _records_of_kind(world, "visitor_acorn_placed")
-	_check(placed_records.size() == 1 and placed_records[0].subject_id == "visitor_acorn"
-		and placed_records[0].day == int(world.minute / DAY),
-		"one successful acorn placement records only its location/day metadata")
-	var invalid_move_history := world.world_history_ledger.capture_state()
-	var invalid_move_events: Array = world.events.duplicate(true)
-	_check(not world.move_visitor_acorn(Vector2(344, 184))
-		and world.world_history_ledger.records == invalid_move_history
-		and world.events == invalid_move_events,
-		"invalid water placement creates no acorn move history")
-	var acorn_before_failed_move := world.visitor_acorn_position
-	var move_sequence_before_failure := world.visitor_acorn_move_sequence
-	var move_history_before_failure := world.world_history_ledger.capture_state()
-	var move_events_before_failure: Array = world.events.duplicate(true)
-	world.journal.directory = blocked_path
-	_check(not world.move_visitor_acorn(Vector2(208, 224)),
-		"a failed moved-acorn save is rejected")
-	_check(world.visitor_acorn_position == acorn_before_failed_move
-		and world.visitor_acorn_move_sequence == move_sequence_before_failure
-		and world.world_history_ledger.records == move_history_before_failure
-		and world.events == move_events_before_failure,
-		"failed acorn move rolls back position, event, history, and sequence")
-	world.journal.directory = valid_directory
-	_check(world.move_visitor_acorn(Vector2(208, 224)), "the visitor can move the acorn to a valid spot")
-	var moved_records := _records_of_kind(world, "visitor_acorn_moved")
-	_check(moved_records.size() == 1 and moved_records[0].subject_id == "visitor_acorn_26_28"
-		and moved_records[0].region == world.terrain.region_name_at(Vector2(208, 224)),
-		"successful acorn move records its validated target region and cell metadata")
-	_check(world.move_visitor_acorn(Vector2(224, 224)),
-		"a later successful move remains available")
-	moved_records = _records_of_kind(world, "visitor_acorn_moved")
-	_check(moved_records.size() == 2 and moved_records[0].key != moved_records[1].key,
-		"multiple moves receive distinct saved idempotency keys")
-
 	world.minute = 5 * DAY + 600
 	var himp: GladeResident = _resident(world, "himp")
 	var pip: GladeResident = _resident(world, "pip")
@@ -130,39 +85,37 @@ func _run_source_checks() -> void:
 	_check(_records_of_kind(world, "shared_path_completion").size() == 1,
 		"later stump meetings do not replay project completion history")
 
+	_check(world.world_history_ledger.append_record("visitor_acorn:placed", "visitor_acorn_placed",
+		int(world.minute / DAY), [], "", "visitor_acorn"),
+		"the ledger still accepts a legacy visitor acorn record so older saves load")
 	var records_before_save: Array[Dictionary] = world.world_history_ledger.capture_state()
-	_check(world.persist(), "all three source types save through the world schema")
+	_check(world.persist(), "all source types save through the world schema")
 	var saved: Dictionary = world.journal.read("world")
 	_check(_saved_history_matches(saved.get("world_history", []), records_before_save)
 		and int(saved.get("visitor_note_sequence", -1)) == 2
-		and int(saved.visitor_acorn_move_sequence) == 2,
+		and not saved.has("visitor_acorn_move_sequence") and not saved.has("has_visitor_acorn"),
 		"save stores text-free history records and source idempotency sequences")
 	world.free()
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
 	_check(reopened.world_history_ledger.records == records_before_save
-		and reopened.visitor_note_sequence == 2
-		and reopened.visitor_acorn_move_sequence == 2,
-		"notes, acorn placement/moves, and completion history survive reopening")
+		and reopened.visitor_note_sequence == 2,
+		"notes and completion history survive reopening")
 	_check(not _history_text(reopened).contains(NOTE_SENTINEL)
 		and reopened.notes.size() == 2 and reopened.notes[0].text == note_one,
 		"reopened history remains private while the existing note store remains intact")
-	_check(not reopened.leave_visitor_acorn(),
-		"reopening a placed acorn does not add a second placement history row")
 
 	var legacy := reopened.journal.read("world")
 	legacy.erase("world_history")
 	legacy.erase("visitor_note_sequence")
-	legacy.erase("visitor_acorn_move_sequence")
 	_check(reopened.journal.write("world", legacy), "write legacy source save without history metadata")
 	reopened.free()
 	var migrated: GladeWorld = WORLD.new()
 	root.add_child(migrated)
 	migrated.open_world(directory, false)
 	_check(migrated.world_history_ledger.records.is_empty()
-		and migrated.visitor_note_sequence == migrated.notes.size()
-		and migrated.visitor_acorn_move_sequence == 0,
+		and migrated.visitor_note_sequence == migrated.notes.size(),
 		"legacy source saves default safely without permanent history metadata")
 	migrated.free()
 	await process_frame

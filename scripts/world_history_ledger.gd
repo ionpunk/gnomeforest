@@ -6,6 +6,7 @@ const MAX_KEY_LENGTH := 96
 const MAX_REGION_LENGTH := 64
 const MAX_PARTICIPANTS := 9
 const ALLOWED_KEY_CHARS := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:_-"
+# The visitor acorn kinds are kept only so older saves still load; nothing records them now.
 const ALLOWED_KINDS := ["rain_memory", "shared_path_stage", "shared_path_completion",
 	"flower_stewardship_stage", "resident_milestone", "garden_harvest", "stump_meeting",
 	"garden_seed_sorting", "mine_work", "seasonal_change", "visitor_note_submission",

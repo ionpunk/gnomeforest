@@ -21,7 +21,7 @@ func _run_visual_checks() -> void:
 	var layer: ResidentTraceLayer = world.terrain.resident_trace_layer
 	check(layer.name == "ResidentTraces"
 		and world.terrain.get_node("LandmarkState").get_index() < layer.get_index()
-		and layer.get_index() < world.terrain.get_node("VisitorAcorn").get_index()
+		and layer.get_index() < world.terrain.get_node("WorldItem_forest_pebble").get_index()
 		and world.terrain.z_index + layer.z_index < world.cast[0].z_index,
 		"transparent trace layer draws after landmarks and below root-level residents")
 	check(not layer.collision_enabled and not layer.navigation_enabled,
@@ -47,7 +47,7 @@ func _run_visual_checks() -> void:
 		{"action": "forage_insects", "resident_id": "moss", "location": [352.0, 176.0], "minute": now},
 	]:
 		traces.append(entry)
-	layer.refresh_traces(traces, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(traces, now, world.cast, world.map_grid)
 	check(layer.get_used_cells().size() == 3,
 		"forage, graze, and den render; unsupported garden, harvest, and insect actions are omitted")
 	var atlas_counts := {0: 0, 1: 0, 2: 0}
@@ -56,8 +56,8 @@ func _run_visual_checks() -> void:
 		var atlas_x := layer.get_cell_atlas_coords(cell).x
 		atlas_counts[atlas_x] += 1
 		check(TERRAIN.BOUNDS.has_point(cell), "trace remains within terrain bounds")
-		check(not TERRAIN.RESIDENT_SPAWN_CELLS.has(cell) and cell != TERRAIN.VISITOR_ACORN_CELL,
-			"trace avoids resident starts and the visitor acorn landing cell")
+		check(not TERRAIN.RESIDENT_SPAWN_CELLS.has(cell),
+			"trace avoids resident starts")
 		check(_cell_has_no_terrain_props(world.terrain, cell),
 			"trace uses a clear cell without routes, props, or landmark state")
 		for resident: GladeResident in world.cast:
@@ -68,36 +68,30 @@ func _run_visual_checks() -> void:
 		"forage, graze, and den/nest map to their factual trace atlas cues")
 	var nest_trace: Array[Dictionary] = [{"action": "nest", "resident_id": "owl",
 		"location": [288.0, 216.0], "minute": now}]
-	layer.refresh_traces(nest_trace, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(nest_trace, now, world.cast, world.map_grid)
 	check(layer.get_used_cells().size() == 1
 		and layer.get_cell_atlas_coords(layer.get_used_cells()[0]) == Vector2i(2, 0),
 		"nest actions share the factual den/nest scuff cue")
 	var deep_nest_trace: Array[Dictionary] = [{"action": "nest", "resident_id": "owl",
 		"location": [-432.0, 112.0], "minute": now}]
-	layer.refresh_traces(deep_nest_trace, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(deep_nest_trace, now, world.cast, world.map_grid)
 	check(layer.get_used_cells().is_empty(),
 		"the crowded deep-forest nest omits a mark when no nearby clear tile exists")
-	layer.refresh_traces(traces, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(traces, now, world.cast, world.map_grid)
 	var first_cells := rendered_cells.duplicate()
-	layer.refresh_traces(traces, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(traces, now, world.cast, world.map_grid)
 	var rerendered := layer.get_used_cells()
 	rerendered.sort()
 	first_cells.sort()
 	check(rerendered == first_cells, "nearest-clear-cell selection is deterministic")
 	var occupied_trace: Array[Dictionary] = [{"action": "forage", "resident_id": "grum",
 		"location": [world.cast[0].position.x, world.cast[0].position.y], "minute": now}]
-	layer.refresh_traces(occupied_trace, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(occupied_trace, now, world.cast, world.map_grid)
 	var resident_cell := Vector2i(floori(world.cast[0].position.x / 32.0),
 		floori(world.cast[0].position.y / 32.0))
 	check(not layer.get_used_cells().has(resident_cell),
 		"resident-occupied action locations shift to another clear cell")
-	var visitor_point := Vector2(192, 218)
-	var visitor_trace: Array[Dictionary] = [{"action": "graze", "resident_id": "pip",
-		"location": [visitor_point.x, visitor_point.y], "minute": now}]
-	layer.refresh_traces(visitor_trace, now, world.cast, world.map_grid, true, visitor_point)
-	var visitor_cell := Vector2i(floori(visitor_point.x / 32.0), floori(visitor_point.y / 32.0))
-	check(not layer.get_used_cells().has(visitor_cell), "trace avoids the moved visitor acorn")
-	layer.refresh_traces(traces, now, world.cast, world.map_grid, false, Vector2.ZERO)
+	layer.refresh_traces(traces, now, world.cast, world.map_grid)
 	check(world.minute == original_minute and world.foods == original_foods,
 		"trace refresh leaves the world clock and food stores unchanged")
 	check(_resident_positions(world) == original_positions

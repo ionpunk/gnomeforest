@@ -14,8 +14,8 @@ func _initialize() -> void:
 	var journal := JOURNAL.new()
 	journal.directory = directory
 	var history: Array[Dictionary] = [
-		{"key": "visitor_acorn:placed", "kind": "visitor_acorn_placed", "day": 8,
-			"resident_ids": [], "region": "Birch Grove", "subject_id": "visitor_acorn", "value": -1},
+		{"key": "visitor_note:8:1", "kind": "visitor_note_submission", "day": 8,
+			"resident_ids": [], "region": "Birch Grove", "subject_id": "letter_post", "value": -1},
 		{"key": "shared_path:complete:himp:pip:8", "kind": "shared_path_completion", "day": 8,
 			"resident_ids": ["himp", "pip"], "region": "", "subject_id": "forest_path", "value": 3},
 	]
@@ -44,7 +44,7 @@ func _initialize() -> void:
 	region_filter.item_selected.emit(1)
 	category_filter.select(0)
 	category_filter.item_selected.emit(0)
-	_check(list.get_child_count() == 1 and _title(list, 0) == "An acorn was left by the visitor",
+	_check(list.get_child_count() == 1 and _title(list, 0) == "A note was left at the letter post",
 		"region filter selects the matching visitor history while preserving chronology")
 	category_filter.select(2)
 	category_filter.item_selected.emit(2)
