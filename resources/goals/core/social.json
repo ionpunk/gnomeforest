@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.visit_stump",
+      "label": "Visit the meeting stump",
+      "place": "stump",
+      "minutes": 36,
+      "legacy_action": "social",
+      "effects": [
+        {
+          "type": "need",
+          "need": "social",
+          "delta": -30
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.socialize",
+      "label": "Visit the meeting stump",
+      "category": "social",
+      "description": "Go to the meeting stump where neighbors gather and talk.",
+      "tags": [
+        "social",
+        "outdoors"
+      ],
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 7,
+          "to_hour": 21
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "social",
+          "weight": 3.0
+        }
+      ],
+      "steps": [
+        {
+          "action": "core.visit_stump"
+        }
+      ],
+      "cooldown_minutes": 45,
+      "weight": 0.5,
+      "trait_bias": {
+        "Extraversion": 1.5,
+        "Chattiness": 1.0,
+        "Agreeableness": 0.5,
+        "Neuroticism": -0.25
+      }
+    }
+  ]
+}

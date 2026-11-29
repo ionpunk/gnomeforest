@@ -1,0 +1,71 @@
+{
+  "_comment": "Placeholder: the world has no executor for core.rest_by_pond yet (legacy_action is empty).",
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.rest_by_pond",
+      "label": "Sit and rest by the pond",
+      "place": "pond_shore",
+      "minutes": 30,
+      "legacy_action": "",
+      "effects": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "delta": -25
+        },
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "delta": -5
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.rest_by_pond",
+      "label": "Rest by the pond",
+      "category": "rest",
+      "description": "Sit quietly on the pond shore until the weariness eases.",
+      "tags": [
+        "calm",
+        "outdoors",
+        "water"
+      ],
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 70
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "weight": 3.0
+        }
+      ],
+      "steps": [
+        {
+          "action": "core.rest_by_pond"
+        }
+      ],
+      "cooldown_minutes": 90,
+      "weight": 0.25,
+      "trait_bias": {
+        "Neuroticism": 1.0,
+        "Extraversion": -0.5,
+        "Openness": 0.25
+      }
+    }
+  ]
+}

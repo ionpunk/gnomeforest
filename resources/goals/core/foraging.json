@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.pick_berries",
+      "label": "Forage for berries",
+      "place": "berries",
+      "minutes": 17,
+      "legacy_action": "forage",
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "forage.berries_available",
+          "min": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "delta": -25
+        }
+      ]
+    },
+    {
+      "id": "core.pack_berry",
+      "label": "Pack a spare berry for later",
+      "place": "berries",
+      "minutes": 2,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "forage.berries_available",
+          "min": 2
+        }
+      ],
+      "effects": [
+        {
+          "type": "item_add",
+          "item": "packed_berry",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.forage_berries",
+      "label": "Forage at the berry patch",
+      "category": "foraging",
+      "description": "Pick berries at the berry patch, and pack a spare one if there is plenty.",
+      "tags": [
+        "food",
+        "outdoors"
+      ],
+      "who": {
+        "species": [
+          "gnome",
+          "hedgehog"
+        ]
+      },
+      "drives": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "weight": 3.0
+        }
+      ],
+      "steps": [
+        {
+          "action": "core.pick_berries"
+        },
+        {
+          "action": "core.pack_berry",
+          "optional": true
+        }
+      ],
+      "cooldown_minutes": 30,
+      "weight": 0.5,
+      "trait_bias": {
+        "Openness": 0.5
+      }
+    }
+  ]
+}

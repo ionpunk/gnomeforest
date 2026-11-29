@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.check_mailbox",
+      "label": "Check the letter post",
+      "place": "post",
+      "minutes": 13,
+      "legacy_action": "read",
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "mailbox.unread",
+          "equals": true
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.visit_mailbox",
+      "label": "Visit the mailbox",
+      "category": "mail",
+      "description": "Walk to the letter post and read a waiting note.",
+      "tags": [
+        "mail",
+        "outdoors"
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "steps": [
+        {
+          "action": "core.check_mailbox"
+        }
+      ],
+      "weight": 2.0,
+      "trait_bias": {
+        "Conscientiousness": 1.0,
+        "Openness": 1.0,
+        "Chattiness": 0.25
+      }
+    }
+  ]
+}

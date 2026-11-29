@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.quarry_stone",
+      "label": "Quarry ridge stone",
+      "place": "mine",
+      "minutes": 24,
+      "legacy_action": "mine_work",
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "bond.familiar_neighbor",
+          "equals": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "item_add",
+          "item": "ridge_stone",
+          "count": 1
+        },
+        {
+          "type": "need",
+          "need": "fatigue",
+          "delta": 10
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.mine_stone",
+      "label": "Mine stone at Rocky Ridge",
+      "category": "mining",
+      "description": "Quarry a ridge stone at the Rocky Ridge mine, once a day.",
+      "tags": [
+        "work",
+        "outdoors",
+        "materials"
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 18
+        },
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 45
+        },
+        {
+          "type": "need",
+          "need": "fatigue",
+          "max": 70
+        }
+      ],
+      "steps": [
+        {
+          "action": "core.quarry_stone"
+        }
+      ],
+      "daily_limit": 1,
+      "weight": 1.0,
+      "trait_bias": {
+        "Conscientiousness": 1.0,
+        "Openness": 0.5,
+        "Neuroticism": -0.5
+      }
+    }
+  ]
+}

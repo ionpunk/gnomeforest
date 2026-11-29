@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.tend_plot",
+      "label": "Tend the garden plots",
+      "place": "garden",
+      "minutes": 23,
+      "legacy_action": "garden",
+      "effects": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "delta": 4
+        }
+      ]
+    },
+    {
+      "id": "core.sort_seeds",
+      "label": "Sort garden seeds",
+      "place": "garden",
+      "minutes": 20,
+      "legacy_action": "sort_seeds",
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "garden.empty_bed",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "id": "core.harvest_carrot",
+      "label": "Harvest a ripe carrot",
+      "place": "garden",
+      "minutes": 17,
+      "legacy_action": "harvest",
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "garden.ready_count",
+          "min": 1
+        }
+      ],
+      "effects": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "delta": -20
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.tend_garden",
+      "label": "Tend the garden",
+      "category": "garden",
+      "description": "Look after the carrot beds, sort seeds into empty beds and harvest what is ripe.",
+      "tags": [
+        "work",
+        "outdoors",
+        "food"
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 19
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "weight": 0.5
+        }
+      ],
+      "steps": [
+        {
+          "action": "core.tend_plot"
+        },
+        {
+          "action": "core.sort_seeds",
+          "optional": true
+        },
+        {
+          "action": "core.harvest_carrot",
+          "optional": true
+        }
+      ],
+      "cooldown_minutes": 60,
+      "weight": 1.0,
+      "trait_bias": {
+        "Conscientiousness": 1.5,
+        "Openness": 0.25
+      }
+    }
+  ]
+}
