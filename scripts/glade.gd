@@ -53,7 +53,7 @@ var home_visit_previous_follow: GladeResident
 var home_visit_previous_camera_position := Vector2.ZERO
 var home_visit_previous_camera_zoom := Vector2.ONE
 var portrait_panel: PanelContainer
-var portrait_row: HBoxContainer
+var portrait_row: HFlowContainer
 var portrait_buttons: Array[Button] = []
 var portrait_empty: Label
 var resident_panel: PanelContainer
@@ -586,8 +586,11 @@ func _build_resident_ui(hud: Control) -> void:
 	portrait_panel.offset_right = 498
 	portrait_panel.offset_top = -104
 	portrait_panel.offset_bottom = -18
-	portrait_row = HBoxContainer.new()
-	portrait_row.add_theme_constant_override("separation", 6)
+	# Residents wrap onto more rows as the cast grows; the panel grows upward from the bottom edge.
+	portrait_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	portrait_row = HFlowContainer.new()
+	portrait_row.add_theme_constant_override("h_separation", 6)
+	portrait_row.add_theme_constant_override("v_separation", 6)
 	portrait_panel.add_child(portrait_row)
 	portrait_empty = _label("Residents are settling in…", 14, MUTED)
 	portrait_row.add_child(portrait_empty)
@@ -1370,7 +1373,7 @@ func _refresh_portraits() -> void:
 			button.gui_input.connect(_on_portrait_gui_input.bind(index))
 			portrait_row.add_child(button)
 			portrait_buttons.append(button)
-		portrait_panel.offset_right = portrait_panel.offset_left + maxf(480.0, 96.0 * portrait_buttons.size())
+		portrait_panel.offset_right = portrait_panel.offset_left + minf(800.0, maxf(480.0, 96.0 * portrait_buttons.size()))
 	for index in portrait_buttons.size():
 		var button := portrait_buttons[index]
 		button.visible = index < world.cast.size()

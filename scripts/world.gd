@@ -65,7 +65,13 @@ const LANDMARKS := {
 	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION,
 	"birch_shelter": Vector2(368, -144), "birch_trail": Vector2(368, -80),
 	"ridge_shelter": Vector2(1040, -176),
-	"thicket_shelter": Vector2(-368, 528), "thicket_path": Vector2(-432, 464)
+	"thicket_shelter": Vector2(-368, 528), "thicket_path": Vector2(-432, 464),
+	"ashbark_door": Vector2(560, -240),
+	"quill_door": Vector2(1520, -240),
+	"underhill_door": Vector2(1488, 720),
+	"mossback_door": Vector2(1200, 80),
+	"burrowes_door": Vector2(-400, 848),
+	"cobblestitch_door": Vector2(1616, 432)
 }
 const THOUGHT_LANDMARK_NAMES := {
 	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
@@ -76,8 +82,17 @@ const THOUGHT_LANDMARK_NAMES := {
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
 	"birch_shelter": "birch shelter", "birch_trail": "birch trail",
 	"ridge_shelter": "Rocky Ridge shelter",
-	"thicket_shelter": "Berry Thicket shelter", "thicket_path": "Berry Thicket path"
+	"thicket_shelter": "Berry Thicket shelter", "thicket_path": "Berry Thicket path",
+	"ashbark_door": "Ashbark homestead",
+	"quill_door": "Quill house in Fernlight Grove",
+	"underhill_door": "Underhill house",
+	"mossback_door": "Mossback house on the brook",
+	"burrowes_door": "Burrowes house by Dewmeadow",
+	"cobblestitch_door": "Cobblestitch tailor house"
 }
+# The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
+# bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
+const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore"]
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", 85],
 	"garden": ["garden", "Tending the garden", 23],
@@ -363,6 +378,11 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	_add_habitat_resident("scratchy", preload("res://art/scratchy.png"))
 	_add_habitat_resident("wolfy", preload("res://art/wolfy.png"))
 	_add_habitat_resident("rowan", preload("res://art/rowan.png"))
+	for villager_id: String in VillagerCast.ids():
+		var bio := VillagerCast.entry(villager_id)
+		var home_key := VillagerCast.home(villager_id)
+		_add_resident(villager_id, str(bio.name).split(" ")[0], "gnome",
+			load(VillagerCast.sheet_path(villager_id)) as Texture2D, LANDMARKS[home_key])
 	var saved := journal.read("world")
 	var saved_wanderlust_seed: Variant = saved.get("wanderlust_seed")
 	if _is_exact_integer_variant(saved_wanderlust_seed):
@@ -693,6 +713,8 @@ func _wanderlust_home_target(actor: GladeResident) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if not habitat.is_empty():
 		return str(habitat.home)
+	if VillagerCast.has(actor.id):
+		return VillagerCast.home(actor.id)
 	return str(WANDERLUST_HOME_TARGETS.get(actor.id, ""))
 
 func _wanderlust_home_position(actor: GladeResident) -> Vector2:
@@ -909,6 +931,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", habitat.food]:
+		return false
+	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS:
 		return false
 	if action == "survey_habitat":
 		return not habitat.is_empty()
@@ -1194,7 +1218,7 @@ func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Arr
 	elif action == "social" and HABITAT_RESIDENTS.has(actor.id):
 		destination += HABITAT_RESIDENTS[actor.id].stump_offset
 	elif habitat_target.is_empty() and (action == "social" or action == "den"):
-		destination += Vector2(8 * cast.find(actor), 0)
+		destination += Vector2(8 * (cast.find(actor) % 6), 0)
 	return map_grid.get_point_path(_cell(actor.spot), _cell(destination))
 
 func _visitor_tree_rustle_route(actor: GladeResident) -> PackedVector2Array:
@@ -2045,6 +2069,8 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			character["home"] = "deep forest nest"
 		if HABITAT_RESIDENTS.has(actor.id):
 			character["home"] = THOUGHT_LANDMARK_NAMES[HABITAT_RESIDENTS[actor.id].home]
+		if VillagerCast.has(actor.id):
+			character["home"] = THOUGHT_LANDMARK_NAMES[VillagerCast.home(actor.id)]
 		var menace_note := _menace_note(actor)
 		if not menace_note.is_empty():
 			character["wolfy"] = menace_note
@@ -2116,6 +2142,8 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
 	targets["explore"] = "distant woodland"
+	if VillagerCast.has(actor.id):
+		targets["den"] = _habitat_target(actor, "den")
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
@@ -2127,6 +2155,8 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 
 func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if VillagerCast.has(actor.id) and action == "den":
+		return VillagerCast.home(actor.id)
 	if action == "den":
 		return habitat.get("home", "")
 	if action == "survey_habitat":

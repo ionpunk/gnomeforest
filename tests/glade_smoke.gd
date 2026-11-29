@@ -17,7 +17,7 @@ func _run() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	_check_resource_strip(directory)
-	check(world.cast.size() == 9 and world.cast[3].id == "moss" and world.cast[4].id == "ripple"
+	check(world.cast.size() == 9 + VillagerCast.ids().size() and world.cast[3].id == "moss" and world.cast[4].id == "ripple"
 		and world.cast[5].id == "owl",
 		"the original residents, marsh frog, pond fish, and owl are present")
 	check(world.events[0].text == "You found the glade.", "the first visit has a welcome entry")
@@ -793,7 +793,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 		resident.intent = "den"
 		resident.trail.clear()
 	glade._refresh_sleep_cues()
-	check(glade.world.cast.size() == 9, "the smoke fixture covers the full resident cast")
+	check(glade.world.cast.size() == 9 + VillagerCast.ids().size(), "the smoke fixture covers the full resident cast")
 	for resident: GladeResident in glade.world.cast:
 		var cue := resident.get_node("SleepCue") as GladeSleepCue
 		check(cue.visible and cue.get_child_count() == 3,

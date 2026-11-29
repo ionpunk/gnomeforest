@@ -1,0 +1,77 @@
+extends SceneTree
+
+const WORLD := preload("res://scripts/world.gd")
+
+var failed := 0
+
+func _initialize() -> void:
+	await process_frame
+	var directory := "user://villager-residents-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	var world: GladeWorld = WORLD.new()
+	root.add_child(world)
+	world.open_world(directory, false)
+	var ids := VillagerCast.ids()
+	check(ids.size() == 10, "the villager data lists ten villagers")
+	var seen := {}
+	var contexts := {}
+	for context: Dictionary in world.perception(false):
+		contexts[str(context.get("id"))] = context
+	for villager_id: String in ids:
+		var resident: GladeResident = world._conversation_resident(villager_id)
+		check(resident != null and resident.species == "gnome", "%s is a gnome resident" % villager_id)
+		if resident == null:
+			continue
+		seen[resident.spot] = true
+		check(resident.profile_rating("Extraversion") == int(NeedsTraits.VILLAGER_TRAITS[villager_id].Extraversion),
+			"%s carries the proposed Big Five traits" % villager_id)
+		check(not resident.thought_voice().is_empty() and resident.profile_abilities().contains("wants"),
+			"%s has a voice and abilities from the bio" % villager_id)
+		check(not world._route_for_action(resident, "den").is_empty(), "%s can reach home" % villager_id)
+		var context: Dictionary = contexts.get(villager_id, {})
+		var offered: Array = context.get("offered_actions", [])
+		var allowed := true
+		for action: String in offered:
+			if not action in GladeWorld.VILLAGER_ACTIONS:
+				allowed = false
+		check(context.has("character") and context.character.has("home") and allowed
+			and not offered.has("garden") and not offered.has("harvest") and not offered.has("read"),
+			"%s is offered only villager actions and a named home" % villager_id)
+	check(seen.size() >= 6, "villagers start at their own homesteads, not in one spot")
+	# Saves keep them, and a legacy save without them spawns them fresh.
+	var grum: GladeResident = world._conversation_resident("grum")
+	grum.hunger = 61.0
+	check(world.persist(), "the world saves with villagers")
+	world.free()
+	await process_frame
+	var reopened: GladeWorld = WORLD.new()
+	root.add_child(reopened)
+	reopened.open_world(directory, false)
+	check(reopened._conversation_resident("grum").hunger >= 61.0, "a villager's state survives reopening")
+	var journal: GladeJournal = reopened.journal
+	var data: Dictionary = journal.read("world")
+	for villager_id: String in ids:
+		(data.actors as Dictionary).erase(villager_id)
+	data["saved_at"] = Time.get_unix_time_from_system() + 1.0
+	check(journal.write("world", data), "prepare a legacy save without villagers")
+	reopened.free()
+	await process_frame
+	var legacy: GladeWorld = WORLD.new()
+	root.add_child(legacy)
+	legacy.open_world(directory, false)
+	check(legacy._conversation_resident("juni") != null and legacy.cast.size() == 9 + ids.size(),
+		"a legacy save loads and the villagers spawn fresh")
+	legacy.free()
+	await process_frame
+	for path: String in DirAccess.get_files_at(directory):
+		DirAccess.remove_absolute(directory.path_join(path))
+	DirAccess.remove_absolute(directory)
+	print("Villager resident checks: %d failed" % failed)
+	quit(1 if failed > 0 else 0)
+
+func check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS ", label)
+	else:
+		failed += 1
+		push_error("FAIL " + label)

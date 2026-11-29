@@ -4,7 +4,8 @@ extends SceneTree
 
 const WORLD := preload("res://scripts/world.gd")
 const GLADE_TERRAIN := preload("res://scripts/glade_terrain.gd")
-const GROUND_RESIDENTS: Array[String] = ["himp", "pip", "bramble", "moss", "owl", "scratchy", "wolfy", "rowan"]
+const GROUND_RESIDENTS: Array[String] = ["himp", "pip", "bramble", "moss", "owl", "scratchy", "wolfy", "rowan",
+	"grum", "alder", "tobias", "marigold", "wren", "hazel", "pebble", "fen", "posy", "juni"]
 
 var failed := 0
 

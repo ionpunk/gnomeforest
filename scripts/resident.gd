@@ -136,21 +136,28 @@ func set_sun_angle(angle_degrees: float) -> void:
 	directional_shadow.transform = Transform2D(Vector2.RIGHT,
 		Vector2(sweep * 0.92, 0.32), DAYLIGHT_SHADOW_OFFSET)
 
+func _ratings() -> Dictionary:
+	return PROFILE_RATINGS.get(id, NeedsTraits.VILLAGER_TRAITS.get(id, {}))
+
 func profile_rating(trait_name: String) -> int:
-	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})
+	var ratings: Dictionary = _ratings()
 	return int(ratings.get(trait_name, 3))
 
 func profile_personality() -> Dictionary:
-	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})
+	var ratings: Dictionary = _ratings()
 	return ratings.duplicate()
 
 func traits_line() -> String:
-	return NeedsTraits.traits_line(PROFILE_RATINGS.get(id, {}))
+	return NeedsTraits.traits_line(_ratings())
 
 func profile_abilities() -> String:
+	if VillagerCast.has(id):
+		return VillagerCast.abilities(id)
 	return str(PROFILE_ABILITIES.get(id, "Follows local routines"))
 
 func thought_voice() -> String:
+	if VillagerCast.has(id):
+		return VillagerCast.voice(id)
 	return str(THOUGHT_VOICES.get(id, "Speaks plainly about familiar surroundings."))
 
 func mood_cue() -> String:

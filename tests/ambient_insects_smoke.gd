@@ -19,7 +19,7 @@ func _check_insects() -> bool:
 	world.open_world("user://ambient-insects-%d" % Time.get_ticks_usec(), false)
 	var wildlife := world.ambient_wildlife
 	check(wildlife == world.get_node_or_null("AmbientWildlife"), "normal world setup adds the ambient wildlife layer")
-	check(world.cast.size() == 9 and world.cast[4].id == "ripple" and world.cast[5].id == "owl"
+	check(world.cast.size() == 9 + VillagerCast.ids().size() and world.cast[4].id == "ripple" and world.cast[5].id == "owl"
 		and wildlife.get_child_count() == 0,
 		"pond fish and owl are residents while insects add no collision nodes")
 	check(wildlife.insects.size() > 18, "the expanded forest has more than twice the original nine insects")

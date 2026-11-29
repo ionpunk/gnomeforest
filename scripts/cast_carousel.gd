@@ -129,9 +129,17 @@ func show_entry(new_index: int) -> void:
 
 func _show_resident(resident: GladeResident, resident_index: int) -> void:
 	name_label.text = resident.label
-	role_label.text = "Resident of the grove · %s" % resident.species
-	art.texture = portrait_for.call(resident_index) if portrait_for.is_valid() else null
-	bio_label.text = "%s.\n\n%s" % [resident.profile_abilities(), resident.thought_voice()]
+	if VillagerCast.has(resident.id):
+		var bio := VillagerCast.entry(resident.id)
+		name_label.text = str(bio.get("name", resident.label))
+		role_label.text = "%s · %s" % [bio.get("role", ""), bio.get("who", "")]
+		art.texture = _load_art(str(bio.get("art", "")))
+		bio_label.text = "%s\n\nWants: %s\nFears: %s\nVoice: %s" % [bio.get("backstory", ""),
+			bio.get("wants", ""), bio.get("fears", ""), bio.get("voice", "")]
+	else:
+		role_label.text = "Resident of the grove · %s" % resident.species
+		art.texture = portrait_for.call(resident_index) if portrait_for.is_valid() else null
+		bio_label.text = "%s.\n\n%s" % [resident.profile_abilities(), resident.thought_voice()]
 	refresh_live()
 
 # Live facts for a resident in the grove: what they are doing, how they feel, the latest thought.

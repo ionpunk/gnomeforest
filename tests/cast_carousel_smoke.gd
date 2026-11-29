@@ -25,12 +25,13 @@ func _initialize() -> void:
 	var carousel: CastCarousel = glade.cast_carousel
 	check(carousel != null and carousel.visible, "the About button opens the carousel")
 	var resident_count: int = glade.world.cast.size()
-	check(carousel.entries.size() >= resident_count + 10, "the carousel lists the residents and ten villagers")
+	check(carousel.entries.size() == resident_count and resident_count >= 9 + 10,
+		"the carousel lists every resident, villagers included")
 	check(carousel.live_label.text.contains("Doing:") and carousel.live_label.text.contains("Latest thought:")
 		and carousel.live_label.text.contains("Needs:"), "a resident entry shows live activity, needs and thought")
-	carousel.show_entry(resident_count)
+	carousel.show_entry(9)
 	check(carousel.name_label.text != "" and carousel.bio_label.text.contains("Wants:")
-		and carousel.live_label.text.contains("Not in the grove"), "a villager entry shows a bio")
+		and carousel.live_label.text.contains("Doing:"), "a villager entry shows a bio and live info")
 	var texture := carousel.art.texture
 	check(texture != null and texture.get_width() <= 768 and texture.get_height() <= 1024
 		and texture.get_width() <= CastCarousel.ART_BOX.x and texture.get_height() <= CastCarousel.ART_BOX.y,

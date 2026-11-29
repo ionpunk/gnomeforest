@@ -42,7 +42,7 @@ func _check_profiles() -> bool:
 	for window: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:
 		viewport.size = window
 		await process_frame
-		for index in glade.world.cast.size():
+		for index in 9:  # the original nine; villagers have their own bios
 			var resident: GladeResident = glade.world.cast[index]
 			glade.portrait_buttons[index].pressed.emit()
 			glade.resident_tabs.current_tab = 1
