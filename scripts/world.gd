@@ -178,7 +178,6 @@ const ITEM_RECOLLECTIONS := {
 	"garden": "I remember the carrot leaves being smaller last time I tended them.",
 	"harvest": "I remember the sweet carrot I ate from my garden.",
 	"turnip_harvest": "I remember the tender turnip I grew in the autumn garden.",
-	"shared_berries": "I remember Himp sharing berries with me.",
 	"pond_feed": "I remember the little midges above the shallows.",
 	"mine_work": "I remember splitting a clean ridge stone at the mine.",
 	"lay_ridge_stone": "I remember fitting a ridge stone along the forest path."
@@ -251,15 +250,6 @@ var events: Array = []
 var foods := {"berries": 4, "clover": 4}
 var meals_eaten := {"carrot": 0, "turnip": 0, "berries": 0, "clover": 0}
 var resident_inventory: Dictionary = {}
-var has_pocket_berry: bool:
-	get:
-		return inventory_count("himp", "packed_berry") > 0
-	set(value):
-		if value:
-			if inventory_count("himp", "packed_berry") == 0:
-				try_add_inventory_item("himp", "packed_berry")
-		else:
-			_set_inventory_count("himp", "packed_berry", 0)
 var has_pocket_clover_sprig: bool:
 	get:
 		return inventory_count("pip", "clover_sprig") > 0
@@ -1490,14 +1480,6 @@ func _arrive(actor: GladeResident) -> void:
 				actor.last_item_action = action
 				record("%s ate %s." % [actor.label, food])
 				request_character_sound(&"clover_nibble" if action == "graze" else &"meal", to_global(actor.spot))
-				if actor.id == "himp" and action == "forage" \
-						and forage_ecology.available("berries", minute, foods) >= 2 \
-						and can_add_inventory_item(actor.id, "packed_berry"):
-					if try_add_inventory_item(actor.id, "packed_berry"):
-						if forage_ecology.consume("berries", minute, foods):
-							record("Himp saved a portion of berries for a friend.")
-						else:
-							try_remove_inventory_item(actor.id, "packed_berry")
 				if actor.id == "pip" and action == "graze" \
 						and forage_ecology.available("clover", minute, foods) > 0 \
 						and can_add_inventory_item(actor.id, "clover_sprig"):
@@ -1823,11 +1805,9 @@ func _check_social() -> void:
 	if minute - last_social <= 45:
 		return
 	var company: Array[GladeResident] = []
-	var himp_present := false
 	for actor in cast:
 		if actor.spot.distance_to(LANDMARKS.stump) <= 20.0 and actor.intent == "social" and actor.trail.is_empty() and actor.until > minute:
 			company.append(actor)
-			himp_present = himp_present or actor.id == "himp"
 	if company.size() >= 2:
 		last_social = minute
 		var meeting_ids: Array[String] = []
@@ -1863,8 +1843,6 @@ func _check_social() -> void:
 		if names.size() == 2:
 			group_names = "%s and %s" % [names[0], names[1]]
 		record("%s shared a quiet visit." % group_names)
-		if inventory_count("himp", "packed_berry") > 0 and himp_present:
-			_share_pocket_berry(company)
 		_share_weather_memory(company)
 
 func _share_weather_memory(company: Array[GladeResident]) -> void:
@@ -1972,29 +1950,6 @@ func _has_conversation_topic_choice(pair: Array[String], day: int, topic_id: Str
 				and choice.get("pair", []) == pair:
 			return true
 	return false
-
-func _share_pocket_berry(company: Array[GladeResident]) -> void:
-	if inventory_count("himp", "packed_berry") <= 0:
-		return
-	var recipient: GladeResident
-	for actor in company:
-		if actor.id in ["himp", "moss"] or actor.hunger < 30.0:
-			continue
-		if recipient == null or actor.hunger > recipient.hunger:
-			recipient = actor
-	if recipient == null:
-		return
-	if not try_remove_inventory_item("himp", "packed_berry"):
-		return
-	for actor in cast:
-		if actor.id == "himp":
-			_increase_bond(actor, recipient)
-			break
-	recipient.hunger = maxf(0.0, recipient.hunger - 24.0)
-	recipient.last_item_action = "shared_berries"
-	meals_eaten.berries = int(meals_eaten.berries) + 1
-	record("Himp shared his saved portion of berries with %s at the stump." % recipient.label)
-	request_character_sound(&"meal", to_global(recipient.spot))
 
 func request_character_sound(cue: StringName, world_position: Vector2) -> void:
 	if _interactive and not _catching_up and can_process():
@@ -2952,7 +2907,7 @@ func persist() -> bool:
 		"homestead_gardens": homestead_gardens.capture_state(),
 		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),
-		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
+		"has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
 		"visitor_tree_rustle": visitor_tree_rustle.duplicate(true),
 		"himp_noticed_visitor_acorn": himp_noticed_visitor_acorn,
@@ -3188,9 +3143,7 @@ func _restore_resident_inventory(raw: Variant, saved: Dictionary) -> void:
 				try_add_inventory_item(actor.id, item_id, mini(int(quantity), item.max_stack))
 		return
 	# Older saves stored the two carried foods as booleans.
-	var legacy_berry: Variant = saved.get("has_pocket_berry", false)
-	if legacy_berry is bool and legacy_berry:
-		try_add_inventory_item("himp", "packed_berry")
+	# The old pocket berry belonged to Himp, who no longer packs berries; it is dropped.
 	var legacy_sprig: Variant = saved.get("has_pocket_clover_sprig", false)
 	if legacy_sprig is bool and legacy_sprig:
 		try_add_inventory_item("pip", "clover_sprig")

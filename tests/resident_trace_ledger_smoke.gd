@@ -68,7 +68,7 @@ func _check_world_actions_and_save() -> void:
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.back().action == "forage"
 		and world.resident_trace_ledger.traces.back().location == [288.0, 216.0]
-		and world.foods.berries == 2 and himp.hunger == 2.0,
+		and world.foods.berries == 3 and himp.hunger == 2.0,
 		"successful berry foraging records its location alongside the existing meal")
 	pip.intent = "graze"
 	pip.spot = WORLD.LANDMARKS.clover

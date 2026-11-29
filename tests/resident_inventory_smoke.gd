@@ -20,13 +20,15 @@ func _initialize() -> void:
 	himp.intent = "forage"
 	world.foods.berries = 3
 	world._arrive(himp)
-	check(world.inventory_count("himp", "packed_berry") == 1
-		and world.foods.berries == 1,
-		"Himp acquires one packed berry only when two patch berries remain after eating")
+	check(world.inventory_count("himp", "packed_berry") == 0 and world.foods.berries == 2,
+		"foraging eats berries and packs nothing")
+	check(world.try_add_inventory_item("himp", "packed_berry"),
+		"a packed berry can still be carried as a generic item")
+	world.foods.berries = 1
 	world._refresh_decor()
 	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(8, 6)) == Vector2i(3, 7)
 		and world.terrain.state_tiles.get_cell_source_id(Vector2i(9, 6)) < 0,
-		"the berry patch cue follows the remaining shared stock after eating and packing")
+		"the berry patch cue follows the remaining shared stock after eating")
 	check(world.inventory_slot_count("himp") == 1
 		and world.can_add_inventory_item("himp", "packed_berry"),
 		"a stack occupies one inventory slot")
@@ -49,7 +51,7 @@ func _initialize() -> void:
 		"Pip eats one clover and acquires one additional sprig")
 	world._refresh_decor()
 	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(3, 6)) == Vector2i(8, 7),
-		"the clover patch cue follows the remaining shared stock after eating and packing")
+		"the clover patch cue follows the remaining shared stock after eating")
 	check(world.try_add_inventory_item("pip", "clover_sprig")
 		and world.inventory_count("pip", "clover_sprig") == 2
 		and not world.try_add_inventory_item("pip", "clover_sprig"),
@@ -176,9 +178,9 @@ func _initialize() -> void:
 	var legacy: GladeWorld = WORLD.new()
 	root.add_child(legacy)
 	legacy.open_world(directory, false)
-	check(legacy.inventory_count("himp", "packed_berry") == 1
+	check(legacy.inventory_count("himp", "packed_berry") == 0
 		and legacy.inventory_count("pip", "clover_sprig") == 1,
-		"legacy pocket-item flags migrate into one-item inventory stacks")
+		"the legacy sprig flag migrates into a one-item stack and the retired berry flag is dropped")
 	legacy.free()
 
 	var ui_directory := directory + "-ui"

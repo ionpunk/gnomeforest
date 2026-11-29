@@ -27,7 +27,6 @@ func _run() -> void:
 	_check_broader_cast(directory)
 	await _check_thought_history(directory)
 	_check_pip_lookout(directory)
-	_check_berry_sharing(directory)
 	_check_western_walk(directory)
 	var origin := world._cell(world.cast[0].spot)
 	for landmark in GladeWorld.LANDMARKS:
@@ -1137,96 +1136,6 @@ func _check_carrot_meal(parent_directory: String) -> void:
 	_check_legacy_carrot_default(parent_directory)
 	_check_garden_catchup(parent_directory)
 
-func _check_berry_sharing(parent_directory: String) -> void:
-	var directory := parent_directory.path_join("berry-sharing")
-	DirAccess.make_dir_absolute(directory)
-	var world := GladeWorld.new()
-	root.add_child(world)
-	world.open_world(directory, false)
-	var himp := world.cast[0]
-	himp.spot = GladeWorld.LANDMARKS.berries
-	himp.intent = "forage"
-	world.foods.berries = 3
-	world._arrive(himp)
-	check(world.foods.berries == 1 and world.has_pocket_berry,
-		"Himp eats and packs one berry only when two remain after eating")
-	himp.hunger = 70.0
-	himp.intent = "forage"
-	world.foods.berries = 3
-	world._arrive(himp)
-	check(world.foods.berries == 1 and world.inventory_count("himp", "packed_berry") == 2,
-		"Himp fills his packed-berry stack while spare patch berries remain")
-	check(world.persist(), "save Himp's pocketed berry")
-	world.free()
-
-	var reopened := GladeWorld.new()
-	root.add_child(reopened)
-	reopened.open_world(directory, false)
-	check(reopened.inventory_count("himp", "packed_berry") == 2,
-		"Himp's packed-berry stack survives reopening")
-	var himp_again := reopened.cast[0]
-	var pip := reopened.cast[1]
-	var bramble := reopened.cast[2]
-	reopened.last_social = reopened.minute - 120
-	for actor in [pip, bramble]:
-		actor.intent = "social"
-		actor.until = reopened.minute + 36
-		actor.trail.clear()
-		actor.spot = GladeWorld.LANDMARKS.stump
-	var share_count := _count_events(reopened, "Himp shared his saved portion of berries")
-	reopened._check_social()
-	check(reopened.inventory_count("himp", "packed_berry") == 2
-		and _count_events(reopened, "Himp shared his saved portion of berries") == share_count,
-		"a stump gathering without Himp does not share his packed berries")
-
-	himp_again.intent = "social"
-	himp_again.until = reopened.minute + 36
-	himp_again.trail.clear()
-	himp_again.spot = GladeWorld.LANDMARKS.stump
-	himp_again.hunger = 0.0
-	pip.hunger = 64.0
-	bramble.hunger = 82.0
-	reopened.last_social = reopened.minute - 120
-	var berry_meals := int(reopened.meals_eaten.berries)
-	reopened._check_social()
-	check(reopened.inventory_count("himp", "packed_berry") == 1
-		and is_equal_approx(bramble.hunger, 58.0),
-		"the eligible meeting shares one berry with its hungriest present neighbor")
-	check(is_equal_approx(pip.hunger, 64.0), "the less hungry neighbor keeps their hunger")
-	check(bramble.last_item_action == "shared_berries"
-		and "I remember Himp sharing berries with me." in reopened.recent_memories(bramble),
-		"the recipient remembers Himp's berry sharing as their latest food")
-	check(int(reopened.meals_eaten.berries) == berry_meals + 1,
-		"sharing counts as a berry meal for the return recap")
-	check(_count_events(reopened, "Himp shared his saved portion of berries with Bramble") == share_count + 1,
-		"the journal records who received the berry")
-	reopened.last_social = reopened.minute - 46
-	reopened._check_social()
-	check(reopened.inventory_count("himp", "packed_berry") == 0
-		and is_equal_approx(pip.hunger, 40.0),
-		"a later eligible meeting shares the remaining stack item once")
-	check(_count_events(reopened, "Himp shared his saved portion of berries") == share_count + 2
-		and int(reopened.meals_eaten.berries) == berry_meals + 2,
-		"each packed berry is counted and journaled once")
-	reopened.free()
-
-	var legacy_journal := GladeJournal.new()
-	legacy_journal.directory = directory
-	var old_save := legacy_journal.read("world")
-	old_save.erase("has_pocket_berry")
-	old_save.erase("resident_inventory")
-	old_save.saved_at = Time.get_unix_time_from_system() + 1.0
-	check(legacy_journal.write("world", old_save), "prepare an older save without the pocket flag")
-	var legacy_world := GladeWorld.new()
-	root.add_child(legacy_world)
-	legacy_world.open_world(directory, false)
-	check(not legacy_world.has_pocket_berry, "older saves default to an empty berry pocket")
-	legacy_world.free()
-	for path in DirAccess.get_files_at(directory):
-		DirAccess.remove_absolute(directory.path_join(path))
-	DirAccess.remove_absolute(directory)
-
-
 func _check_resource_strip(parent_directory: String) -> void:
 	var directory := parent_directory.path_join("resource-strip")
 	DirAccess.make_dir_absolute(directory)
@@ -1254,7 +1163,7 @@ func _check_resource_strip(parent_directory: String) -> void:
 	ui_world.foods.berries = 2
 	ui_world.foods.clover = 1
 	ui_world.carrot_growth = GladeWorld.CARROT_TENDINGS
-	ui_world.has_pocket_berry = true
+	ui_world.try_add_inventory_item("himp", "packed_berry")
 	ui_world.changed.emit()
 	check(counts.text == "Berries: 2  ·  Clover: 1", "resource strip follows changed food stores")
 	check(crop.text == "Carrots: 3/3 ready · 9/9 grown", "Glade shows ripe garden plots")
@@ -1275,7 +1184,8 @@ func _check_resource_strip(parent_directory: String) -> void:
 	await process_frame
 	var reopened_world: GladeWorld = reopened.get("world") as GladeWorld
 	check(reopened_world.foods.berries == 2 and reopened_world.foods.clover == 1
-		and reopened_world.carrot_growth == GladeWorld.CARROT_TENDINGS and reopened_world.has_pocket_berry,
+		and reopened_world.carrot_growth == GladeWorld.CARROT_TENDINGS \
+		and reopened_world.inventory_count("himp", "packed_berry") == 1,
 		"resource values survive reopening")
 	check((reopened.get("resource_crop") as Label).text == "Carrots: 3/3 ready · 9/9 grown",
 		"Glade reflects the saved plots")
@@ -1287,11 +1197,10 @@ func _check_resource_strip(parent_directory: String) -> void:
 		check(reopened_slots[0].is_visible_in_tree() and reopened_slots[0].tooltip_text.contains(expected),
 			"saved carry state belongs to %s" % reopened_world.cast[index].label)
 	reopened.call("_open_resident", 0)
-	reopened_world.cast[1].hunger = 50.0
-	reopened_world._share_pocket_berry([reopened_world.cast[0], reopened_world.cast[1]])
+	reopened_world.try_remove_inventory_item("himp", "packed_berry")
 	reopened_world.changed.emit()
 	check(reopened_slots[0].tooltip_text == "Empty slot",
-		"sharing clears the open inventory")
+		"using the item clears the open inventory")
 	reopened.queue_free()
 	await process_frame
 	root.size = saved_size

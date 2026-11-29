@@ -61,19 +61,11 @@ func _initialize() -> void:
 	check(world._preferred_companion(himp, [himp]) == null,
 		"a resident is never selected as their own companion")
 
-	world.has_pocket_berry = true
-	bramble.hunger = 70.0
 	var bramble_before := world._bond_score(himp, bramble)
-	world._share_pocket_berry([himp, bramble])
-	check(not world.has_pocket_berry and bramble.hunger < 70.0,
-		"a successful stump gift consumes the stored berry and feeds its recipient")
+	world._increase_bond(himp, bramble)
 	check(world._bond_score(himp, bramble) == mini(GladeWorld.MAX_BOND_SCORE, bramble_before + 1)
 		and world._bond_score(bramble, himp) == world._bond_score(himp, bramble),
-		"a successful gift raises the same bounded bond in both directions")
-	var gift_score := world._bond_score(himp, bramble)
-	world._share_pocket_berry([himp, bramble])
-	check(world._bond_score(himp, bramble) == gift_score,
-		"an unavailable berry cannot raise a bond")
+		"a bond increase is bounded and equal in both directions")
 
 	himp.preferred_companion_id = pip.id
 	check(world.persist(), "relationship state saves with the world")

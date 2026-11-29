@@ -29,3 +29,7 @@ Kevin decided 2026-11-28 that Himp, his hut and his garden leave the game and th
 - Smoke runs take about nine minutes; run the full suite once per stage, filtered runs while iterating.
 - The goal ledger already filters by species and resident id, so gnome goals can be added as data (`who: {"species": ["gnome"]}`).
 - Moodlets, needs, the carousel and the Wolfy note already work for any resident; the carousel hides a villager's bio entry once a resident with the same id exists.
+
+## Progress
+
+- 2026-11-29: pocket-berry packing and sharing removed (`has_pocket_berry`, `_share_pocket_berry`, the `shared_berries` memory). The `packed_berry` item stays as a generic inventory item for goals. Old saves with the pocket-berry flag drop it.
