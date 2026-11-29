@@ -2,7 +2,7 @@ extends SceneTree
 
 const WORLD := preload("res://scripts/world.gd")
 const DAY := 1440
-const RAIN_TOPIC := "rain:himp:9:Brook"
+const RAIN_TOPIC := "rain:hazel:9:Brook"
 const BRAMBLE_RAIN_TOPIC := "rain:bramble:10:Fern Marsh"
 const ACTION_TOPIC := "action:pip:10:forage"
 const PRIVATE_NOTE := "secret note text must never enter a chosen topic record"
@@ -32,8 +32,8 @@ func _run_selection_checks() -> void:
 		actor.intent = "social"
 		actor.trail.clear()
 	world.weather_memory_facts = {
-		"pip": [{"kind": "shared", "day": 9, "region": "Brook", "speaker_id": "himp",
-			"source_witness_id": "himp", "speaker_label": "Himp",
+		"pip": [{"kind": "shared", "day": 9, "region": "Brook", "speaker_id": "hazel",
+			"source_witness_id": "hazel", "speaker_label": "Hazel",
 			"fact": "the source text is factual memory only"}]
 	}
 	var pip_memories: Array = world.weather_memory_facts["pip"]
@@ -56,10 +56,10 @@ func _run_selection_checks() -> void:
 		"selection revalidation rejects a rain topic after its shared evidence is removed")
 	pip_memories.append(bramble_memory)
 	var first_revision: int = world.journal.revision
-	check(world.select_conversation_topic("himp", "pip", RAIN_TOPIC),
+	check(world.select_conversation_topic("hazel", "pip", RAIN_TOPIC),
 		"a current shared-rain topic can be chosen by its witnessed pair at a real stump meeting")
 	check(world.chosen_conversation_topics.size() == 1
-		and world.chosen_conversation_topics[0].pair == ["himp", "pip"]
+		and world.chosen_conversation_topics[0].pair == ["hazel", "pip"]
 		and world.chosen_conversation_topics[0].day == 10
 		and world.chosen_conversation_topics[0].topic_day == 9
 		and world.chosen_conversation_topics[0].kind == "shared_rain",
@@ -74,13 +74,13 @@ func _run_selection_checks() -> void:
 	var revision_after_choice: int = world.journal.revision
 	check(revision_after_choice > first_revision,
 		"a successful topic choice persists through the world save schema")
-	check(not world.select_conversation_topic("pip", "himp", RAIN_TOPIC)
+	check(not world.select_conversation_topic("pip", "hazel", RAIN_TOPIC)
 		and world.chosen_conversation_topics.size() == 1
 		and world.journal.revision == revision_after_choice,
 		"same pair/day/topic selection is deduplicated without another save")
-	check(not world.select_conversation_topic("himp", "himp", RAIN_TOPIC)
-		and not world.select_conversation_topic("himp", "unknown", RAIN_TOPIC)
-		and not world.select_conversation_topic("himp", "ripple", RAIN_TOPIC),
+	check(not world.select_conversation_topic("hazel", "hazel", RAIN_TOPIC)
+		and not world.select_conversation_topic("hazel", "unknown", RAIN_TOPIC)
+		and not world.select_conversation_topic("hazel", "ripple", RAIN_TOPIC),
 		"same-resident, unknown, and nonresident pairs are rejected")
 	check(not world.select_conversation_topic("pip", "moss", "action:pip:10:invalid"),
 		"a forged or unavailable topic ID is rejected")
@@ -95,7 +95,7 @@ func _run_selection_checks() -> void:
 		"a current action topic can be chosen by a present pair containing its resident")
 	check(not world.select_conversation_topic("moss", "pip", ACTION_TOPIC),
 		"the same action topic cannot be selected twice by the same pair and day")
-	check(world.select_conversation_topic("himp", "pip", ACTION_TOPIC),
+	check(world.select_conversation_topic("hazel", "pip", ACTION_TOPIC),
 		"a different pair can choose the same topic on the same day")
 	world.minute += DAY
 	check(world.select_conversation_topic("moss", "pip", ACTION_TOPIC),

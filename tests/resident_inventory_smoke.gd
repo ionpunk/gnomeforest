@@ -14,32 +14,32 @@ func _initialize() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 
 	himp.spot = GladeWorld.LANDMARKS.berries
 	himp.intent = "forage"
 	world.foods.berries = 3
 	world._arrive(himp)
-	check(world.inventory_count("himp", "packed_berry") == 0 and world.foods.berries == 2,
+	check(world.inventory_count("hazel", "packed_berry") == 0 and world.foods.berries == 2,
 		"foraging eats berries and packs nothing")
-	check(world.try_add_inventory_item("himp", "packed_berry"),
+	check(world.try_add_inventory_item("hazel", "packed_berry"),
 		"a packed berry can still be carried as a generic item")
 	world.foods.berries = 1
 	world._refresh_decor()
 	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(8, 6)) == Vector2i(3, 7)
 		and world.terrain.state_tiles.get_cell_source_id(Vector2i(9, 6)) < 0,
 		"the berry patch cue follows the remaining shared stock after eating")
-	check(world.inventory_slot_count("himp") == 1
-		and world.can_add_inventory_item("himp", "packed_berry"),
+	check(world.inventory_slot_count("hazel") == 1
+		and world.can_add_inventory_item("hazel", "packed_berry"),
 		"a stack occupies one inventory slot")
-	check(world.try_add_inventory_item("himp", "packed_berry")
-		and world.inventory_count("himp", "packed_berry") == 2,
+	check(world.try_add_inventory_item("hazel", "packed_berry")
+		and world.inventory_count("hazel", "packed_berry") == 2,
 		"packed berries stack to their defined maximum")
-	check(not world.try_add_inventory_item("himp", "packed_berry")
-		and not world.try_add_inventory_item("himp", "unknown_item"),
+	check(not world.try_add_inventory_item("hazel", "packed_berry")
+		and not world.try_add_inventory_item("hazel", "unknown_item"),
 		"inventory rejects over-capacity stacks and unregistered items")
-	check(world.try_add_inventory_item("himp", "clover_sprig")
-		and world.inventory_slot_count("himp") == GladeWorld.INVENTORY_SLOT_LIMIT,
+	check(world.try_add_inventory_item("hazel", "clover_sprig")
+		and world.inventory_slot_count("hazel") == GladeWorld.INVENTORY_SLOT_LIMIT,
 		"a different item consumes a separate slot")
 
 	pip.spot = GladeWorld.LANDMARKS.clover
@@ -152,16 +152,16 @@ func _initialize() -> void:
 	check(world.persist(), "save the resident inventory")
 	var saved: Dictionary = world.journal.read("world")
 	var saved_inventory: Dictionary = saved.get("resident_inventory", {})
-	check(saved_inventory.get("himp", {}).get("packed_berry", 0) == 2
-		and saved_inventory.get("himp", {}).get("clover_sprig", 0) == 1,
+	check(saved_inventory.get("hazel", {}).get("packed_berry", 0) == 2
+		and saved_inventory.get("hazel", {}).get("clover_sprig", 0) == 1,
 		"save data stores item identifiers and integer quantities")
 	world.free()
 
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.inventory_count("himp", "packed_berry") == 2
-		and reopened.inventory_count("himp", "clover_sprig") == 1
+	check(reopened.inventory_count("hazel", "packed_berry") == 2
+		and reopened.inventory_count("hazel", "clover_sprig") == 1
 		and reopened.inventory_count("pip", "clover_sprig") == 0,
 		"new-format inventories survive save and reopen")
 	var legacy_journal := GladeJournal.new()
@@ -178,7 +178,7 @@ func _initialize() -> void:
 	var legacy: GladeWorld = WORLD.new()
 	root.add_child(legacy)
 	legacy.open_world(directory, false)
-	check(legacy.inventory_count("himp", "packed_berry") == 0
+	check(legacy.inventory_count("hazel", "packed_berry") == 0
 		and legacy.inventory_count("pip", "clover_sprig") == 1,
 		"the legacy sprig flag migrates into a one-item stack and the retired berry flag is dropped")
 	legacy.free()
@@ -193,10 +193,10 @@ func _initialize() -> void:
 	await process_frame
 	var ui_world: GladeWorld = ui.get("world") as GladeWorld
 	var slots: Array = ui.get("inventory_slots")
-	ui_world.try_add_inventory_item("himp", "packed_berry", 2)
-	ui_world.try_add_inventory_item("himp", "clover_sprig")
+	ui_world.try_add_inventory_item("hazel", "packed_berry", 2)
+	ui_world.try_add_inventory_item("hazel", "clover_sprig")
 	ui_world.changed.emit()
-	ui.call("_open_resident", 0)
+	ui.call("_open_resident", ui_world.cast.find(ui_world._conversation_resident("hazel")))
 	for size: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:
 		root.size = size
 		await process_frame

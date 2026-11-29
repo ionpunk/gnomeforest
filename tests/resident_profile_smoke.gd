@@ -1,7 +1,7 @@
 extends SceneTree
 
 const GLADE := preload("res://glade.tscn")
-const EXPECTED_ABILITIES := ["Tends carrots", "Grazes clover", "root den", "Catches insects",
+const EXPECTED_ABILITIES := ["Grazes clover", "root den", "Catches insects",
 	"catches midges", "deep forest trail", "birch trail", "Rocky Ridge", "Berry Thicket"]
 
 var failed := 0
@@ -26,7 +26,7 @@ func _check_profiles() -> bool:
 	journal.directory = directory
 	var original := journal.read("world")
 	original.saved_at = Time.get_unix_time_from_system() + 3600.0
-	check(not original.actors.himp.has("personality") and journal.write("world", original),
+	check(not original.actors.pip.has("personality") and journal.write("world", original),
 		"prepare a legacy resident without saved profile fields")
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1200, 760)
@@ -42,7 +42,7 @@ func _check_profiles() -> bool:
 	for window: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:
 		viewport.size = window
 		await process_frame
-		for index in 9:  # the original nine; villagers have their own bios
+		for index in 8:  # the original eight; villagers have their own bios
 			var resident: GladeResident = glade.world.cast[index]
 			glade.portrait_buttons[index].pressed.emit()
 			glade.resident_tabs.current_tab = 1
@@ -51,10 +51,10 @@ func _check_profiles() -> bool:
 			_check_panel(glade, resident, index, window)
 			if window.x == 1200:
 				ratings.append(glade.resident_attributes["Chattiness"].text)
-	check(ratings == ["4 / 5", "5 / 5", "2 / 5", "3 / 5", "1 / 5", "2 / 5", "2 / 5",
+	check(ratings == ["5 / 5", "2 / 5", "3 / 5", "1 / 5", "2 / 5", "2 / 5",
 		"3 / 5", "4 / 5"], "chattiness is authored individually on the common 1–5 scale")
-	var resident: GladeResident = glade.world.cast[3]
-	glade._open_resident(3)
+	var resident: GladeResident = glade.world.cast[2]
+	glade._open_resident(2)
 	resident.set_meta("nocturnal_schedule", true)
 	glade._refresh()
 	check(glade.resident_attributes["Nocturnal"].text == "Yes", "the schedule field reflects the resident's simulation flag")

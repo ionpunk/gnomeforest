@@ -170,27 +170,32 @@ func _check_routine_actions() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var himp: GladeResident = world.cast[0]
+	var himp: GladeResident = world._conversation_resident("marigold")
+	var gardens = world.homestead_gardens
+	var lifecycle: GardenLifecycle = gardens.lifecycle("burrowes")
+	himp.spot = gardens.tend_spot("burrowes")
 	himp.hunger = 70.0
-	_check(world._can_do(himp, "forage"), "hungry Himp keeps berries available while every carrot bed is empty")
+	_check(world._can_do(himp, "forage"), "hungry Marigold keeps berries available while every carrot bed is empty")
 	himp.hunger = 0.0
-	world.garden_plot_growth = [0, 3, 3]
-	_check(not world._can_do(himp, "harvest"), "Himp cannot harvest when he is not hungry")
+	lifecycle.sync_growth_stages([0, 3, 3])
+	_check(not world._can_do(himp, "harvest"), "Marigold cannot harvest when she is not hungry")
 	for expected_stage in range(1, GladeWorld.CARROT_TENDINGS + 1):
 		himp.intent = "garden"
+		himp.spot = gardens.tend_spot("burrowes")
 		world._arrive(himp)
-		_check(world.garden_plot_growth == [expected_stage, 3, 3],
+		_check(lifecycle.growth_stages() == [expected_stage, 3, 3],
 			"each garden arrival advances only the selected eligible bed to stage %d" % expected_stage)
 	himp.hunger = 70.0
-	_check(world._can_do(himp, "harvest"), "hungry Himp may select a ripe bed for a meal")
+	_check(world._can_do(himp, "harvest"), "hungry Marigold may select a ripe bed for a meal")
 	var meals_before: int = int(world.meals_eaten.carrot)
 	himp.hunger = 70.0
 	himp.intent = "harvest"
+	himp.spot = gardens.tend_spot("burrowes")
 	world._arrive(himp)
-	_check(world.garden_plot_growth == [0, 3, 3], "harvesting clears only the first ripe bed")
+	_check(lifecycle.growth_stages() == [0, 3, 3], "harvesting clears only the first ripe bed")
 	_check(int(world.meals_eaten.carrot) == meals_before + 1 and is_equal_approx(himp.hunger, 12.0),
-		"carrot harvest increments meal count and reduces Himp's hunger")
-	_check(world.garden_ready_count() == 2, "other ripe beds remain available after one meal")
+		"carrot harvest increments meal count and reduces Marigold's hunger")
+	_check(gardens.ready_count("burrowes") == 2, "other ripe beds remain available after one meal")
 	world.garden_plot_growth = [3, 3, 3]
 	world.garden = 0
 	_check(world._next_garden_plot() == -1, "tending selection rejects a garden with no unripe beds")

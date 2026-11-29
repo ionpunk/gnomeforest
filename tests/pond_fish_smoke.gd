@@ -111,7 +111,7 @@ func _check_save_and_reopen() -> void:
 	var legacy := _open_world()
 	var legacy_fish := legacy.get_node("Ripple") as FISH
 	check(legacy_fish.spot == FISH.DEFAULT_HABITAT and legacy_fish.habitat == FISH.DEFAULT_HABITAT
-		and legacy.cast[0].spot == Vector2(saved.actors.himp.x, saved.actors.himp.y),
+		and legacy.cast[0].spot == Vector2(saved.actors.pip.x, saved.actors.pip.y),
 		"an older journal adds Ripple without disturbing the existing cast")
 	legacy.free()
 
@@ -149,7 +149,7 @@ func _check_roster() -> void:
 				visible_roster.append(button.text)
 		var safe_area := Rect2(Vector2(17, 17), Vector2(window) - Vector2(34, 34))
 		check(buttons_fit and safe_area.encloses(panel) and not panel.intersects(glade.minimap.get_global_rect())
-			and visible_roster.slice(0, 4) == ["Himp", "Fluffy", "Bramble", "Moss"] and "Ripple" in visible_roster,
+			and visible_roster.slice(0, 3) == ["Fluffy", "Bramble", "Moss"] and "Ripple" in visible_roster,
 			"Ripple and the original residents fit in the roster at %s" % window)
 		portrait.pressed.emit()
 		glade.resident_tabs.current_tab = 0

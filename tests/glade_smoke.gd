@@ -17,8 +17,8 @@ func _run() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	_check_resource_strip(directory)
-	check(world.cast.size() == 9 + VillagerCast.ids().size() and world.cast[3].id == "moss" and world.cast[4].id == "ripple"
-		and world.cast[5].id == "owl",
+	check(world.cast.size() == 8 + VillagerCast.ids().size() and world.cast[2].id == "moss" and world.cast[3].id == "ripple"
+		and world.cast[4].id == "owl",
 		"the original residents, marsh frog, pond fish, and owl are present")
 	check(world.events[0].text == "You found the glade.", "the first visit has a welcome entry")
 	_check_terrain(world)
@@ -36,34 +36,37 @@ func _run() -> void:
 	check(world.notes[0].text == "The ferns look lovely today.", "note is normalized")
 	check(world.terrain.state_tiles.get_cell_atlas_coords(Vector2i(5, 6)) == Vector2i(11, 7),
 		"leaving a note updates the mailbox tile immediately")
-	var mailbox_context: Dictionary = world.perception(false)[0]
+	var alder := _res(world, "alder")
+	var mailbox_context: Dictionary = _ctx(world, "alder")
 	check(not mailbox_context.has("visitor_note"), "notes are private by default")
 	check(mailbox_context.mailbox.unread_count == 1 and mailbox_context.offered_actions.has("read"),
-		"Himp's inference sees unread-mail facts and a mailbox option")
-	world.apply_thoughts({"himp": {"thought": "I should see if a note is waiting.", "action": "read"}},
-		{}, {"himp": mailbox_context})
-	check(not world.notes[0].read and world.cast[0].intent == "read",
+		"the post-keeper's inference sees unread-mail facts and a mailbox option")
+	world.apply_thoughts({"alder": {"thought": "I should see if a note is waiting.", "action": "read"}},
+		{}, {"alder": mailbox_context})
+	check(not world.notes[0].read and alder.intent == "read",
 		"the inference proposal starts a post visit without marking the message read")
-	for tick in 420:
+	for tick in 600:
 		world.advance()
-	check(world.notes[0].read, "Himp reads the note after reaching the post")
-	check(world.perception(true)[0].get("visitor_note") == world.notes[0].text, "opt-in supplies the read note to Himp")
-	check(not world.perception(true)[1].has("visitor_note"), "animal context does not contain notes")
-	check(world.garden == 0 and world.last_social < 0 and world.cast[0].intent == "read"
-		and world.ready_for_decision(world.cast[0]),
+	check(world.notes[0].read, "Alder reads the note after reaching the post")
+	check(_ctx(world, "alder", true).get("visitor_note") == world.notes[0].text, "opt-in supplies the read note to Alder")
+	check(not _ctx(world, "pip", true).has("visitor_note"), "animal context does not contain notes")
+	check(world.last_social < 0 and alder.intent == "read" and world.ready_for_decision(alder),
 		"without a second decision the post visit ends in waiting without other work")
-	_decide(world, 0, "garden")
+	# Himp's own garden tending is gone; a villager tends the garden at their own homestead.
+	var quill_stages_before: int = _stage_total(world.homestead_gardens.lifecycle("quill"))
+	alder.hunger = 10.0
+	_decide(world, "alder", "garden")
+	for tick in 600:
+		world.advance()
+	check(_stage_total(world.homestead_gardens.lifecycle("quill")) == quill_stages_before + 1,
+		"Alder tended his homestead garden once")
+	_decide(world, "pip", "social")
+	_decide(world, "bramble", "social")
 	for tick in 90:
 		world.advance()
-	check(world.garden == 1, "Himp tended the garden once")
-	_decide(world, 0, "social")
-	_decide(world, 1, "social")
+	_decide(world, "pip", "graze")
 	for tick in 90:
 		world.advance()
-	_decide(world, 1, "graze")
-	for tick in 90:
-		world.advance()
-	_check_carrot_meal(directory)
 	var social := false
 	var meal := false
 	for entry: Dictionary in world.events:
@@ -78,8 +81,8 @@ func _run() -> void:
 			break
 	check(memory_index >= 0, "a social visit gives a resident a companion to remember")
 	var companion := world._remembered_companion(world.cast[maxi(0, memory_index)])
-	var item_action := world.cast[0].last_item_action
-	check(not item_action.is_empty(), "Himp remembers a successful item interaction")
+	var item_action := _res(world, "pip").last_item_action
+	check(not item_action.is_empty(), "Fluffy remembers a successful item interaction")
 	var prior_minute := world.minute
 	check(world.persist(), "persist the world")
 	world.free()
@@ -88,13 +91,13 @@ func _run() -> void:
 	reopened.open_world(directory, false)
 	check(reopened.visits == 2 and reopened.minute >= prior_minute, "clock and visits survive reopening")
 	check(reopened.notes.size() == 1 and reopened.notes[0].read, "note and read state survive reopening")
-	var himp := reopened.cast[0]
+	var himp := _res(reopened, "pip")
 	var context := reopened.perception(false)
 	check(("Sat with %s at the meeting stump." % companion) in context[maxi(0, memory_index)].get("recent_events", []),
 		"the returning resident can share their companion memory in model context")
 	check(himp.last_item_action == item_action, "the item interaction survives reopening")
 	var previous_intent := himp.intent
-	reopened.apply_thoughts({"himp": {"thought": "The moss is bright.", "action": "unknown"}}, {"himp": ["garden"]})
+	reopened.apply_thoughts({"pip": {"thought": "The moss is bright.", "action": "unknown"}}, {"pip": ["graze"]})
 	check(himp.thought == "The moss is bright." and himp.intent == previous_intent, "invalid model actions do not control the simulation")
 
 	var journal := GladeJournal.new()
@@ -127,6 +130,7 @@ func _run() -> void:
 	check(not recap.contains(away_note), "the recap does not quote the note")
 	after_absence.free()
 	_check_meal_recaps(directory)
+	_check_garden_catchup(directory)
 
 	var legacy := journal.read("world")
 	for state: Dictionary in legacy.actors.values():
@@ -178,18 +182,18 @@ func _check_western_walk(parent_directory: String) -> void:
 	var world := GladeWorld.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var bramble := world.cast[2]
+	var bramble := _res(world, "bramble")
 	check(world.last_western_visit_day == -1, "a new world starts without a western visit")
 	check(not world._can_do(bramble, "western_walk"), "Bramble's western walk is an afternoon routine")
 	world.minute = 16 * 60
-	_decide(world, 2, "western_walk")
+	_decide(world, "bramble", "western_walk")
 	for step in 200:
 		world.advance()
 		if bramble.intent == "western_walk" and bramble.spot.x < 0.0 and not bramble.trail.is_empty():
 			break
 	check(bramble.intent == "western_walk" and bramble.spot.x < 0.0 and not bramble.trail.is_empty(),
 		"Bramble's approved route leaves the clearing along the western trail")
-	check(not world._can_do(world.cast[0], "western_walk") and not world._can_do(world.cast[1], "western_walk"),
+	check(not world._can_do(_res(world, "pip"), "western_walk") and not world._can_do(_res(world, "moss"), "western_walk"),
 		"the western walk is available only to Bramble")
 	check(world.activity(bramble) == "Walking to the western pines", "the resident panel names the western trail destination")
 	var saved_spot := bramble.spot
@@ -206,7 +210,7 @@ func _check_western_walk(parent_directory: String) -> void:
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	bramble = reopened.cast[2]
+	bramble = _res(reopened, "bramble")
 	check(reopened.last_western_visit_day == -1, "a save without a western visit day can reopen")
 	check(bramble.spot == saved_spot and bramble.trail == saved_trail and bramble.intent == "western_walk",
 		"reopening preserves Bramble's negative coordinates and remaining waypoints")
@@ -224,7 +228,7 @@ func _check_western_walk(parent_directory: String) -> void:
 				check(bramble.spot == GladeWorld.LANDMARKS.western_pines and bramble.trail.is_empty(),
 					"the journal records arrival at the western pines")
 		if arrivals == 1 and not return_started and reopened.ready_for_decision(bramble):
-			_decide(reopened, 2, "brook")
+			_decide(reopened, "bramble", "brook")
 			return_started = true
 		if arrivals > 0 and bramble.spot.x >= 0.0 and bramble.intent != "western_walk":
 			returned = true
@@ -267,7 +271,7 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	var world := GladeWorld.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var pip := world.cast[1]
+	var pip := _res(world, "pip")
 	var arrival_text := "Fluffy reached the far-bank lookout."
 	var saved_spot := Vector2.ZERO
 	var saved_trail: Array[Vector2] = []
@@ -275,7 +279,7 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	var arrivals := 0
 	var returned_west := false
 	world.minute = 14 * 60
-	_decide(world, 1, "lookout")
+	_decide(world, "pip", "lookout")
 	var return_started := false
 	while world.minute < GladeWorld.DAY:
 		world.advance()
@@ -289,7 +293,7 @@ func _check_pip_lookout(parent_directory: String) -> void:
 				arrivals += 1
 				check(pip.spot == GladeWorld.LANDMARKS.lookout, "Fluffy's journal entry records arrival at the lookout")
 		if arrivals == 1 and not return_started and world.ready_for_decision(pip):
-			_decide(world, 1, "den")
+			_decide(world, "pip", "den")
 			return_started = true
 		if arrivals > 0 and pip.spot.x < 320.0:
 			returned_west = true
@@ -306,7 +310,7 @@ func _check_pip_lookout(parent_directory: String) -> void:
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	pip = reopened.cast[1]
+	pip = _res(reopened, "pip")
 	check(pip.spot == saved_spot and pip.trail == saved_trail and pip.intent == "lookout",
 		"reopening preserves Fluffy's mid-crossing route")
 	arrivals = 0
@@ -318,7 +322,7 @@ func _check_pip_lookout(parent_directory: String) -> void:
 			if entry.minute == reopened.minute and entry.text == arrival_text:
 				arrivals += 1
 		if arrivals == 1 and not return_started and reopened.ready_for_decision(pip):
-			_decide(reopened, 1, "den")
+			_decide(reopened, "pip", "den")
 			return_started = true
 		if arrivals > 0 and pip.spot.x < 320.0:
 			returned_west = true
@@ -343,7 +347,7 @@ func _check_fluffy_rename(parent_directory: String) -> void:
 	var world := GladeWorld.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var rabbit := world.cast[1]
+	var rabbit := _res(world, "pip")
 	check(rabbit.id == "pip" and rabbit.label == "Fluffy",
 		"the rabbit keeps the internal pip id under the Fluffy label")
 	var legacy_entry := "Pip reached the far-bank lookout."
@@ -358,8 +362,6 @@ func _check_fluffy_rename(parent_directory: String) -> void:
 	rabbit.thought_history.assign(["Pip ate clover.", legacy_thought])
 	rabbit.last_companion_id = "bramble"
 	rabbit.last_item_action = "graze"
-	world.carrot_growth = 2
-	world.garden = 5
 	var saved_minute := world.minute
 	check(world.persist(), "prepare a save carrying historical Pip text and progress")
 	world.free()
@@ -372,14 +374,13 @@ func _check_fluffy_rename(parent_directory: String) -> void:
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	rabbit = reopened.cast[1]
+	rabbit = _res(reopened, "pip")
 	check(reopened.minute == saved_minute and rabbit.id == "pip" and rabbit.label == "Fluffy",
 		"an existing save resolves the same resident and clock after the rename")
 	check(rabbit.spot == Vector2(320, 112) and rabbit.trail.size() == 2 and rabbit.intent == "lookout"
 		and rabbit.until == saved_minute + 90 and is_equal_approx(rabbit.hunger, 40.0),
 		"the saved route, routine, and needs survive the rename")
-	check(reopened.carrot_growth == 2 and reopened.garden == 5 and reopened.visits == 2,
-		"garden progress and the visit count survive the rename")
+	check(reopened.visits == 2, "the visit count survives the rename")
 	check(rabbit.thought == legacy_thought and "Pip ate clover." in rabbit.thought_history,
 		"historical thought text stays as written")
 	check(_count_events(reopened, legacy_entry) == 1, "historical journal entries keep their original wording")
@@ -405,10 +406,10 @@ func _check_fluffy_rename(parent_directory: String) -> void:
 	glade.process_mode = Node.PROCESS_MODE_DISABLED
 	viewport.add_child(glade)
 	await process_frame
-	glade._open_resident(1)
-	check(glade.portrait_buttons[1].text == "Fluffy" and glade.resident_name.text == "Fluffy",
+	glade._open_resident(0)
+	check(glade.portrait_buttons[0].text == "Fluffy" and glade.resident_name.text == "Fluffy",
 		"resident panels show the Fluffy label")
-	check(glade.world.cast[1].id == "pip", "the resident panel keeps the internal pip identity")
+	check(glade.world.cast[0].id == "pip", "the resident panel keeps the internal pip identity")
 	viewport.free()
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
@@ -420,9 +421,9 @@ func _check_resident_panel(parent_directory: String, saved: Dictionary) -> void:
 	var journal := GladeJournal.new()
 	journal.directory = directory
 	saved.saved_at = Time.get_unix_time_from_system() + 1.0
-	saved.actors.himp.last_companion_id = "pip"
-	saved.actors.himp.last_item_action = "garden"
-	saved.actors.himp.thought = "A quiet spring morning under the widest branches. ".repeat(10)
+	saved.actors.grum.last_companion_id = "pip"
+	saved.actors.grum.last_item_action = "garden"
+	saved.actors.grum.thought = "A quiet spring morning under the widest branches. ".repeat(10)
 	saved.actors.pip.last_companion_id = "bramble"
 	saved.actors.pip.last_item_action = "graze"
 	saved.actors.bramble.erase("last_item_action")
@@ -438,12 +439,13 @@ func _check_resident_panel(parent_directory: String, saved: Dictionary) -> void:
 	viewport.add_child(glade)
 	check(glade.world.visits == int(saved.visits) + 1 and int(glade.brain.settings.mode) == 0,
 		"the playable scene reopens the test profile in offline mode")
-	var expected: Array[String] = [
-		"Sat with Fluffy at the meeting stump.\nI remember the carrot leaves being smaller last time I tended them.",
-		"Sat with Bramble at the meeting stump.\nI remember finding the tender clover here.",
-		"No memories yet."
-	]
-	for i in [0, 1, 2, 0]:
+	var grum_index: int = _idx(glade.world, "grum")
+	var expected := {
+		grum_index: "Sat with Fluffy at the meeting stump.\nI remember the carrot leaves being smaller last time I tended them.",
+		0: "Sat with Bramble at the meeting stump.\nI remember finding the tender clover here.",
+		1: "No memories yet."
+	}
+	for i in [grum_index, 0, 1, grum_index]:
 		glade.portrait_buttons[i].pressed.emit()
 		glade.resident_tabs.current_tab = 2
 		check(glade.memory_text.text == expected[i], "journal shows the saved memories for " + glade.world.cast[i].label)
@@ -460,9 +462,9 @@ func _check_resident_panel(parent_directory: String, saved: Dictionary) -> void:
 			check(scrollbar.visible and scrollbar.max_value > scrollbar.page,
 				"a long thought remains readable by scrolling")
 			glade.thought_scroll.scroll_vertical = 30
-			glade.portrait_buttons[1].pressed.emit()
-			check(glade.thought_scroll.scroll_vertical == 0, "switching residents starts at the top of their thought")
 			glade.portrait_buttons[0].pressed.emit()
+			check(glade.thought_scroll.scroll_vertical == 0, "switching residents starts at the top of their thought")
+			glade.portrait_buttons[grum_index].pressed.emit()
 	viewport.free()
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
@@ -522,8 +524,8 @@ func _check_resident_portraits(parent_directory: String) -> void:
 			check(glade.close_resident_button.has_focus(), "Close is reachable from the tabs by keyboard")
 			_press_key(viewport, KEY_ENTER)
 			check(not glade.resident_panel.visible and button.has_focus(), "keyboard Close returns focus to the portrait")
-	var himp: GladeResident = glade.world.cast[0]
-	glade._open_resident(0)
+	var himp: GladeResident = _res(glade.world, "hazel")
+	glade._open_resident(_idx(glade.world, "hazel"))
 	himp.hunger = 100.0
 	himp.intent = "forage"
 	glade.world.changed.emit()
@@ -533,8 +535,8 @@ func _check_resident_portraits(parent_directory: String) -> void:
 	glade.world.changed.emit()
 	check(glade.hunger_bar.tooltip_text == "Hunger: Peckish" and is_equal_approx(glade.hunger_bar.value, himp.hunger)
 		and glade.mood.text == "Mood: Content", "a meal updates hunger and mood")
-	var bramble: GladeResident = glade.world.cast[2]
-	glade._open_resident(2)
+	var bramble: GladeResident = glade.world.cast[1]
+	glade._open_resident(1)
 	glade.world._choose(bramble, "western_walk")
 	glade.world.changed.emit()
 	check(glade.activity.text == glade.world.activity(bramble) and glade.mood.text == "Mood: Curious",
@@ -581,7 +583,7 @@ func _check_pause(parent_directory: String) -> void:
 	for i in positions.size():
 		check(glade.world.cast[i].position == positions[i], "resident position stays fixed while paused")
 	var prior_thought: String = glade.world.cast[0].thought
-	glade._on_thoughts({"himp": {"thought": "A late reply", "action": "garden"}}, "Model connected")
+	glade._on_thoughts({"pip": {"thought": "A late reply", "action": "graze"}}, "Model connected")
 	check(glade.world.cast[0].thought == prior_thought, "a model reply received while paused is ignored")
 	glade.pause_button.pressed.emit()
 	check(not glade.is_paused and glade.world.can_process() and not glade.thought_timer.is_stopped(),
@@ -691,16 +693,16 @@ func _check_exploration(parent_directory: String) -> void:
 	viewport.push_input(key, true)
 
 	glade.camera.center_on_glade()
-	var pip: GladeResident = glade.world.cast[1]
+	var pip: GladeResident = glade.world.cast[0]
 	_click_world_point(glade, pip.position - Vector2(0, 12))
-	check(glade.resident_panel.visible and glade.selected == 1, "clicking a resident opens their details")
+	check(glade.resident_panel.visible and glade.selected == 0, "clicking a resident opens their details")
 	glade.journal_button.button_pressed = true
 	check(glade.journal_panel.visible and not glade.resident_panel.visible,
 		"Journal opens the glade-wide log")
 	glade.journal_button.button_pressed = false
 	check(not glade.journal_panel.visible, "the journal toggle closes the popover")
 
-	var bramble: GladeResident = glade.world.cast[2]
+	var bramble: GladeResident = glade.world.cast[1]
 	bramble.position = GladeWorld.LANDMARKS.western_pines
 	await _zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
 	await create_timer(0.4).timeout
@@ -708,10 +710,10 @@ func _check_exploration(parent_directory: String) -> void:
 	var view := viewport.get_visible_rect()
 	check(not view.has_point(viewport.get_canvas_transform() * bramble.position),
 		"Bramble is offscreen before using Show on map")
-	glade.portrait_buttons[2].pressed.emit()
+	glade.portrait_buttons[1].pressed.emit()
 	glade.show_on_map_button.pressed.emit()
 	await create_timer(0.4).timeout
-	check(not glade.resident_panel.visible and glade.selected == 2, "Show on map closes the resident details on Bramble")
+	check(not glade.resident_panel.visible and glade.selected == 1, "Show on map closes the resident details on Bramble")
 	check(view.has_point(viewport.get_canvas_transform() * bramble.position), "Show on map reveals the selected resident")
 	check(glade.camera.zoom == chosen_zoom and _camera_within_forest(viewport),
 		"Show on map respects zoom and forest bounds")
@@ -757,14 +759,14 @@ func _check_camera_follow(parent_directory: String) -> void:
 	glade.world._interactive = false
 	await process_frame
 	glade.world.set_inference_available(true)
-	var bramble: GladeResident = glade.world.cast[2]
+	var bramble: GladeResident = glade.world.cast[1]
 	glade.world.minute = 16 * 60
-	_decide(glade.world, 2, "western_walk")
+	_decide(glade.world, "bramble", "western_walk")
 	bramble.position = bramble.spot
 	await _zoom_map(glade, Vector2(600, 380), MOUSE_BUTTON_WHEEL_UP, 2)
 	await create_timer(0.4).timeout
 	var zoom_before: Vector2 = glade.camera.zoom
-	glade.portrait_buttons[2].pressed.emit()
+	glade.portrait_buttons[1].pressed.emit()
 	await process_frame
 	check(glade.follow_button.is_visible_in_tree() and glade.follow_button.focus_mode == Control.FOCUS_ALL,
 		"Follow is available from Bramble's details and can receive keyboard focus")
@@ -792,7 +794,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 		resident.intent = "den"
 		resident.trail.clear()
 	glade._refresh_sleep_cues()
-	check(glade.world.cast.size() == 9 + VillagerCast.ids().size(), "the smoke fixture covers the full resident cast")
+	check(glade.world.cast.size() == 8 + VillagerCast.ids().size(), "the smoke fixture covers the full resident cast")
 	for resident: GladeResident in glade.world.cast:
 		var cue := resident.get_node("SleepCue") as GladeSleepCue
 		check(cue.visible and cue.get_child_count() == 3,
@@ -817,17 +819,17 @@ func _check_camera_follow(parent_directory: String) -> void:
 		resident.intent = prior_sleep_states[index].intent
 		resident.trail = prior_sleep_states[index].trail
 	glade._refresh_sleep_cues()
-	glade._open_resident(2)
+	glade._open_resident(1)
 	var double_click := InputEventMouseButton.new()
 	double_click.button_index = MOUSE_BUTTON_LEFT
 	double_click.pressed = true
 	double_click.double_click = true
-	glade.portrait_buttons[2].gui_input.emit(double_click)
-	check(glade.selected == 2 and not glade.resident_panel.visible
-		and glade.camera._followed_resident == glade.world.cast[2],
+	glade.portrait_buttons[1].gui_input.emit(double_click)
+	check(glade.selected == 1 and not glade.resident_panel.visible
+		and glade.camera._followed_resident == glade.world.cast[1],
 		"double-clicking a portrait follows that resident and closes the details panel")
 	glade.camera.stop_following()
-	glade.portrait_buttons[2].pressed.emit()
+	glade.portrait_buttons[1].pressed.emit()
 	glade.follow_button.pressed.emit()
 	glade.pause_button.pressed.emit()
 	var key := InputEventKey.new()
@@ -841,7 +843,7 @@ func _check_camera_follow(parent_directory: String) -> void:
 	check(not glade.stop_follow_button.visible and glade.camera.position.x > before_key.x,
 		"a pan key ends follow and moves the camera while the simulation is paused")
 	glade.pause_button.pressed.emit()
-	glade.portrait_buttons[2].pressed.emit()
+	glade.portrait_buttons[1].pressed.emit()
 	glade.follow_button.pressed.emit()
 	var before_drag: Vector2 = glade.camera.position
 	_drag_map(glade, Vector2(600, 380), Vector2(-96, 0))
@@ -930,15 +932,15 @@ func _check_note_history(parent_directory: String) -> void:
 			break
 	check(not glade.note_history.visible and glade.note_dialog.visible,
 		"the letter post opens the note composer")
-	var first := "The ferns are lovely now.\nSee you tomorrow, Himp."
+	var first := "The ferns are lovely now.\nSee you tomorrow, Alder."
 	glade.note_entry.text = first
 	glade.note_dialog.confirmed.emit()
-	var first_request: Dictionary = glade.world.perception(false)[0]
+	var first_request: Dictionary = _ctx(glade.world, "alder")
 	check(first_request.mailbox.unread_count == 1 and first_request.offered_actions.has("read"),
 		"the first note becomes a fact and offered inference action")
-	glade.world.apply_thoughts({"himp": {"thought": "A visitor left a kind note.", "action": "read"}},
-		{}, {"himp": first_request})
-	for tick in 200:
+	glade.world.apply_thoughts({"alder": {"thought": "A visitor left a kind note.", "action": "read"}},
+		{}, {"alder": first_request})
+	for tick in 800:
 		if glade.world.notes[0].read:
 			break
 		glade.world._process(GladeWorld.STEP)
@@ -993,7 +995,7 @@ func _check_note_history(parent_directory: String) -> void:
 		if reopened.world.notes[1].read:
 			break
 		if tick == 0:
-			var himp: GladeResident = reopened.world.cast[0]
+			var himp: GladeResident = _res(reopened.world, "alder")
 			himp.spot = GladeWorld.LANDMARKS.home
 			himp.position = himp.spot
 			himp.trail.clear()
@@ -1001,12 +1003,12 @@ func _check_note_history(parent_directory: String) -> void:
 			himp.goal_activity = "rest"
 			himp.goal_target = "home"
 			himp.hunger = 24.0
-			var second_request: Dictionary = reopened.world.perception(false)[0]
+			var second_request: Dictionary = _ctx(reopened.world, "alder")
 			check(second_request.mailbox.unread_count == 1 and second_request.offered_actions.has("read"),
 				"reopened unread mail still offers a post visit")
 			reopened.world.apply_thoughts(
-				{"himp": {"thought": "Another message is waiting at the post.", "action": "read"}},
-				{}, {"himp": second_request})
+				{"alder": {"thought": "Another message is waiting at the post.", "action": "read"}},
+				{}, {"alder": second_request})
 		reopened.world._process(GladeWorld.STEP)
 	check(reopened.note_history_list.get_child(0).get_child(0).text == "Day 2 · Read by Himp",
 		"the open history updates when Himp reads a note")
@@ -1078,64 +1080,6 @@ func _check_journal_days(parent_directory: String) -> void:
 		DirAccess.remove_absolute(directory.path_join(path))
 	DirAccess.remove_absolute(directory)
 
-func _check_carrot_meal(parent_directory: String) -> void:
-	var directory := parent_directory.path_join("carrot-garden")
-	DirAccess.make_dir_absolute(directory)
-	var world := GladeWorld.new()
-	root.add_child(world)
-	world.open_world(directory, false)
-	var tendings := 0
-	var himp := world.cast[0]
-	for tick in GladeWorld.DAY:
-		var old_growth: int = world.garden_growth_total()
-		if world.ready_for_decision(himp):
-			_decide(world, 0, "garden")
-		world.advance()
-		if world.garden_growth_total() > old_growth:
-			check(world.garden_growth_total() == old_growth + 1, "one garden tending adds one plot stage")
-			tendings += 1
-		if world.garden_ready_count() == GladeWorld.GARDEN_PLOT_COUNT:
-			break
-	check(world.garden_plot_growth == [3, 3, 3], "approved garden tending ripens three independent plots")
-	check(tendings == GladeWorld.CARROT_TENDINGS * GladeWorld.GARDEN_PLOT_COUNT,
-		"each plot advances through three approved tendings")
-	check(world.persist(), "persist the ripe crop")
-	world.free()
-	var reopened := GladeWorld.new()
-	root.add_child(reopened)
-	reopened.open_world(directory, false)
-	check(reopened.garden_plot_growth == [3, 3, 3], "each ripe plot survives reopening during a stable period")
-	himp = reopened.cast[0]
-	himp.spot = GladeWorld.LANDMARKS.home
-	himp.position = himp.spot
-	himp.trail.clear()
-	himp.until = reopened.minute - 1
-	himp.hunger = 70.0
-	var offered: bool = "harvest" in reopened.perception(false)[0].get("offered_actions", [])
-	check(offered, "hungry Himp is offered a harvest from the ripe garden")
-	check(reopened._can_do(himp, "harvest"), "the model may select a ripe carrot meal")
-	var hunger_before := himp.hunger
-	_decide(reopened, 0, "harvest")
-	var harvest_start := reopened.minute
-	var ticks := 0
-	while reopened.garden_ready_count() == GladeWorld.GARDEN_PLOT_COUNT and ticks < 200:
-		reopened.advance()
-		ticks += 1
-	check(reopened.garden_plot_growth == [0, 3, 3], "harvesting resets only the selected ripe plot")
-	check(himp.hunger < hunger_before, "the carrot meal reduces Himp's hunger")
-	var ate_carrot := false
-	for entry: Dictionary in reopened.events:
-		var text := str(entry.get("text", ""))
-		ate_carrot = ate_carrot or (int(entry.get("minute", -1)) >= harvest_start
-			and text.contains(" ate ") and text.contains("carrot"))
-	check(ate_carrot, "the harvest journal entry records Himp eating a carrot")
-	reopened.free()
-	for path in DirAccess.get_files_at(directory):
-		DirAccess.remove_absolute(directory.path_join(path))
-	DirAccess.remove_absolute(directory)
-	_check_legacy_carrot_default(parent_directory)
-	_check_garden_catchup(parent_directory)
-
 func _check_resource_strip(parent_directory: String) -> void:
 	var directory := parent_directory.path_join("resource-strip")
 	DirAccess.make_dir_absolute(directory)
@@ -1148,28 +1092,25 @@ func _check_resource_strip(parent_directory: String) -> void:
 	root.add_child(ui)
 	await process_frame
 	var counts: Label = ui.get("resource_counts") as Label
-	var crop: Label = ui.get("resource_crop") as Label
 	var info_panel: Control = ui.get("info_panel") as Control
 	ui.call("_set_info_visible", true)
 	await process_frame
 	var ui_world: GladeWorld = ui.get("world") as GladeWorld
 	check(counts.text == "Berries: 4  ·  Clover: 4", "resource strip shows the starting berry and clover stores")
-	check(crop.text == "Carrots: 0/3 ready · 0/9 grown", "Glade shows unripe garden plots")
 	check(counts.is_visible_in_tree() and info_panel.get_global_rect().end.y <= 760.0, "resource strip fits the 1200 × 760 viewport")
-	ui.call("_open_resident", 0)
+	var hazel_index: int = _idx(ui_world, "hazel")
+	ui.call("_open_resident", hazel_index)
 	var inventory_slots: Array = ui.get("inventory_slots")
 	check(inventory_slots[0].tooltip_text == "Empty slot" and inventory_slots[1].tooltip_text == "Empty slot",
-		"Himp starts with an empty inventory")
+		"Hazel starts with an empty inventory")
 	ui_world.foods.berries = 2
 	ui_world.foods.clover = 1
-	ui_world.carrot_growth = GladeWorld.CARROT_TENDINGS
-	ui_world.try_add_inventory_item("himp", "packed_berry")
+	ui_world.try_add_inventory_item("hazel", "packed_berry")
 	ui_world.changed.emit()
 	check(counts.text == "Berries: 2  ·  Clover: 1", "resource strip follows changed food stores")
-	check(crop.text == "Carrots: 3/3 ready · 9/9 grown", "Glade shows ripe garden plots")
 	check(inventory_slots[0].tooltip_text.contains("Packed berry   ×1 / 2")
 		and inventory_slots[0].tooltip_text.contains("Use: "),
-		"Himp's inventory shows the newly packed berry and its use")
+		"Hazel's inventory shows the newly packed berry and its use")
 	check(ui_world.persist(), "save resource strip state")
 	ui.queue_free()
 	await process_frame
@@ -1184,20 +1125,17 @@ func _check_resource_strip(parent_directory: String) -> void:
 	await process_frame
 	var reopened_world: GladeWorld = reopened.get("world") as GladeWorld
 	check(reopened_world.foods.berries == 2 and reopened_world.foods.clover == 1
-		and reopened_world.carrot_growth == GladeWorld.CARROT_TENDINGS \
-		and reopened_world.inventory_count("himp", "packed_berry") == 1,
+		and reopened_world.inventory_count("hazel", "packed_berry") == 1,
 		"resource values survive reopening")
-	check((reopened.get("resource_crop") as Label).text == "Carrots: 3/3 ready · 9/9 grown",
-		"Glade reflects the saved plots")
 	check(reopened_info.get_global_rect().end.y <= 900.0, "resource strip fits the 1600 × 900 viewport")
 	var reopened_slots: Array = reopened.get("inventory_slots")
-	for index in 3:
+	for index in [0, 1, 2, _idx(reopened_world, "hazel")]:
 		reopened.call("_open_resident", index)
-		var expected := "Packed berry   ×1 / 2" if index == 0 else "Empty slot"
+		var expected := "Packed berry   ×1 / 2" if index == _idx(reopened_world, "hazel") else "Empty slot"
 		check(reopened_slots[0].is_visible_in_tree() and reopened_slots[0].tooltip_text.contains(expected),
 			"saved carry state belongs to %s" % reopened_world.cast[index].label)
-	reopened.call("_open_resident", 0)
-	reopened_world.try_remove_inventory_item("himp", "packed_berry")
+	reopened.call("_open_resident", _idx(reopened_world, "hazel"))
+	reopened_world.try_remove_inventory_item("hazel", "packed_berry")
 	reopened_world.changed.emit()
 	check(reopened_slots[0].tooltip_text == "Empty slot",
 		"using the item clears the open inventory")
@@ -1214,7 +1152,7 @@ func _count_events(world: GladeWorld, phrase: String) -> int:
 
 func _check_meal_recaps(parent_directory: String) -> void:
 	var cases := [
-		{"food": "carrot", "actor": "himp", "spot": "garden", "action": "harvest", "phrase": "ate carrots"},
+		# Himp's carrot garden is gone, so its recap case went with it.
 		{"food": "berries", "actor": "bramble", "spot": "berries", "action": "forage", "phrase": "ate berries"},
 		{"food": "clover", "actor": "pip", "spot": "clover", "action": "graze", "phrase": "ate clover"}
 	]
@@ -1231,12 +1169,7 @@ func _check_meal_recaps(parent_directory: String) -> void:
 		journal.directory = directory
 		var saved := journal.read("world")
 		saved.saved_at = Time.get_unix_time_from_system() - GladeWorld.STEP * 2.0
-		if kind == "carrot":
-			saved.erase("garden_lifecycle")
-			saved.garden_plots = [GladeWorld.CARROT_TENDINGS, GladeWorld.CARROT_TENDINGS,
-				GladeWorld.CARROT_TENDINGS]
-		else:
-			saved.foods[kind] = 1
+		saved.foods[kind] = 1
 		var actor: Dictionary = saved.actors[meal.actor]
 		actor.hunger = 100.0
 		actor.x = GladeWorld.LANDMARKS[meal.spot].x
@@ -1269,7 +1202,6 @@ func _check_meal_recaps(parent_directory: String) -> void:
 	quiet_saved.foods = {"berries": 0, "clover": 0}
 	quiet_saved.forage_patches = {"berries": {"stock": 0, "last_regrowth_minute": quiet_saved.minute},
 		"clover": {"stock": 0, "last_regrowth_minute": quiet_saved.minute}}
-	quiet_saved.carrot_growth = 0
 	for state: Dictionary in quiet_saved.actors.values():
 		state.hunger = 0.0
 	# The old label is historical save text and must stay as written.
@@ -1290,53 +1222,8 @@ func _check_meal_recaps(parent_directory: String) -> void:
 		DirAccess.remove_absolute(quiet_directory.path_join(path))
 	DirAccess.remove_absolute(quiet_directory)
 
-func _check_legacy_carrot_default(parent_directory: String) -> void:
-	var directory := parent_directory.path_join("carrot-legacy")
-	DirAccess.make_dir_absolute(directory)
-	var world := GladeWorld.new()
-	root.add_child(world)
-	world.open_world(directory, false)
-	world.garden_plot_growth = [2, 1, 0]
-	check(world.persist(), "prepare a save with a growing crop")
-	world.free()
-	var current_world := GladeWorld.new()
-	root.add_child(current_world)
-	current_world.open_world(directory, false)
-	check(current_world.garden_plot_growth == [2, 1, 0], "save and reopen retains each plot's separate growth")
-	current_world.free()
-	var journal := GladeJournal.new()
-	journal.directory = directory
-	var saved := journal.read("world")
-	saved.erase("carrot_growth")
-	saved.erase("garden_plots")
-	saved.erase("garden_lifecycle")
-	check(journal.write("world", saved), "prepare a save from before crop growth")
-	var legacy_world := GladeWorld.new()
-	root.add_child(legacy_world)
-	legacy_world.open_world(directory, false)
-	check(legacy_world.garden_plot_growth == [0, 0, 0], "older saves restore with unripe independent plots")
-	legacy_world.free()
-	for path in DirAccess.get_files_at(directory):
-		DirAccess.remove_absolute(directory.path_join(path))
-	DirAccess.remove_absolute(directory)
-	_check_legacy_carrot_migration(parent_directory)
-
-func _check_legacy_carrot_migration(parent_directory: String) -> void:
-	var directory := parent_directory.path_join("carrot-legacy-growth")
-	DirAccess.make_dir_absolute(directory)
-	var journal := GladeJournal.new()
-	journal.directory = directory
-	check(journal.write("world", {"minute": GladeWorld.START, "carrot_growth": 2,
-		"saved_at": Time.get_unix_time_from_system()}), "prepare a legacy save with crop progress")
-	var legacy_world := GladeWorld.new()
-	root.add_child(legacy_world)
-	legacy_world.open_world(directory, false)
-	check(legacy_world.garden_plot_growth == [2, 0, 0], "legacy shared crop progress migrates to one plot")
-	legacy_world.free()
-	for path in DirAccess.get_files_at(directory):
-		DirAccess.remove_absolute(directory.path_join(path))
-	DirAccess.remove_absolute(directory)
-
+# Himp's global carrot garden is gone, so its legacy-save and plot-growth checks were deleted. A villager's
+# garden tending is caught up in the same bounded way.
 func _check_garden_catchup(parent_directory: String) -> void:
 	var directory := parent_directory.path_join("garden-catchup")
 	DirAccess.make_dir_absolute(directory)
@@ -1344,15 +1231,17 @@ func _check_garden_catchup(parent_directory: String) -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	world.minute = 8 * 60
-	world.garden_plot_growth = [1, 0, 0]
-	var himp := world.cast[0]
-	himp.spot = GladeWorld.LANDMARKS.garden
-	himp.intent = "garden"
-	himp.trail.assign([GladeWorld.LANDMARKS.garden])
-	himp.until = world.minute - 1
-	himp.hunger = 0.0
+	var grum := _res(world, "grum")
+	var spot: Vector2 = world.homestead_gardens.tend_spot("ashbark")
+	var stages_before := _stage_total(world.homestead_gardens.lifecycle("ashbark"))
+	grum.spot = spot
+	grum.intent = "garden"
+	grum.trail.assign([spot])
+	grum.until = world.minute - 1
+	grum.hunger = 0.0
 	world._catch_up(Time.get_unix_time_from_system() - GladeWorld.STEP * 10.0)
-	check(world.garden_plot_growth == [1, 1, 0], "bounded catch-up advances only the plot Himp tended")
+	check(_stage_total(world.homestead_gardens.lifecycle("ashbark")) == stages_before + 1,
+		"bounded catch-up advances the garden the villager tended")
 	world.free()
 	for path in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path))
@@ -1446,19 +1335,12 @@ func _check_terrain(world: GladeWorld) -> void:
 	check(lantern.global_position == Vector2(160, 96)
 		and cues.get_cell_source_id(Vector2i(5, 3)) < 0, "the lantern sprite follows the foreground hut")
 	world.terrain.update_landmarks(false, 1, 2, true)
-	world.garden_plot_growth = [3, 0, 3]
-	world.terrain.update_garden_plots([3, 0, 3])
-	check(cues.get_cell_atlas_coords(Vector2i(7, 2)) == Vector2i(0, 7), "ripe garden uses a tile cue")
-	check(cues.get_cell_source_id(Vector2i(7, 3)) < 0 and cues.get_cell_atlas_coords(Vector2i(8, 3)) == Vector2i(2, 7),
-		"each ripe plot shows its own cue")
 	check(cues.get_cell_atlas_coords(Vector2i(8, 6)) == Vector2i(3, 7)
 		and cues.get_cell_source_id(Vector2i(9, 6)) < 0, "one berry shows on the correct bush")
 	check(cues.get_cell_atlas_coords(Vector2i(3, 6)) == Vector2i(8, 7), "clover tiles reflect the stored food count")
 	check(cues.get_cell_atlas_coords(Vector2i(5, 6)) == Vector2i(11, 7), "unread note has a mailbox tile cue")
 	world._refresh_decor()
-	check(cues.get_cell_source_id(Vector2i(7, 2)) >= 0 and cues.get_cell_source_id(Vector2i(8, 3)) >= 0
-		and cues.get_cell_source_id(Vector2i(5, 6)) < 0,
-		"normal decor refresh preserves only plots that remain ripe and clears the note cue")
+	check(cues.get_cell_source_id(Vector2i(5, 6)) < 0, "normal decor refresh clears the note cue")
 
 func _check_east_bridge(parent_directory: String) -> void:
 	var directory := parent_directory.path_join("east-bridge")
@@ -1477,16 +1359,16 @@ func _check_east_bridge(parent_directory: String) -> void:
 		"the lookout is reachable through the single bridge crossing")
 	check(world.map_grid.is_point_solid(world._cell(Vector2(368, 176))),
 		"the brook remains impassable beside the bridge")
-	var visitor := world.cast[0]
+	var visitor := _res(world, "hazel")
 	world._choose(visitor, "lookout")
 	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
 	check(visitor.spot == GladeWorld.LANDMARKS.lookout and visitor.trail.is_empty(),
 		"an offline resident crosses the bridge and reaches the lookout")
-	world._choose(visitor, "rest")
+	world._choose(visitor, "read")
 	for step in _route_tick_budget(visitor.spot, visitor.trail):
 		world.advance()
-	check(visitor.spot == GladeWorld.LANDMARKS.home and visitor.trail.is_empty(),
+	check(visitor.spot == GladeWorld.LANDMARKS.post and visitor.trail.is_empty(),
 		"the resident returns to the glade over the same bridge")
 	visitor.spot = GladeWorld.LANDMARKS.lookout
 	check(world.persist(), "save a resident at the far-bank lookout")
@@ -1494,7 +1376,7 @@ func _check_east_bridge(parent_directory: String) -> void:
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.cast[0].spot == GladeWorld.LANDMARKS.lookout,
+	check(_res(reopened, "hazel").spot == GladeWorld.LANDMARKS.lookout,
 		"an older world save reopens with its resident coordinates unchanged")
 	reopened.free()
 	for path in DirAccess.get_files_at(directory):
@@ -1546,7 +1428,7 @@ func _check_broader_cast(parent_directory: String) -> void:
 	var world := GladeWorld.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var moss := world.cast[3]
+	var moss := _res(world, "moss")
 	check(moss.id == "moss" and moss.species == "frog" and moss.spot == GladeWorld.LANDMARKS.marsh,
 		"Moss is a frog resident with a saved marsh home")
 	world.minute = 12 * 60
@@ -1556,10 +1438,10 @@ func _check_broader_cast(parent_directory: String) -> void:
 	world._choose(moss, "forage_insects")
 	check(moss.hunger < 10.0 and _count_events(world, "Moss caught an insect in the fern marsh") == 1,
 		"offline frog foraging satisfies hunger and records the interaction")
-	for existing: GladeResident in world.cast.slice(0, 3):
+	for existing: GladeResident in world.cast.slice(0, 2):
 		existing.until = world.minute + 10000
 	world.minute = 14 * 60
-	var context: Dictionary = world.perception(false)[3]
+	var context: Dictionary = _ctx(world, "moss")
 	var offered_goals: Array = context.offered_goals
 	var pond_goal_offered := false
 	for goal: Dictionary in offered_goals:
@@ -1587,8 +1469,9 @@ func _check_broader_cast(parent_directory: String) -> void:
 	var reopened := GladeWorld.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.cast[3].spot == GladeWorld.LANDMARKS.pond_shore
-		and reopened.cast[3].goal_activity == "play" and reopened.cast[3].goal_target == "pond_shore",
+	var reopened_moss := _res(reopened, "moss")
+	check(reopened_moss.spot == GladeWorld.LANDMARKS.pond_shore
+		and reopened_moss.goal_activity == "play" and reopened_moss.goal_target == "pond_shore",
 		"the new resident and named recreation goal survive reopening")
 	var legacy := reopened.journal.read("world")
 	legacy.actors.erase("moss")
@@ -1597,7 +1480,7 @@ func _check_broader_cast(parent_directory: String) -> void:
 	var old_save := GladeWorld.new()
 	root.add_child(old_save)
 	old_save.open_world(directory, false)
-	check(old_save.cast[3].spot == GladeWorld.LANDMARKS.marsh,
+	check(_res(old_save, "moss").spot == GladeWorld.LANDMARKS.marsh,
 		"pre-frog saves reopen with Moss at his default marsh home")
 	old_save.free()
 	for path_name in DirAccess.get_files_at(directory):
@@ -1649,9 +1532,9 @@ func _check_thought_history(parent_directory: String) -> void:
 	reopened._catching_up = false
 	var saved := reopened.journal.read("world")
 	var actor_saves: Dictionary = saved.actors
-	var saved_actor: Dictionary = actor_saves.himp
+	var saved_actor: Dictionary = actor_saves.pip
 	saved_actor.erase("thought_history")
-	actor_saves.himp = saved_actor
+	actor_saves.pip = saved_actor
 	saved.actors = actor_saves
 	check(reopened.journal.write("world", saved), "prepare an older save without thought history")
 	reopened.free()
@@ -1662,19 +1545,19 @@ func _check_thought_history(parent_directory: String) -> void:
 		"older saves keep their current thought and start with empty history")
 	check(legacy.perception(false)[0].recent_thoughts == ["The moth settled on a lily leaf."],
 		"a legacy current thought is available to the model")
-	var himp: GladeResident = legacy.cast[0]
+	var fluffy: GladeResident = legacy.cast[0]
 	for i in range(12):
-		legacy._set_thought(himp, "Observation %d." % i)
-	himp.relationships["pip"] = 2
-	himp.last_companion_id = legacy.cast[1].id
-	himp.last_item_action = "forage"
+		legacy._set_thought(fluffy, "Observation %d." % i)
+	fluffy.relationships["bramble"] = 2
+	fluffy.last_companion_id = legacy.cast[1].id
+	fluffy.last_item_action = "forage"
 	var context: Dictionary = legacy.perception(false)[0]
 	check(context.recent_thoughts.size() == 10 and context.recent_thoughts.front() == "Observation 2."
 		and context.recent_thoughts.back() == "Observation 11.", "prompt context has the ten most recent thoughts in order")
-	check(context.character.voice != legacy.cast[1].thought_voice() and context.mood == himp.mood_cue()
-		and context.relationships == [{"id": "pip", "resident": "Fluffy", "familiarity": 2}]
-		and context.character.personality.Chattiness == 4
-		and context.needs.hunger == roundi(himp.hunger)
+	check(context.character.voice != legacy.cast[1].thought_voice() and context.mood == fluffy.mood_cue()
+		and context.relationships == [{"id": "bramble", "resident": "Bramble", "familiarity": 2}]
+		and context.character.personality.Chattiness == 5
+		and context.needs.hunger == roundi(fluffy.hunger)
 		and not str(context.region).is_empty(),
 		"prompt context includes identity, personality, needs, location and real bonds")
 	check(context.recent_events.has("Sat with %s at the meeting stump." % legacy.cast[1].label)
@@ -1704,7 +1587,7 @@ func _check_thought_history(parent_directory: String) -> void:
 	var thought_entries: Array[Dictionary] = [context]
 	var prompt: Array[Dictionary] = thought_brain._prompt_context(thought_entries, 2)
 	var prompt_world: Dictionary = prompt[0].world_context
-	check(prompt[0].character.personality.Chattiness == 4
+	check(prompt[0].character.personality.Chattiness == 5
 		and prompt[0].character.voice == context.character.voice
 		and prompt_world.recent_thoughts.order == "oldest_to_newest"
 		and prompt_world.recent_thoughts.timestamps_available == false
@@ -1713,30 +1596,30 @@ func _check_thought_history(parent_directory: String) -> void:
 		and prompt_world.needs == context.needs,
 		"model prompt separates stable canon from dynamic context and labels truthful chronology")
 	thought_brain.free()
-	var requests := {"himp": context}
-	legacy.apply_thoughts({"himp": {"thought": "OBSERVATION 2!"}}, {}, requests)
-	check(himp.thought == "Observation 11.", "an older repeated thought does not replace the current thought")
-	var response := {"himp": {"thought": "I should see how the soil is doing. ".repeat(7).strip_edges()}}
+	var requests := {"pip": context}
+	legacy.apply_thoughts({"pip": {"thought": "OBSERVATION 2!"}}, {}, requests)
+	check(fluffy.thought == "Observation 11.", "an older repeated thought does not replace the current thought")
+	var response := {"pip": {"thought": "I should see how the soil is doing. ".repeat(7).strip_edges()}}
 	legacy.set_manual_weather((legacy.weather_cycle.weather_type + 1) % 3)
 	legacy.apply_thoughts(response, {}, requests)
-	check(himp.thought == "Observation 11.", "a proposal from before the weather changed is discarded")
-	legacy.apply_thoughts(response, {}, {"himp": legacy.perception(false)[0]})
-	check(himp.thought == response.himp.thought and himp.thought.length() > 150
-		and himp.thought.length() <= 320, "a current thought varies naturally within the broad storage limit")
-	himp.hunger = 24.0
-	var needs_request := {"himp": legacy.perception(false)[0]}
-	himp.hunger = 25.0
-	legacy.apply_thoughts({"himp": {"thought": "I am getting peckish."}}, {}, needs_request)
-	check(himp.thought == "I am getting peckish.",
+	check(fluffy.thought == "Observation 11.", "a proposal from before the weather changed is discarded")
+	legacy.apply_thoughts(response, {}, {"pip": legacy.perception(false)[0]})
+	check(fluffy.thought == response.pip.thought and fluffy.thought.length() > 150
+		and fluffy.thought.length() <= 320, "a current thought varies naturally within the broad storage limit")
+	fluffy.hunger = 24.0
+	var needs_request := {"pip": legacy.perception(false)[0]}
+	fluffy.hunger = 25.0
+	legacy.apply_thoughts({"pip": {"thought": "I am getting peckish."}}, {}, needs_request)
+	check(fluffy.thought == "I am getting peckish.",
 		"a hunger level change during inference still allows the model thought")
-	var relationship_request := {"himp": legacy.perception(false)[0]}
-	var thought_before_relationship_change := himp.thought
-	himp.relationships["pip"] = 3
-	legacy.apply_thoughts({"himp": {"thought": "Pip and I are close."}}, {}, relationship_request)
-	check(himp.thought == thought_before_relationship_change,
+	var relationship_request := {"pip": legacy.perception(false)[0]}
+	var thought_before_relationship_change := fluffy.thought
+	fluffy.relationships["bramble"] = 3
+	legacy.apply_thoughts({"pip": {"thought": "Pip and I are close."}}, {}, relationship_request)
+	check(fluffy.thought == thought_before_relationship_change,
 		"a reply is rejected when a supplied relationship changes during inference")
 	check(legacy.persist(), "save the full ten-thought history")
-	var history := himp.thought_history.duplicate()
+	var history := fluffy.thought_history.duplicate()
 	legacy.free()
 	var longer_history := GladeWorld.new()
 	root.add_child(longer_history)
@@ -1834,9 +1717,26 @@ func _route_tick_budget(start: Vector2, route: Array) -> int:
 		previous = point
 	return ceili(distance / GladeResident.PATH_NODE_SPACING)
 
-func _decide(world: GladeWorld, resident_index: int, action: String) -> void:
-	var request := world.perception(false)[resident_index]
-	var resident_id: String = request.id
+func _res(world: GladeWorld, resident_id: String) -> GladeResident:
+	return world._conversation_resident(resident_id)
+
+func _idx(world: GladeWorld, resident_id: String) -> int:
+	return world.cast.find(world._conversation_resident(resident_id))
+
+func _ctx(world: GladeWorld, resident_id: String, share_note := false) -> Dictionary:
+	for entry: Dictionary in world.perception(share_note):
+		if entry.id == resident_id:
+			return entry
+	return {}
+
+func _stage_total(lifecycle) -> int:
+	var total := 0
+	for stage: int in lifecycle.growth_stages():
+		total += stage
+	return total
+
+func _decide(world: GladeWorld, resident_id: String, action: String) -> void:
+	var request := _ctx(world, resident_id)
 	var outcomes: Array[Dictionary] = []
 	world.apply_thoughts({resident_id: {"action": action, "thought": ""}}, {},
 		{resident_id: request}, outcomes)

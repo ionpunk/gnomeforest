@@ -39,11 +39,11 @@ func _run_visual_checks() -> void:
 	var now := world.minute
 	var traces: Array[Dictionary] = []
 	for entry: Dictionary in [
-		{"action": "forage", "resident_id": "himp", "location": [288.0, 216.0], "minute": now},
+		{"action": "forage", "resident_id": "grum", "location": [288.0, 216.0], "minute": now},
 		{"action": "graze", "resident_id": "pip", "location": [112.0, 224.0], "minute": now},
 		{"action": "den", "resident_id": "bramble", "location": [88.0, 160.0], "minute": now},
-		{"action": "garden", "resident_id": "himp", "location": [240.0, 120.0], "minute": now},
-		{"action": "harvest", "resident_id": "himp", "location": [240.0, 120.0], "minute": now},
+		{"action": "garden", "resident_id": "grum", "location": [240.0, 120.0], "minute": now},
+		{"action": "harvest", "resident_id": "grum", "location": [240.0, 120.0], "minute": now},
 		{"action": "forage_insects", "resident_id": "moss", "location": [352.0, 176.0], "minute": now},
 	]:
 		traces.append(entry)
@@ -84,7 +84,7 @@ func _run_visual_checks() -> void:
 	rerendered.sort()
 	first_cells.sort()
 	check(rerendered == first_cells, "nearest-clear-cell selection is deterministic")
-	var occupied_trace: Array[Dictionary] = [{"action": "forage", "resident_id": "himp",
+	var occupied_trace: Array[Dictionary] = [{"action": "forage", "resident_id": "grum",
 		"location": [world.cast[0].position.x, world.cast[0].position.y], "minute": now}]
 	layer.refresh_traces(occupied_trace, now, world.cast, world.map_grid, false, Vector2.ZERO)
 	var resident_cell := Vector2i(floori(world.cast[0].position.x / 32.0),

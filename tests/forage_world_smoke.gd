@@ -56,7 +56,7 @@ func _initialize() -> void:
 			"stock %d visual refresh changes no counts, meal totals, clock, or save revision" % stock)
 	world.foods.berries = 4
 	world.foods.clover = 4
-	var moss: GladeResident = world.cast[3]
+	var moss: GladeResident = world._conversation_resident("moss")
 	check(world._can_do(moss, "forage_insects"), "Moss keeps his existing offline insect-foraging action")
 	check(world.terrain.state_tiles.get_cell_source_id(Vector2i(8, 6)) >= 0,
 		"stocked berry patch has its existing visible bush cue")
@@ -73,7 +73,7 @@ func _initialize() -> void:
 	check(world.forage_ecology.available("berries", world.minute, world.foods) == 1,
 		"the world restores one berry after one simulation interval")
 	check(world.foods.clover == 4, "berry recovery does not consume or reduce clover")
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 	pip.hunger = 50.0
 	pip.intent = "forage"
 	world._arrive(pip)
@@ -90,7 +90,7 @@ func _initialize() -> void:
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.foods.berries == 0 and not reopened._can_do(reopened.cast[3], "forage"),
+	check(reopened.foods.berries == 0 and not reopened._can_do(reopened._conversation_resident("moss"), "forage"),
 		"an empty patch remains empty after reopening")
 	var reopened_start: int = reopened.forage_ecology.last_update_minute.berries
 	var reopened_interval: float = ECOLOGY.regrowth_minutes("berries", reopened_start)

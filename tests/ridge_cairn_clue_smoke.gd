@@ -41,30 +41,30 @@ func _run_clue_checks() -> void:
 		and world.terrain.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST,
 		"the native-scale existing stone cairn visibly frames a walkable Rocky Ridge trail stand")
 
-	var himp: GladeResident = world.cast[0]
+	var pip: GladeResident = world._conversation_resident("pip")
 	for actor: GladeResident in world.cast:
 		actor.intent = "brook"
 		actor.trail.clear()
 		actor.until = world.minute
 	world.set_inference_available(false)
 	world.advance()
-	_check(himp.intent != "inspect_cairn",
+	_check(pip.intent != "inspect_cairn",
 		"offline simulation does not add an authored cairn-inspection routine")
 	world.set_inference_available(true)
 
 	var far_position := Vector2(30 * TERRAIN.TILE_SIZE + 16, -11 * TERRAIN.TILE_SIZE + 16)
-	himp.spot = far_position
-	himp.position = far_position
-	var far_context := _context_for(world, "himp")
+	pip.spot = far_position
+	pip.position = far_position
+	var far_context := _context_for(world, "pip")
 	_check(far_context.get("region") == "Rocky Ridge"
 		and far_context.get("ground_clues", []).is_empty()
 		and not far_context.get("offered_actions", []).has("inspect_cairn"),
 		"the cairn fact and inspection action are withheld outside their discovery range")
 
 	var near_position := Vector2(33 * TERRAIN.TILE_SIZE + 16, -7 * TERRAIN.TILE_SIZE + 16)
-	himp.spot = near_position
-	himp.position = near_position
-	var near_context := _context_for(world, "himp")
+	pip.spot = near_position
+	pip.position = near_position
+	var near_context := _context_for(world, "pip")
 	var clues: Array = near_context.get("ground_clues", [])
 	var offered: Array = near_context.get("offered_actions", [])
 	_check(clues.size() == 1 and clues[0].get("id") == "ridge_cairn"
@@ -87,44 +87,44 @@ func _run_clue_checks() -> void:
 
 	var stale_offered: Array = offered.duplicate()
 	var stale_request := near_context.duplicate(true)
-	himp.spot = far_position
-	himp.position = far_position
-	himp.intent = "brook"
-	himp.trail.clear()
-	world.apply_thoughts({"himp": {"thought": "I will inspect the trail stones.",
-		"action": "inspect_cairn"}}, {"himp": stale_offered}, {"himp": stale_request})
-	_check(himp.intent == "brook" and himp.trail.is_empty(),
+	pip.spot = far_position
+	pip.position = far_position
+	pip.intent = "brook"
+	pip.trail.clear()
+	world.apply_thoughts({"pip": {"thought": "I will inspect the trail stones.",
+		"action": "inspect_cairn"}}, {"pip": stale_offered}, {"pip": stale_request})
+	_check(pip.intent == "brook" and pip.trail.is_empty(),
 		"a previously offered inspection is rejected after the resident leaves the clue's range")
-	var current_far_context := _context_for(world, "himp")
-	world.apply_thoughts({"himp": {"thought": "I will inspect the trail stones.",
-		"action": "inspect_cairn"}}, {"himp": ["inspect_cairn"]},
-		{"himp": current_far_context})
-	_check(himp.intent == "brook" and himp.trail.is_empty(),
+	var current_far_context := _context_for(world, "pip")
+	world.apply_thoughts({"pip": {"thought": "I will inspect the trail stones.",
+		"action": "inspect_cairn"}}, {"pip": ["inspect_cairn"]},
+		{"pip": current_far_context})
+	_check(pip.intent == "brook" and pip.trail.is_empty(),
 		"a forged current offer cannot make an out-of-range inspection valid")
 
-	himp.spot = near_position
-	himp.position = near_position
-	himp.intent = "brook"
-	himp.trail.clear()
+	pip.spot = near_position
+	pip.position = near_position
+	pip.intent = "brook"
+	pip.trail.clear()
 	for actor: GladeResident in world.cast:
 		actor.until = world.minute + 10000
 	# Decision ticks only apply a proposal to a resident who is ready to decide.
-	himp.until = world.minute
-	near_context = _context_for(world, "himp")
+	pip.until = world.minute
+	near_context = _context_for(world, "pip")
 	offered = near_context.get("offered_actions", [])
 	var proposed_thought := "Those stones mark the ridge trail."
-	world.apply_thoughts({"himp": {"thought": proposed_thought,
-		"action": "inspect_cairn"}}, {"himp": offered}, {"himp": near_context})
-	_check(himp.intent == "inspect_cairn" and himp.goal_target == "ridge_cairn"
-		and not himp.trail.is_empty(),
+	world.apply_thoughts({"pip": {"thought": proposed_thought,
+		"action": "inspect_cairn"}}, {"pip": offered}, {"pip": near_context})
+	_check(pip.intent == "inspect_cairn" and pip.goal_target == "ridge_cairn"
+		and not pip.trail.is_empty(),
 		"a current model proposal routes the resident to inspect the cairn")
 
 	world.set_inference_available(false)
 	var steps := 0
-	while not himp.trail.is_empty() and steps < 100:
+	while not pip.trail.is_empty() and steps < 100:
 		world.advance()
 		steps += 1
-	_check(himp.spot == cairn_position and himp.thought == proposed_thought
+	_check(pip.spot == cairn_position and pip.thought == proposed_thought
 		and not world.events.is_empty()
 		and world.events[0].text.contains("inspected the Rocky Ridge trail cairn"),
 		"the inspection completes at the cairn, records its visit, and preserves the model's thought")
@@ -134,9 +134,9 @@ func _run_clue_checks() -> void:
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	var restored_himp: GladeResident = reopened.cast[0]
-	_check(restored_himp.spot == cairn_position and restored_himp.intent == "inspect_cairn"
-		and restored_himp.goal_target == "ridge_cairn",
+	var restored_pip: GladeResident = reopened._conversation_resident("pip")
+	_check(restored_pip.spot == cairn_position and restored_pip.intent == "inspect_cairn"
+		and restored_pip.goal_target == "ridge_cairn",
 		"the resident's valid clue destination remains loadable from an ordinary save")
 	reopened.free()
 	await process_frame

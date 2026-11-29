@@ -11,7 +11,7 @@ func _initialize() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 	pip.spot = GladeWorld.LANDMARKS.clover
 	pip.intent = "graze"
 	world.foods.clover = 4
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	var pip_again: GladeResident = reopened.cast[1]
+	var pip_again: GladeResident = reopened._conversation_resident("pip")
 	check(reopened.has_pocket_clover_sprig
 		and reopened.inventory_count("pip", "clover_sprig") == 2,
 		"Pip's stacked sprigs survive reopening")
@@ -66,7 +66,7 @@ func _initialize() -> void:
 	var original_size: Vector2i = root.size
 	root.add_child(ui)
 	await process_frame
-	ui.call("_open_resident", 1)
+	ui.call("_open_resident", 0)
 	var ui_world: GladeWorld = ui.get("world") as GladeWorld
 	var ui_slots: Array = ui.get("inventory_slots")
 	for size: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:

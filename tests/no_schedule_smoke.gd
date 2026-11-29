@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 	check(not world.has_method("typical_schedule_hint") and not world.has_method("_model_schedule_allows"),
 		"the world no longer has authored schedule hints or time-of-day action gating")
 	# A model suggestion for a normally daytime action is applied in the small hours: the world only

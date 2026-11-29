@@ -18,10 +18,10 @@ func _initialize() -> void:
 	var history: Array[Dictionary] = [
 		{"key": "visitor_acorn:placed", "kind": "visitor_acorn_placed", "day": 8,
 			"resident_ids": [], "region": "Birch Grove", "subject_id": "visitor_acorn", "value": -1},
-		{"key": "shared_path:complete:himp:pip:8", "kind": "shared_path_completion", "day": 8,
-			"resident_ids": ["himp", "pip"], "region": "", "subject_id": "forest_path", "value": 3},
-		{"key": "garden_seed_sort:himp:9:0", "kind": "garden_seed_sorting", "day": 8,
-			"resident_ids": ["himp"], "region": "Glade", "subject_id": "carrot", "value": 1},
+		{"key": "shared_path:complete:marigold:pip:8", "kind": "shared_path_completion", "day": 8,
+			"resident_ids": ["marigold", "pip"], "region": "", "subject_id": "forest_path", "value": 3},
+		{"key": "garden_seed_sort:marigold:9:0", "kind": "garden_seed_sorting", "day": 8,
+			"resident_ids": ["marigold"], "region": "Glade", "subject_id": "carrot", "value": 1},
 		{"key": "visitor_acorn:moved:1", "kind": "visitor_acorn_moved", "day": 8,
 			"resident_ids": [], "region": "Birch Grove", "subject_id": "visitor_acorn_10_12", "value": -1},
 		{"key": "visitor_note:8:1", "kind": "visitor_note_submission", "day": 8,
@@ -45,14 +45,14 @@ func _initialize() -> void:
 	_check(_title(list, 0) == "Glade" and _date(list, 0) == "First sighting · Day 10",
 		"newest region discovery appears first with its original day label")
 	_check(_title(list, 1) == "Carrot seeds sorted for garden bed 1"
-		and _date(list, 1) == "Glade day 9" and _source(list, 1).contains("Himp")
+		and _date(list, 1) == "Glade day 9" and _source(list, 1).contains("Marigold")
 		and _detail(list, 1).contains("Carrot seed packet")
 		and _detail(list, 1).contains("Bed 1"),
 		"seed sorting appears as a factual, resident-sourced garden milestone")
 	_check(_title(list, 2) == "Shared Path Project completed"
 		and _date(list, 2) == "Glade day 9",
 		"same-day history sorts stably by key and names the factual milestone")
-	_check(_source(list, 2).contains("Himp") and _source(list, 2).contains("Fluffy"),
+	_check(_source(list, 2).contains("Marigold") and _source(list, 2).contains("Fluffy"),
 		"resident source metadata is rendered from canonical participant IDs")
 	_check(_title(list, 3) == "The visitor moved the acorn"
 		and _source(list, 3).contains("Visitor") and _source(list, 3).contains("Birch Grove"),

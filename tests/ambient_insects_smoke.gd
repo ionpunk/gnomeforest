@@ -19,7 +19,7 @@ func _check_insects() -> bool:
 	world.open_world("user://ambient-insects-%d" % Time.get_ticks_usec(), false)
 	var wildlife := world.ambient_wildlife
 	check(wildlife == world.get_node_or_null("AmbientWildlife"), "normal world setup adds the ambient wildlife layer")
-	check(world.cast.size() == 9 + VillagerCast.ids().size() and world.cast[4].id == "ripple" and world.cast[5].id == "owl"
+	check(world.cast.size() == 8 + VillagerCast.ids().size() and world.cast[3].id == "ripple" and world.cast[4].id == "owl"
 		and wildlife.get_child_count() == 0,
 		"pond fish and owl are residents while insects add no collision nodes")
 	check(wildlife.insects.size() > 18, "the expanded forest has more than twice the original nine insects")
@@ -35,7 +35,7 @@ func _check_insects() -> bool:
 	var residents: Array[GladeResident] = []
 	wildlife.step(0.25, residents)
 	check(insect.spot != first_perch and insect.flight_progress == 1.0, "undisturbed insects wander near their perch")
-	var resident := world.cast[0]
+	var resident := world._conversation_resident("hazel")
 	residents.append(resident)
 	resident.position = insect.spot + Vector2(WILDLIFE.FLEE_RADIUS + 10.0, 0)
 	wildlife.step(0.05, residents)

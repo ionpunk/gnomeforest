@@ -16,7 +16,7 @@ func _check_moss() -> bool:
 	var world := WORLD.new()
 	root.add_child(world)
 	world.open_world("user://moss-sprite-%d" % Time.get_ticks_usec(), false)
-	var moss := world.cast[3]
+	var moss := world._conversation_resident("moss")
 	check(moss.id == "moss" and moss.label == "Moss" and moss.species == "frog" and moss.spot == WORLD.LANDMARKS.marsh,
 		"the new art loads on Moss at his existing marsh home")
 	check(moss.offset == Vector2(0, -11) and moss.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST,

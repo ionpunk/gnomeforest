@@ -60,7 +60,7 @@ func _initialize() -> void:
 	var legacy: GladeWorld = WORLD.new()
 	root.add_child(legacy)
 	legacy.open_world(directory, false)
-	check(legacy._conversation_resident("juni") != null and legacy.cast.size() == 9 + ids.size(),
+	check(legacy._conversation_resident("juni") != null and legacy.cast.size() == 8 + ids.size(),
 		"a legacy save loads and the villagers spawn fresh")
 	legacy.free()
 	await process_frame
@@ -99,7 +99,7 @@ func _extra_checks(world: GladeWorld) -> void:
 	for resident_id: String in second_ids:
 		if first_ids.has(resident_id):
 			overlap += 1
-	check(overlap <= 1 and second_ids.size() > 0, "the next request starts with the residents not yet asked")
+	check(overlap <= maxi(0, 2 * GladeWorld.MAX_INFERENCE_BATCH - world.cast.size()) and second_ids.size() > 0, "the next request starts with the residents not yet asked")
 	var covered := {}
 	for resident_id: String in first_ids + second_ids:
 		covered[resident_id] = true

@@ -82,27 +82,27 @@ func _check_world_memory() -> void:
 	for actor in world.cast:
 		actor.trail.clear()
 		actor.until = world.minute + 30
-	var himp: GladeResident = world.cast[0]
+	var himp: GladeResident = world._conversation_resident("hazel")
 	himp.intent = "rest"
 	himp.spot = GladeWorld.LANDMARKS.berries
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 	pip.intent = "den"
 	pip.spot = GladeWorld.LANDMARKS.clover
-	var bramble: GladeResident = world.cast[2]
+	var bramble: GladeResident = world._conversation_resident("bramble")
 	bramble.intent = "brook"
 	bramble.spot = GladeWorld.LANDMARKS.brook
-	var moss: GladeResident = world.cast[3]
+	var moss: GladeResident = world._conversation_resident("moss")
 	moss.intent = "marsh_rest"
 	moss.spot = GladeWorld.LANDMARKS.marsh
 	world.advance()
 	_check(world.weather_memory_system.recent_for("bramble", world.weather_memory_facts).size() == 1,
 		"world advancement records the outdoors witness")
-	_check(not world.weather_memory_facts.has("himp") and not world.weather_memory_facts.has("pip")
+	_check(not world.weather_memory_facts.has("hazel") and not world.weather_memory_facts.has("pip")
 		and not world.weather_memory_facts.has("moss"), "world advancement excludes resting residents")
 	var bramble_memory: String = world.weather_memory_system.recent_for("bramble", world.weather_memory_facts)[0]
 	_check(bramble_memory.contains("in Glade"), "world memory resolves the witness's organic map region")
 	_check(world.recent_memories(bramble).has(bramble_memory), "the resident Journal receives the saved rain fact")
-	var bramble_context: Dictionary = world.perception(false)[2]
+	var bramble_context: Dictionary = _context(world, "bramble")
 	_check(bramble_context.get("recent_events", []).has(bramble_memory),
 		"later thought context receives the saved rain fact")
 	_check(not bramble_context.has("visitor_note"), "weather memories do not expose private notes")
@@ -115,13 +115,13 @@ func _check_world_memory() -> void:
 	bramble.until = world.minute + 30
 	world.last_social = world.minute - 46
 	world._check_social()
-	_check(not world.weather_memory_facts.has("himp"), "a resident outside a meeting cannot receive the memory")
+	_check(not world.weather_memory_facts.has("hazel"), "a resident outside a meeting cannot receive the memory")
 	bramble.spot = GladeWorld.LANDMARKS.stump
 	himp.hunger = 72.0
 	bramble.hunger = 10.0
 	world.last_social = world.minute - 46
 	world._check_social()
-	var shared_records: Array = world.weather_memory_facts.get("himp", [])
+	var shared_records: Array = world.weather_memory_facts.get("hazel", [])
 	_check(shared_records.size() == 1 and shared_records[0].kind == "shared"
 		and shared_records[0].speaker_id == "bramble" and shared_records[0].source_witness_id == "bramble"
 		and shared_records[0].day == 4 and shared_records[0].region == "Glade",
@@ -129,13 +129,13 @@ func _check_world_memory() -> void:
 	_check(himp.hunger == 72.0 and bramble.hunger == 10.0
 		and himp.last_companion_id == bramble.id and himp.thought.is_empty(),
 		"weather sharing preserves hunger and records the companion without writing a thought")
-	var himp_context: Dictionary = world.perception(false)[0]
+	var himp_context: Dictionary = _context(world, "hazel")
 	_check(himp_context.get("recent_events", []).has(shared_records[0].fact)
 		and not himp_context.has("visitor_note"),
 		"the recipient can recall the shared fact without receiving a private note")
 	world.last_social = world.minute - 46
 	world._check_social()
-	_check(world.weather_memory_facts["himp"].size() == 1,
+	_check(world.weather_memory_facts["hazel"].size() == 1,
 		"repeat stump meetings do not duplicate the same shared fact")
 	_check(world.persist(), "persist witnessed weather memory")
 	var journal := JOURNAL.new()
@@ -148,10 +148,10 @@ func _check_world_memory() -> void:
 	var reopened := WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	var reopened_bramble: GladeResident = reopened.cast[2]
+	var reopened_bramble: GladeResident = reopened._conversation_resident("bramble")
 	_check(reopened.recent_memories(reopened_bramble).count(bramble_memory) == 1,
 		"catch-up and reopening preserve one witnessed fact without duplicates")
-	var reopened_himp_memories: Array = reopened.weather_memory_facts.get("himp", [])
+	var reopened_himp_memories: Array = reopened.weather_memory_facts.get("hazel", [])
 	var reopened_shared: Dictionary = reopened_himp_memories[0] if not reopened_himp_memories.is_empty() else {}
 	_check(reopened_himp_memories.size() == 1 and reopened_shared.get("kind") == "shared"
 		and reopened_shared.get("speaker_id") == "bramble" and reopened_shared.get("speaker_label") == "Bramble"
@@ -174,6 +174,12 @@ func _check_world_memory() -> void:
 	for file_name in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(file_name))
 	DirAccess.remove_absolute(directory)
+
+func _context(world: GladeWorld, actor_id: String) -> Dictionary:
+	for entry: Dictionary in world.perception(false):
+		if entry.id == actor_id:
+			return entry
+	return {}
 
 func _check(condition: bool, label: String) -> void:
 	if condition:

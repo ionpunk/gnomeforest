@@ -75,6 +75,7 @@ func _check_cloud_to_local_fallback(glade: Control) -> bool:
 		return false
 	var cloud_url := "https://127.0.0.1:%d/v1/chat/completions" % cloud.get_local_port()
 	var local_url := "http://127.0.0.1:%d/v1/chat/completions" % local.get_local_port()
+	glade._select(glade.world.cast.find(glade.world._conversation_resident("hazel")))
 	glade.brain.configure({"mode": 2, "url": cloud_url, "model": "cloud-test",
 		"fallback": {"mode": 1, "url": local_url, "model": "local-test"}}, "")
 	glade.world.set_inference_available(false)
@@ -92,12 +93,12 @@ func _check_cloud_to_local_fallback(glade: Control) -> bool:
 		local.stop()
 		push_error("Local fallback fixture did not receive the retry.")
 		return false
-	var content := JSON.stringify({"himp": {"thought": "The local stream is quiet.", "action": ""}})
+	var content := JSON.stringify({"hazel": {"thought": "The local stream is quiet.", "action": ""}})
 	var body := JSON.stringify({"choices": [{"message": {"content": content}}]})
 	var message := "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s" % [body.to_utf8_buffer().size(), body]
 	local_peer.put_data(message.to_utf8_buffer())
 	var result: Array = await glade.brain.finished
-	var actor: GladeResident = glade.world.cast[0]
+	var actor: GladeResident = glade.world._conversation_resident("hazel")
 	var ok: bool = result[1] == "Model connected" and glade.brain.available \
 		and glade.brain.active_source == "Local" and glade.world.inference_available \
 		and glade.brain_source_indicator.text == "Inference: Local" \
@@ -116,14 +117,14 @@ func _check_stale_thought_rejection(glade: Control) -> bool:
 		return false
 	var url := "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port()
 	glade.brain.configure({"mode": 1, "url": url, "model": "local-test"}, "")
-	var actor: GladeResident = glade.world.cast[0]
+	var actor: GladeResident = glade.world._conversation_resident("hazel")
 	var stale := actor.thought
 	glade._request_thoughts()
 	var peer := await _wait_for_connection(server)
 	if peer == null:
 		server.stop()
 		return false
-	var content := JSON.stringify({"himp": {"thought": "", "action": ""}})
+	var content := JSON.stringify({"hazel": {"thought": "", "action": ""}})
 	var body := JSON.stringify({"choices": [{"message": {"content": content}}]})
 	var message := "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s" % [body.to_utf8_buffer().size(), body]
 	peer.put_data(message.to_utf8_buffer())
@@ -164,7 +165,7 @@ func _check_unavailable(glade: Control) -> bool:
 	var result: Array = await glade.brain.finished
 	cloud.stop()
 	local.stop()
-	var unavailable_resident: GladeResident = glade.world.cast[0]
+	var unavailable_resident: GladeResident = glade.world._conversation_resident("hazel")
 	var last_thought: String = unavailable_resident.thought
 	var last_history: Array[String] = unavailable_resident.thought_history.duplicate()
 	for _minute in 30:
@@ -174,8 +175,8 @@ func _check_unavailable(glade: Control) -> bool:
 		and glade.brain_source_indicator.text == "Inference: Unavailable" \
 		and glade.world.cast.all(func(actor: GladeResident) -> bool:
 			return actor.intent.is_empty() and actor.trail.is_empty()) \
-		and glade.world.cast[0].thought == last_thought \
-		and glade.world.cast[0].thought_history == last_history
+		and glade.world._conversation_resident("hazel").thought == last_thought \
+		and glade.world._conversation_resident("hazel").thought_history == last_history
 
 func _wait_for_connection(server: TCPServer) -> StreamPeerTCP:
 	var deadline := Time.get_ticks_msec() + 5000

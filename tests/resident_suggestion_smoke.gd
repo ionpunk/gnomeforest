@@ -38,12 +38,12 @@ func _check_world_application_and_save() -> void:
 	var world := WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var moss = world.cast[3]
+	var moss = world._conversation_resident("moss")
 	world.minute = 14 * 60
 	moss.hunger = 20.0
 	moss.trail.clear()
 	moss.intent = "marsh"
-	var bond_before := world._bond_score(world.cast[0], moss)
+	var bond_before := world._bond_score(world._conversation_resident("pip"), moss)
 	world.apply_thoughts({"moss": {"thought": "The pond shines softly.",
 		"goal": {"activity": "play", "target": "pond_shore"}}},
 		{"moss": ["pond_play"]})
@@ -66,15 +66,15 @@ func _check_world_application_and_save() -> void:
 		"goal": {"activity": "play", "target": "pond_shore"}}}, {"moss": ["pond_play"]})
 	check(moss.intent == "pond_play" and moss.goal_target == "pond_shore",
 		"the valid named goal is accepted again once Moss is idle")
-	check(world._bond_score(world.cast[0], moss) == bond_before,
+	check(world._bond_score(world._conversation_resident("pip"), moss) == bond_before,
 		"a model suggestion cannot directly change a resident relationship")
 	check(world.persist(), "save the accepted named resident goal")
 	world.free()
 	var reopened := WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.cast[3].goal_activity == "play" and reopened.cast[3].goal_target == "pond_shore"
-		and reopened.cast[3].intent == "pond_play", "the accepted goal survives save and reopen")
+	check(reopened._conversation_resident("moss").goal_activity == "play" and reopened._conversation_resident("moss").goal_target == "pond_shore"
+		and reopened._conversation_resident("moss").intent == "pond_play", "the accepted goal survives save and reopen")
 	reopened.free()
 	for path_name in DirAccess.get_files_at(directory):
 		DirAccess.remove_absolute(directory.path_join(path_name))
@@ -86,37 +86,37 @@ func _check_companion_preference() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var himp: GladeResident = world.cast[0]
+	var hazel: GladeResident = world._conversation_resident("hazel")
 	world.minute = 12 * 60
-	himp.relationships["pip"] = 1
-	world.cast[1].relationships["himp"] = 1
-	var offered := _offered_actions(world, "himp")
+	hazel.relationships["pip"] = 1
+	world._conversation_resident("pip").relationships["hazel"] = 1
+	var offered := _offered_actions(world, "hazel")
 	check(offered.has("social"), "the daytime resident is offered an eligible social goal")
-	var bond_before := world._bond_score(himp, world.cast[1])
+	var bond_before := world._bond_score(hazel, world._conversation_resident("pip"))
 	var event_count := world.events.size()
-	world.apply_thoughts({"himp": {"thought": "I hope Pip comes by.",
+	world.apply_thoughts({"hazel": {"thought": "I hope Pip comes by.",
 		"goal": {"activity": "social", "target": "stump", "preferred_companion": "pip"}}},
-		{"himp": offered})
-	check(himp.intent == "social" and himp.preferred_companion_id == "pip",
+		{"hazel": offered})
+	check(hazel.intent == "social" and hazel.preferred_companion_id == "pip",
 		"a valid offered social goal accepts a known eligible companion preference")
-	check(world._bond_score(himp, world.cast[1]) == bond_before and world.events.size() == event_count,
+	check(world._bond_score(hazel, world._conversation_resident("pip")) == bond_before and world.events.size() == event_count,
 		"a preference proposal alone changes neither bonds nor events")
-	for peer_id: String in ["himp", "unknown", "ripple", "bramble"]:
+	for peer_id: String in ["hazel", "unknown", "ripple", "bramble"]:
 		var invalid_goal := {"thought": "A quiet visit.",
 			"goal": {"activity": "social", "target": "stump", "preferred_companion": peer_id}}
-		# Himp is walking to the stump from the accepted goal; make him idle so a new decision applies.
-		himp.trail.clear()
-		himp.until = world.minute - 1
-		world.apply_thoughts({"himp": invalid_goal}, {"himp": offered})
-		check(himp.preferred_companion_id.is_empty(),
+		# Hazel is walking to the stump from the accepted goal; make her idle so a new decision applies.
+		hazel.trail.clear()
+		hazel.until = world.minute - 1
+		world.apply_thoughts({"hazel": invalid_goal}, {"hazel": offered})
+		check(hazel.preferred_companion_id.is_empty(),
 			"self, unknown, and non-resident peers are ignored (%s)" % peer_id)
-	himp.preferred_companion_id = "pip"
+	hazel.preferred_companion_id = "pip"
 	check(world.persist(), "the pending preference saves before a real meeting")
 	world.free()
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened.cast[0].preferred_companion_id == "pip",
+	check(reopened._conversation_resident("hazel").preferred_companion_id == "pip",
 		"the pending companion preference survives an actual save and reopen")
 	reopened.free()
 	for path_name in DirAccess.get_files_at(directory):
@@ -138,12 +138,12 @@ func _check_schedule_policy_and_boundaries() -> void:
 	check(early_offers.has("den") and early_offers.has("forage") and early_offers.has("social"),
 		"Sable is offered rest, foraging and social actions at any hour")
 	world.minute = 12 * 60
-	var himp: GladeResident = world.cast[0]
+	var hazel: GladeResident = world._conversation_resident("hazel")
 	var expected_diurnal: Array[String] = []
 	for action: String in WORLD.ACTIONS:
-		if world._can_do(himp, action):
+		if world._can_do(hazel, action):
 			expected_diurnal.append(action)
-	check(_offered_actions(world, "himp") == expected_diurnal,
+	check(_offered_actions(world, "hazel") == expected_diurnal,
 		"diurnal offers remain exactly the existing eligible action set")
 	world.free()
 	await process_frame
@@ -151,7 +151,7 @@ func _check_schedule_policy_and_boundaries() -> void:
 func _check_revalidation_and_diurnal_compatibility() -> void:
 	var world := _open_world("schedule-revalidation")
 	var owl: GladeResident = world.get_node("Sable")
-	var himp: GladeResident = world.cast[0]
+	var hazel: GladeResident = world._conversation_resident("hazel")
 	world.minute = 22 * 60
 	var night_offers: Array = _offered_actions(world, "owl")
 	check(night_offers.has("social") and night_offers.has("forage"),
@@ -209,19 +209,19 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 	check(owl.intent == "fern" and owl.trail.is_empty(),
 		"revalidation rejects a stale forage offer after berry stock is depleted")
 	world.minute = 12 * 60
-	var himp_offers: Array = _offered_actions(world, "himp")
-	himp.intent = ""
-	himp.trail.clear()
-	world.apply_thoughts({"himp": {"thought": "The carrots need care.", "action": "garden"}},
-		{"himp": himp_offers})
-	check(himp.intent == "garden" and not himp.trail.is_empty(),
+	var hazel_offers: Array = _offered_actions(world, "hazel")
+	hazel.intent = ""
+	hazel.trail.clear()
+	world.apply_thoughts({"hazel": {"thought": "The garden needs care.", "action": "garden"}},
+		{"hazel": hazel_offers})
+	check(hazel.intent == "garden" and not hazel.trail.is_empty(),
 		"an eligible diurnal resident suggestion still routes normally")
 	world.minute = 22 * 60
-	himp.intent = "fern"
-	himp.trail.clear()
-	world.apply_thoughts({"himp": {"thought": "A late garden visit.", "action": "garden"}},
-		{"himp": ["garden"]})
-	check(himp.intent == "garden" and not himp.trail.is_empty(),
+	hazel.intent = "fern"
+	hazel.trail.clear()
+	world.apply_thoughts({"hazel": {"thought": "A late garden visit.", "action": "garden"}},
+		{"hazel": ["garden"]})
+	check(hazel.intent == "garden" and not hazel.trail.is_empty(),
 		"a diurnal resident's model action is accepted at night when the world can do it")
 	world.free()
 	await process_frame
@@ -229,7 +229,7 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 func _check_unreachable_goals() -> void:
 	var world := _open_world("unreachable-goal")
 	world.minute = 14 * 60
-	var moss: GladeResident = world.cast[3]
+	var moss: GladeResident = world._conversation_resident("moss")
 	moss.hunger = 20.0
 	moss.intent = "marsh"
 	moss.trail.clear()

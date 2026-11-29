@@ -16,7 +16,7 @@ func _initialize() -> void:
 	journal.directory = directory
 	check(journal.write("world", {
 		"minute": GladeWorld.START, "visits": 3, "saved_at": Time.get_unix_time_from_system() + 3600.0,
-		"actors": {"himp": {"x": 144, "y": 120, "intent": "", "until": 0,
+		"actors": {"hazel": {"x": 144, "y": 120, "intent": "", "until": 0,
 			"hunger": 53, "thought": "The garden is quiet."}}
 	}), "write a legacy save with no new residents")
 	var glade := GLADE.instantiate()
@@ -24,8 +24,8 @@ func _initialize() -> void:
 	root.add_child(glade)
 	var world: GladeWorld = glade.world
 	world.set_process(false)
-	check(world.visits == 4 and world.cast[0].thought == "The garden is quiet."
-		and world.cast[0].hunger == 53.0, "existing character and visit data load")
+	check(world.visits == 4 and world._conversation_resident("hazel").thought == "The garden is quiet."
+		and world._conversation_resident("hazel").hunger == 53.0, "existing character and visit data load")
 	glade._request_thoughts()
 	check(glade.brain.active_source == "Unavailable" and not world.inference_available,
 		"offline play reports unavailable inference")

@@ -16,19 +16,19 @@ func _initialize() -> void:
 
 func _check_ledger_rules() -> void:
 	var ledger: ResidentTraceLedger = LEDGER.new()
-	check(ledger.record("forage", "himp", Vector2(288, 216), 500),
+	check(ledger.record("forage", "hazel", Vector2(288, 216), 500),
 		"a valid factual trace is recorded")
-	check(not ledger.record("social", "himp", Vector2.ZERO, 501)
+	check(not ledger.record("social", "hazel", Vector2.ZERO, 501)
 		and not ledger.record("forage", "", Vector2.ZERO, 501),
 		"unsupported actions and empty identities are rejected")
 	var world_state := {"food": 4, "hunger": 24.0, "route": [Vector2(8, 0)], "bond": 2}
 	var untouched := world_state.duplicate(true)
-	ledger.record("garden", "himp", Vector2(240, 120), 501)
+	ledger.record("garden", "hazel", Vector2(240, 120), 501)
 	check(world_state == untouched,
 		"recording a trace has no reference to or effect on gameplay state")
 	ledger.traces.clear()
 	for index in LEDGER.MAX_TRACES + 5:
-		ledger.record("forage", "himp", Vector2(index, 0), 1000 + index)
+		ledger.record("forage", "hazel", Vector2(index, 0), 1000 + index)
 	check(ledger.traces.size() == LEDGER.MAX_TRACES
 		and int(ledger.traces[0].minute) == 1005,
 		"the ledger keeps a deterministic capped history, dropping oldest traces")
@@ -39,15 +39,15 @@ func _check_ledger_rules() -> void:
 	check(ledger.traces.size() == 1,
 		"a backward world-clock adjustment does not expire a future-dated trace")
 	var corrupt: Array = [
-		{"action": "forage", "resident_id": "himp", "location": [1, 2], "minute": 10},
-		{"action": "social", "resident_id": "himp", "location": [1, 2], "minute": 10},
+		{"action": "forage", "resident_id": "hazel", "location": [1, 2], "minute": 10},
+		{"action": "social", "resident_id": "hazel", "location": [1, 2], "minute": 10},
 		{"action": "den", "resident_id": "unknown", "location": [1, 2], "minute": 10},
 		{"action": "den", "resident_id": "bramble", "location": [INF, 2], "minute": 10},
 		{"action": "den", "resident_id": "bramble", "location": [1, 2], "minute": "10"},
 	]
-	var ids: Array[String] = ["himp", "bramble"]
+	var ids: Array[String] = ["hazel", "bramble"]
 	ledger.restore_state(corrupt, ids, 10)
-	check(ledger.traces.size() == 1 and ledger.traces[0].resident_id == "himp",
+	check(ledger.traces.size() == 1 and ledger.traces[0].resident_id == "hazel",
 		"restore validates action, resident, location, and minute fields")
 	ledger.restore_state(null, ids, 10)
 	check(ledger.traces.is_empty(), "missing legacy trace data restores to an empty ledger")
@@ -55,11 +55,11 @@ func _check_ledger_rules() -> void:
 func _check_world_actions_and_save() -> void:
 	var directory := _directory("resident-trace-actions")
 	var world := _open_world(directory)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
-	var bramble: GladeResident = world.cast[2]
-	var moss: GladeResident = world.cast[3]
-	var owl: GladeResident = world.cast[5]
+	var himp: GladeResident = world._conversation_resident("hazel")
+	var pip: GladeResident = world._conversation_resident("pip")
+	var bramble: GladeResident = world._conversation_resident("bramble")
+	var moss: GladeResident = world._conversation_resident("moss")
+	var owl: GladeResident = world.get_node("Sable")
 	world.minute = 4000
 	himp.intent = "forage"
 	himp.spot = WORLD.LANDMARKS.berries
@@ -89,22 +89,23 @@ func _check_world_actions_and_save() -> void:
 		and world.resident_trace_ledger.traces.back().resident_id == "moss"
 		and moss.hunger == 2.0,
 		"Moss's successful insect catch records a trace")
-	world.garden_plot_growth = [0, 0, 0]
-	world.garden_lifecycle.sync_growth_stages(world.garden_plot_growth)
+	# Hazel keeps her household's homestead garden (underhill).
+	var garden_spot: Vector2 = world.homestead_gardens.tend_spot("underhill")
+	var lifecycle: GardenLifecycle = world.homestead_gardens.lifecycle("underhill")
+	lifecycle.beds["bed_0"] = {"state": "growing", "growth_stage": 1, "crop_id": "carrot"}
 	himp.intent = "garden"
-	himp.spot = WORLD.LANDMARKS.garden
+	himp.spot = garden_spot
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.back().action == "garden"
-		and world.garden_plot_growth == [0, 1, 0],
-		"successful carrot tending records its garden location")
-	world.garden_plot_growth = [3, 0, 0]
-	world.garden_lifecycle.sync_growth_stages(world.garden_plot_growth)
+		and world.resident_trace_ledger.traces.back().resident_id == "hazel",
+		"successful homestead garden tending records its garden location")
+	lifecycle.beds["bed_0"] = {"state": "ripe", "growth_stage": 3, "crop_id": "carrot"}
 	himp.intent = "harvest"
-	himp.spot = WORLD.LANDMARKS.garden
+	himp.spot = garden_spot
 	himp.hunger = 60.0
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.back().action == "harvest"
-		and world.garden_plot_growth == [0, 0, 0]
+		and world.homestead_gardens.ready_count("underhill") == 0
 		and world.meals_eaten.carrot == 1 and himp.hunger == 2.0,
 		"successful carrot harvest records a trace and keeps the existing meal")
 	bramble.intent = "den"
@@ -127,22 +128,21 @@ func _check_world_actions_and_save() -> void:
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.is_empty(),
 		"an empty berry patch creates no trace")
-	world.garden_plot_growth = [3, 3, 3]
-	world.garden_lifecycle.sync_growth_stages(world.garden_plot_growth)
 	himp.intent = "garden"
+	himp.spot = WORLD.LANDMARKS.home
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.is_empty(),
-		"a garden action with no tendable bed creates no trace")
+		"a garden action away from the garden creates no trace")
 	himp.intent = "harvest"
 	himp.hunger = 60.0
-	world.garden_plot_growth = [0, 0, 0]
-	world.garden_lifecycle.sync_growth_stages(world.garden_plot_growth)
+	himp.spot = garden_spot
+	lifecycle.beds["bed_0"] = {"state": "growing", "growth_stage": 1, "crop_id": "carrot"}
 	world._arrive(himp)
 	check(world.resident_trace_ledger.traces.is_empty(),
 		"a harvest with no ripe crop creates no trace")
 	check(success_count == 7, "only the seven requested successful action kinds were traced")
 	world.resident_trace_ledger.traces.clear()
-	world.resident_trace_ledger.record("forage", "himp", WORLD.LANDMARKS.berries, world.minute)
+	world.resident_trace_ledger.record("forage", "hazel", WORLD.LANDMARKS.berries, world.minute)
 	check(world.persist(), "successful-action traces serialize in the world save")
 	var stored: Dictionary = world.journal.read("world")
 	check(stored.get("resident_traces", []).size() == 1,
@@ -150,7 +150,7 @@ func _check_world_actions_and_save() -> void:
 	world.free()
 	var reopened := _open_world(directory)
 	check(reopened.resident_trace_ledger.traces.size() == 1
-		and reopened.resident_trace_ledger.traces[0].resident_id == "himp"
+		and reopened.resident_trace_ledger.traces[0].resident_id == "hazel"
 		and reopened.resident_trace_ledger.traces[0].location == [288.0, 216.0],
 		"resident traces survive save and reopen")
 	reopened.free()
@@ -160,7 +160,7 @@ func _check_catchup_and_legacy() -> void:
 	var directory := _directory("resident-trace-catchup")
 	var world := _open_world(directory)
 	world.minute = 4 * WORLD.DAY
-	world.resident_trace_ledger.record("garden", "himp", WORLD.LANDMARKS.garden,
+	world.resident_trace_ledger.record("garden", "hazel", WORLD.LANDMARKS.garden,
 		world.minute - LEDGER.MAX_AGE_MINUTES)
 	check(world.persist(), "an aged trace fixture saves before catch-up")
 	var save: Dictionary = world.journal.read("world")

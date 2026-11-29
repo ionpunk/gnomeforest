@@ -15,8 +15,10 @@ const WANDERLUST_ACTION_MINUTES := 20
 const WANDERLUST_EXPLORATION_MINUTES := DAY
 const WANDERLUST_SPECIES_MULTIPLIERS := {"wolf": 1.3, "hedgehog": 0.8}
 const WANDERLUST_HOME_TARGETS := {
-	"himp": "home", "pip": "clover", "bramble": "den", "moss": "marsh"
+	"pip": "clover", "bramble": "den", "moss": "marsh"
 }
+# Alder keeps the letter post; notes with no recipient (older saves) are his.
+const POST_KEEPER := "alder"
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -375,7 +377,6 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	dragonflies.name = "Dragonflies"
 	add_child(dragonflies)
 	_build_grid()
-	_add_resident("himp", "Himp", "gnome", preload("res://art/himp.png"), LANDMARKS.home)
 	# The resident id stays "pip" so existing saves keep resolving the same rabbit.
 	_add_resident("pip", "Fluffy", "rabbit", preload("res://art/rabbit.png"), LANDMARKS.clover)
 	_add_resident("bramble", "Bramble", "hedgehog", preload("res://art/hedgehog.png"), LANDMARKS.den)
@@ -1945,10 +1946,10 @@ func request_character_sound(cue: StringName, world_position: Vector2) -> void:
 func _on_tall_grass_brushed(world_position: Vector2) -> void:
 	request_character_sound(&"leaf_rustle", world_position)
 
-# A note is addressed to one resident ("to"; older saves have no recipient and mean Himp). An empty
+# A note is addressed to one resident ("to"; older saves have no recipient and mean the post-keeper). An empty
 # recipient asks about any resident's mail.
 func _note_is_for(note: Dictionary, recipient: String) -> bool:
-	return recipient.is_empty() or str(note.get("to", "himp")) == recipient
+	return recipient.is_empty() or str(note.get("to", POST_KEEPER)) == recipient
 
 func _unread_note(recipient := "") -> int:
 	for i in range(notes.size()):
@@ -1971,7 +1972,7 @@ func note_recipients() -> Array[GladeResident]:
 			out.append(actor)
 	return out
 
-func leave_note(raw: String, recipient := "himp") -> bool:
+func leave_note(raw: String, recipient := POST_KEEPER) -> bool:
 	var message := raw.strip_edges().left(220)
 	if message.is_empty():
 		return false
@@ -1979,7 +1980,7 @@ func leave_note(raw: String, recipient := "himp") -> bool:
 	var before_events := events.duplicate()
 	var before_history := world_history_ledger.capture_state()
 	var before_sequence := visitor_note_sequence
-	var addressee := recipient if _conversation_resident(recipient) != null else "himp"
+	var addressee := recipient if _conversation_resident(recipient) != null else POST_KEEPER
 	notes.append({"text": message, "minute": minute, "read": false, "to": addressee})
 	if notes.size() > MAX_NOTES:
 		notes.pop_front()
@@ -2166,8 +2167,6 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			"traits": actor.traits_line(),
 			"usual_activities": actor.profile_abilities()
 		}
-		if actor.id == "himp":
-			character["home"] = THOUGHT_LANDMARK_NAMES.home
 		if actor is OWL_RESIDENT:
 			character["home"] = "deep forest nest"
 		if HABITAT_RESIDENTS.has(actor.id):
@@ -2229,7 +2228,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 				"current_stage": int(shared_path_project.get("stage", 0)),
 				"next_stage": mini(SHARED_PATH_PROJECT.MAX_STAGE, int(shared_path_project.get("stage", 0)) + 1),
 			}
-		if actor.id == "himp" or _unread_note(actor.id) >= 0:
+		if _unread_note(actor.id) >= 0:
 			var unread_index := _unread_note(actor.id)
 			var mailbox := {"unread_count": _unread_note_count(actor.id)}
 			if unread_index >= 0:
@@ -2562,9 +2561,7 @@ func _thought_relationships(actor: GladeResident) -> Array[Dictionary]:
 func _thought_location(actor: GladeResident) -> Dictionary:
 	var region := terrain.region_name_at(actor.spot)
 	var place := region
-	if actor.id == "himp" and actor.spot.distance_to(LANDMARKS.home) <= 24.0:
-		place = "mushroom hut"
-	elif actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
+	if actor is OWL_RESIDENT and actor.spot.distance_to(actor.nest) <= 74.0:
 		place = "deep forest nest"
 	elif actor is OWL_RESIDENT and actor.goal_target == OWL_GOAL_TARGETS.den:
 		place = "trail toward the deep forest nest"

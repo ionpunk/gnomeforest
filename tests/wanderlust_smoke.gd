@@ -57,7 +57,7 @@ func _check_rates_and_rain(world: GladeWorld) -> void:
 	check(threshold_days >= 6.0 and threshold_days <= 7.0 and wolf_days >= 5.0
 		and wolf_days <= 5.1 and hedgehog_days >= 8.0 and hedgehog_days <= 8.2,
 		"normal wanderlust thresholds scale to about 5 days for wolves and 8 for hedgehogs")
-	var baseline := _actor(world, "himp")
+	var baseline := _actor(world, "hazel")
 	baseline.wanderlust_progress = 0.0
 	world.weather_cycle.set_manual_weather(WORLD.WEATHER_CYCLE.WeatherType.CLEAR)
 	world._advance_wanderlust(baseline)
@@ -71,7 +71,7 @@ func _check_rates_and_rain(world: GladeWorld) -> void:
 	world.weather_cycle.resume_natural_weather(world.minute)
 
 func _check_model_gate(world: GladeWorld) -> void:
-	var himp := _actor(world, "himp")
+	var himp := _actor(world, "hazel")
 	world.minute = 9 * 60
 	world.inference_available = false
 	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD - 1.0
@@ -79,7 +79,7 @@ func _check_model_gate(world: GladeWorld) -> void:
 	check(himp.wanderlust_phase.is_empty() and himp.wanderlust_trips == 0,
 		"reaching the threshold never starts an authored trip without a model choice")
 	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD
-	var context := _resident_context(world.perception(true, true), "himp")
+	var context := _resident_context(world.perception(true, true), "hazel")
 	var actions: Array = context.get("offered_actions", [])
 	check(actions.has("explore") and context.get("wanderlust", {}).get("status") == "ready",
 		"the inference request offers explore only after the meter is ready")
@@ -88,8 +88,8 @@ func _check_model_gate(world: GladeWorld) -> void:
 	check(prompt[0].world_context.wanderlust.trait_multiplier == 1.0,
 		"the local-model prompt includes the resident's current wanderlust status and trait")
 	brain.free()
-	world.apply_thoughts({"himp": {"thought": "I will keep watching the woods.", "action": null}},
-		{"himp": actions})
+	world.apply_thoughts({"hazel": {"thought": "I will keep watching the woods.", "action": null}},
+		{"hazel": actions})
 	check(himp.wanderlust_phase.is_empty() and himp.wanderlust_trips == 0,
 		"a wait response at threshold does not fabricate an exploration decision")
 	world.inference_available = true
@@ -103,21 +103,21 @@ func _check_ui(world: GladeWorld, directory: String) -> void:
 	await process_frame
 	var ui_world: GladeWorld = glade.get("world")
 	ui_world._interactive = false
-	glade.call("_open_resident", 0)
+	glade.call("_open_resident", _cast_index(ui_world, "pip"))
 	var attributes: Dictionary = glade.get("resident_attributes")
 	check(attributes["Wanderlust"].text == "1.0×",
 		"the character traits UI shows the explicit default multiplier")
-	glade.call("_open_resident", 2)
+	glade.call("_open_resident", _cast_index(ui_world, "bramble"))
 	check(attributes["Wanderlust"].text == "0.8×",
 		"the character traits UI shows Bramble's hedgehog multiplier")
-	glade.call("_open_resident", 7)
+	glade.call("_open_resident", _cast_index(ui_world, "wolfy"))
 	check(attributes["Wanderlust"].text == "1.3×",
 		"the character traits UI shows Wolfy's wolf multiplier")
 	glade.queue_free()
 	await process_frame
 
 func _check_seeded_destination(world: GladeWorld) -> void:
-	var himp := _actor(world, "himp")
+	var himp := _actor(world, "hazel")
 	world.wanderlust_seed = 200
 	himp.wanderlust_trips = 0
 	var first: Variant = world._choose_wanderlust_destination(himp)
@@ -136,8 +136,8 @@ func _check_seeded_destination(world: GladeWorld) -> void:
 		"the selected test destination has an authoritative route for the arrival scenario")
 
 func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
-	var himp := _actor(world, "himp")
-	var home := WORLD.LANDMARKS.home
+	var himp := _actor(world, "hazel")
+	var home := world._wanderlust_home_position(himp)
 	world.minute = 9 * 60
 	world.wanderlust_seed = 200
 	himp.wanderlust_trips = 0
@@ -148,11 +148,11 @@ func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
 		world.wanderlust_seed += 1
 		destination = world._choose_wanderlust_destination(himp)
 	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD
-	var request := _resident_context(world.perception(true, true), "himp")
+	var request := _resident_context(world.perception(true, true), "hazel")
 	var offered: Array = request.get("offered_actions", [])
 	check(offered.has("explore"), "the threshold-ready explore action is available to the model")
-	world.apply_thoughts({"himp": {"thought": "The distant woods sound interesting.",
-		"action": "explore"}}, {"himp": offered})
+	world.apply_thoughts({"hazel": {"thought": "The distant woods sound interesting.",
+		"action": "explore"}}, {"hazel": offered})
 	check(himp.wanderlust_phase == WORLD.WANDERLUST_OUTBOUND and himp.wanderlust_trips == 1,
 		"an accepted model proposal starts exactly one trip and routes it through the map grid")
 	var arrived := false
@@ -212,10 +212,10 @@ func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
 	world.minute = (int(world.minute / WORLD.DAY) + 1) * WORLD.DAY + 9 * 60
 	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD
 	himp.until = world.minute
-	var next_request := _resident_context(world.perception(true, true), "himp")
+	var next_request := _resident_context(world.perception(true, true), "hazel")
 	var next_actions: Array = next_request.get("offered_actions", [])
-	world.apply_thoughts({"himp": {"thought": "I would like to explore farther today.",
-		"action": "explore"}}, {"himp": next_actions})
+	world.apply_thoughts({"hazel": {"thought": "I would like to explore farther today.",
+		"action": "explore"}}, {"hazel": next_actions})
 	var interrupted_arrival := false
 	for _tick in 6000:
 		if himp.wanderlust_phase == WORLD.WANDERLUST_STAYING:
@@ -224,7 +224,7 @@ func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
 		world.advance()
 	if interrupted_arrival:
 		himp.until = world.minute
-		var interruption_request := _resident_context(world.perception(true, true), "himp")
+		var interruption_request := _resident_context(world.perception(true, true), "hazel")
 		var interruption_actions: Array = interruption_request.get("offered_actions", [])
 		var interruption_action := ""
 		for action: String in interruption_actions:
@@ -234,8 +234,8 @@ func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
 				break
 		var accepted := false
 		if not interruption_action.is_empty():
-			world.apply_thoughts({"himp": {"thought": "I have another useful thing to do.",
-				"action": interruption_action}}, {"himp": interruption_actions})
+			world.apply_thoughts({"hazel": {"thought": "I have another useful thing to do.",
+				"action": interruption_action}}, {"hazel": interruption_actions})
 			accepted = himp.wanderlust_phase == WORLD.WANDERLUST_RETURN_AFTER_ACTION
 		for _tick in 6000:
 			if himp.wanderlust_phase.is_empty():
@@ -329,13 +329,19 @@ func _check_save_catch_up_and_legacy(world: GladeWorld, directory: String) -> vo
 	await process_frame
 	var scene_world: GladeWorld = scene_glade.get("world")
 	scene_world._interactive = false
-	scene_glade.call("_open_resident", 2)
+	scene_glade.call("_open_resident", _cast_index(scene_world, "bramble"))
 	var old_attributes: Dictionary = scene_glade.get("resident_attributes")
 	check(old_attributes["Wanderlust"].text == "0.8×",
 		"legacy residents derive their visible multiplier from their species")
 	scene_glade.queue_free()
 	old_save.free()
 	await process_frame
+
+func _cast_index(world: GladeWorld, actor_id: String) -> int:
+	for index in world.cast.size():
+		if world.cast[index].id == actor_id:
+			return index
+	return -1
 
 func _actor(world: GladeWorld, actor_id: String) -> GladeResident:
 	for actor: GladeResident in world.cast:

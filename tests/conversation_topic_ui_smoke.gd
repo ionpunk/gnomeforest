@@ -29,7 +29,7 @@ func _initialize() -> void:
 	world.resident_trace_ledger.traces = [{"action": "forage", "resident_id": "pip",
 		"location": [240.0, 176.0], "minute": 10 * DAY + 20}]
 	world.notes = [{"text": PRIVATE_NOTE, "minute": 10 * DAY, "read": false}]
-	glade.call("_open_resident", 0)
+	glade.call("_open_resident", 13)
 	(glade.get("resident_tabs") as TabContainer).current_tab = 2
 	var chosen_before: Array[Dictionary] = world.chosen_conversation_topics.duplicate(true)
 	var revision_before: int = world.journal.revision
@@ -64,7 +64,7 @@ func _initialize() -> void:
 	await process_frame
 	var reopened_world: GladeWorld = reopened.get("world") as GladeWorld
 	reopened_world.set_process(false)
-	reopened.call("_open_resident", 0)
+	reopened.call("_open_resident", 13)
 	var reopened_buttons: Array = reopened.get("conversation_topic_buttons")
 	var duplicate_visible := false
 	for button: Button in reopened_buttons:

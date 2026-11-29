@@ -12,10 +12,10 @@ func _initialize() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
-	var bramble: GladeResident = world.cast[2]
-	var moss: GladeResident = world.cast[3]
+	var himp: GladeResident = world._conversation_resident("moss")
+	var pip: GladeResident = world._conversation_resident("pip")
+	var bramble: GladeResident = world._conversation_resident("bramble")
+	var moss: GladeResident = world._conversation_resident("hazel")
 
 	for actor in world.cast:
 		actor.spot = GladeWorld.LANDMARKS.home
@@ -70,24 +70,24 @@ func _initialize() -> void:
 	himp.preferred_companion_id = pip.id
 	check(world.persist(), "relationship state saves with the world")
 	var saved: Dictionary = world.journal.read("world")
-	check(saved.actors.himp.relationships.pip == himp.relationships[pip.id],
+	check(saved.actors.moss.relationships.pip == himp.relationships[pip.id],
 		"the save stores a resident's relationship map")
-	check(saved.actors.himp.preferred_companion_id == pip.id,
+	check(saved.actors.moss.preferred_companion_id == pip.id,
 		"the save stores a pending social preference")
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	check(reopened._bond_score(reopened.cast[0], reopened.cast[1]) == world._bond_score(himp, pip)
-		and reopened._bond_score(reopened.cast[1], reopened.cast[0]) == world._bond_score(himp, pip),
+	check(reopened._bond_score(reopened._conversation_resident("moss"), reopened._conversation_resident("pip")) == world._bond_score(himp, pip)
+		and reopened._bond_score(reopened._conversation_resident("pip"), reopened._conversation_resident("moss")) == world._bond_score(himp, pip),
 		"reciprocal bonds survive saving and reopening")
-	check(reopened.cast[0].last_companion_id == pip.id,
+	check(reopened._conversation_resident("moss").last_companion_id == pip.id,
 		"legacy companion memory remains available after relationship loading")
-	check(reopened.cast[0].preferred_companion_id == pip.id,
+	check(reopened._conversation_resident("moss").preferred_companion_id == pip.id,
 		"the pending social preference survives save and reopen")
 
-	var reopened_himp: GladeResident = reopened.cast[0]
-	var reopened_pip: GladeResident = reopened.cast[1]
-	var reopened_bramble: GladeResident = reopened.cast[2]
+	var reopened_himp: GladeResident = reopened._conversation_resident("moss")
+	var reopened_pip: GladeResident = reopened._conversation_resident("pip")
+	var reopened_bramble: GladeResident = reopened._conversation_resident("bramble")
 	for actor in reopened.cast:
 		actor.relationships.clear()
 		actor.spot = GladeWorld.LANDMARKS.home
@@ -133,9 +133,9 @@ func _initialize() -> void:
 	var migrated: GladeWorld = WORLD.new()
 	root.add_child(migrated)
 	migrated.open_world(directory, false)
-	check(migrated.cast[0].relationships.is_empty() and migrated.cast[1].relationships.is_empty(),
+	check(migrated._conversation_resident("moss").relationships.is_empty() and migrated._conversation_resident("pip").relationships.is_empty(),
 		"older saves without relationship maps load with neutral bonds")
-	check(migrated.cast[0].last_companion_id == pip.id,
+	check(migrated._conversation_resident("moss").last_companion_id == pip.id,
 		"older saves keep their existing companion memory")
 
 	print("Resident bond checks: %d passed, %d failed" % [checks - failed, failed])

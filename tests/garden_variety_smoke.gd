@@ -112,24 +112,25 @@ func _check_world_roundtrip_and_carrot_behavior() -> void:
 		and shared.garden_lifecycle.beds.bed_0.crop_id == "carrot"
 		and shared.garden_lifecycle.beds.bed_1.crop_id.is_empty(),
 		"world migrates legacy shared carrot growth to bed zero as carrot")
-	shared.garden_plot_growth = [0, 0, 0]
-	shared.garden_lifecycle.sync_growth_stages(shared.garden_plot_growth)
-	var himp: GladeResident = shared.cast[0]
+	# Villager gardens: Marigold tends the three-bed Burrowes homestead garden.
+	var himp: GladeResident = shared._conversation_resident("marigold")
+	var shared_garden: GardenLifecycle = shared.homestead_gardens.lifecycle("burrowes")
+	var shared_spot: Vector2 = shared.homestead_gardens.tend_spot("burrowes")
+	shared_garden.sync_growth_stages([0, 0, 0])
 	himp.intent = "garden"
-	himp.spot = WORLD.LANDMARKS.garden
+	himp.spot = shared_spot
 	shared._arrive(himp)
-	check(shared.garden_plot_growth == [0, 1, 0]
-		and shared.garden_lifecycle.beds.bed_1.crop_id == "carrot",
+	check(shared_garden.growth_stages() == [0, 1, 0]
+		and shared_garden.beds.bed_1.crop_id == "carrot",
 		"existing carrot tending still advances its selected bed by one stage")
-	shared.garden_plot_growth = [3, 0, 0]
-	shared.garden_lifecycle.sync_growth_stages(shared.garden_plot_growth)
+	shared_garden.sync_growth_stages([3, 0, 0])
 	himp.intent = "harvest"
-	himp.spot = WORLD.LANDMARKS.garden
+	himp.spot = shared_spot
 	himp.hunger = 60.0
 	shared._arrive(himp)
-	check(shared.garden_plot_growth == [0, 0, 0]
+	check(shared_garden.growth_stages() == [0, 0, 0]
 		and shared.meals_eaten.carrot == 1
-		and shared.garden_lifecycle.beds.bed_0.crop_id.is_empty(),
+		and shared_garden.beds.bed_0.crop_id.is_empty(),
 		"existing carrot harvest and meal behavior is unchanged and clears crop identity")
 	var season_boundaries := {
 		0: "Spring", 28 * WORLD.DAY - 1: "Spring", 28 * WORLD.DAY: "Summer",
@@ -142,75 +143,71 @@ func _check_world_roundtrip_and_carrot_behavior() -> void:
 			and GardenLifecycle.crop_for_season(season) == ("turnip" if season == "Autumn" else "carrot"),
 			"crop choice is deterministic at %s boundary minute %d" % [season, boundary_minute])
 	shared.minute = 56 * WORLD.DAY - 1
-	shared.garden_plot_growth = [0, 0, 0]
-	shared.garden_lifecycle.sync_growth_stages(shared.garden_plot_growth)
-	shared.garden = 2
+	shared_garden.sync_growth_stages([0, 0, 0])
+	shared.homestead_gardens.gardens.burrowes.tendings = 2
 	himp.intent = "garden"
+	himp.spot = shared_spot
 	shared._arrive(himp)
-	check(shared.garden_lifecycle.beds.bed_0.crop_id == "carrot",
+	check(shared_garden.beds.bed_0.crop_id == "carrot",
 		"an empty bed started outside Autumn uses the existing carrot")
-	shared.garden_plot_growth = [0, 0, 0]
-	shared.garden_lifecycle.sync_growth_stages(shared.garden_plot_growth)
-	shared.garden = 2
+	shared_garden.sync_growth_stages([0, 0, 0])
+	shared.homestead_gardens.gardens.burrowes.tendings = 2
 	shared.minute = 84 * WORLD.DAY - 1
 	himp.intent = "garden"
+	himp.spot = shared_spot
 	shared._arrive(himp)
 	check(shared.current_season() == "Autumn"
-		and shared.garden_plot_growth == [1, 0, 0]
-		and shared.garden_lifecycle.beds.bed_0.crop_id == "turnip",
+		and shared_garden.growth_stages() == [1, 0, 0]
+		and shared_garden.beds.bed_0.crop_id == "turnip",
 		"a new empty Autumn bed starts as a turnip on its first tending")
 	var before_catchup := shared.minute
 	himp.hunger = 0.0
 	himp.until = before_catchup + 2 * WORLD.DAY
 	shared._catch_up(Time.get_unix_time_from_system() - WORLD.STEP * (WORLD.DAY + 50))
 	check(shared.minute - before_catchup == WORLD.DAY and shared.current_season() == "Winter"
-		and shared.garden_lifecycle.beds.bed_0.crop_id == "turnip",
+		and shared_garden.beds.bed_0.crop_id == "turnip",
 		"bounded catch-up crosses the Autumn rollover without changing the growing crop")
 	check(shared.persist(), "the growing turnip saves after the season rollover")
 	shared.free()
 	var turnip_world: GladeWorld = WORLD.new()
 	root.add_child(turnip_world)
 	turnip_world.open_world(directory, false)
-	check(turnip_world.garden_lifecycle.beds.bed_0.crop_id == "turnip"
-		and turnip_world.garden_plot_growth == [1, 0, 0],
+	var turnip_garden: GardenLifecycle = turnip_world.homestead_gardens.lifecycle("burrowes")
+	check(turnip_garden.beds.bed_0.crop_id == "turnip"
+		and turnip_garden.growth_stages() == [1, 0, 0],
 		"turnip identity and growth survive world save and reopen")
-	var turnip_himp: GladeResident = turnip_world.cast[0]
+	var turnip_himp: GladeResident = turnip_world._conversation_resident("marigold")
+	var turnip_spot: Vector2 = turnip_world.homestead_gardens.tend_spot("burrowes")
 	turnip_world.minute = 84 * WORLD.DAY + 7 * 60
-	turnip_world.garden = 2
-	turnip_world.garden_plot_growth = [1, 0, 0]
-	turnip_world.garden_lifecycle.sync_growth_stages(turnip_world.garden_plot_growth)
+	turnip_world.homestead_gardens.gardens.burrowes.tendings = 2
+	turnip_garden.sync_growth_stages([1, 0, 0])
 	for tending in 7:
 		turnip_himp.intent = "garden"
-		turnip_himp.spot = WORLD.LANDMARKS.garden
+		turnip_himp.spot = turnip_spot
 		turnip_world._arrive(turnip_himp)
-	check(turnip_world.garden_plot_growth[0] == 3
-		and turnip_world.garden_lifecycle.beds.bed_0.crop_id == "turnip"
-		and turnip_world._first_ripe_garden_plot() == 0,
+	check(turnip_garden.growth_stages()[0] == 3
+		and turnip_garden.beds.bed_0.crop_id == "turnip"
+		and turnip_garden.first_ripe_bed() == 0,
 		"round-robin growth keeps a turnip identity and selects its ripe bed")
-	turnip_world.garden_plot_growth = [3, 0, 0]
-	turnip_world.garden_lifecycle.sync_growth_stages(turnip_world.garden_plot_growth)
+	turnip_garden.sync_growth_stages([3, 0, 0])
 	turnip_himp.hunger = 60.0
 	check(turnip_world._can_do(turnip_himp, "harvest"),
 		"hunger permits a ripe turnip meal")
-	var turnip_events_before := _event_count(turnip_world, "Himp harvested and ate a turnip.")
+	var turnip_events_before := _event_count(turnip_world, "Marigold harvested and ate a turnip from the Burrowes garden.")
 	turnip_himp.intent = "harvest"
-	turnip_himp.spot = WORLD.LANDMARKS.garden
+	turnip_himp.spot = turnip_spot
 	turnip_world._arrive(turnip_himp)
 	check(turnip_world.meals_eaten.turnip == 1 and turnip_world.meals_eaten.carrot == 0
 		and turnip_himp.hunger == 2.0
-		and turnip_himp.last_item_action == "turnip_harvest"
 		and turnip_himp.thought.is_empty()
-		and _event_count(turnip_world, "Himp harvested and ate a turnip.") == turnip_events_before + 1,
-		"turnip harvest records one crop-specific event, memory key, count, and meal")
-	check("I remember the tender turnip I grew in the autumn garden."
-		in turnip_world.recent_memories(turnip_himp)
-		and turnip_world.meals_eaten.turnip == 1,
-		"a later recollection names the turnip without incrementing its meal count")
-	var turnip_events_after := _event_count(turnip_world, "Himp harvested and ate a turnip.")
+		and _event_count(turnip_world, "Marigold harvested and ate a turnip from the Burrowes garden.") == turnip_events_before + 1,
+		"turnip harvest records one crop-specific event, count, and meal")
+	# Removed: the turnip recollection came from Himp's last_item_action; homestead harvests do not set it.
+	var turnip_events_after := _event_count(turnip_world, "Marigold harvested and ate a turnip from the Burrowes garden.")
 	turnip_himp.intent = "harvest"
 	turnip_world._arrive(turnip_himp)
 	check(turnip_world.meals_eaten.turnip == 1
-		and _event_count(turnip_world, "Himp harvested and ate a turnip.") == turnip_events_after,
+		and _event_count(turnip_world, "Marigold harvested and ate a turnip from the Burrowes garden.") == turnip_events_after,
 		"a repeat arrival cannot count or report the same harvested turnip twice")
 	turnip_himp.hunger = 60.0
 	turnip_world.foods.berries = 4

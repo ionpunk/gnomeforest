@@ -16,7 +16,7 @@ func _initialize() -> void:
 func _check_schedule_and_paths() -> void:
 	var world := _open_world("owl-schedule")
 	var owl := world.get_node("Sable") as OwlResident
-	var himp: GladeResident = world.cast[0]
+	var himp: GladeResident = world._conversation_resident("hazel")
 	check(owl != null and bool(owl.get_meta("nocturnal_schedule", false)),
 		"Sable uses the existing nocturnal schedule flag")
 	world.minute = 5 * 60 + 59
@@ -25,7 +25,7 @@ func _check_schedule_and_paths() -> void:
 	world.minute = 6 * 60
 	check(world._can_do(owl, "den"),
 		"Sable rests at her nest starting at 06:00")
-	check(world._can_do(himp, "garden"), "Himp can tend his garden in the morning")
+	check(world._can_do(himp, "garden"), "Hazel can tend a garden in the morning")
 	world._choose(owl, "den")
 	check(owl.goal_target == "deep_forest_nest" and not owl.trail.is_empty()
 		and owl.trail.back().distance_to(owl.nest) < 1.0,

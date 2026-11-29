@@ -60,35 +60,35 @@ func _check_real_meetings_and_saves() -> void:
 	var world := WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
-	var bramble: GladeResident = world.cast[2]
+	var grum: GladeResident = world._conversation_resident("grum")
+	var pip: GladeResident = world._conversation_resident("pip")
+	var bramble: GladeResident = world._conversation_resident("bramble")
 	for actor in world.cast:
 		actor.intent = "forage"
 		actor.spot = GladeWorld.LANDMARKS.home
 		actor.trail.clear()
 		actor.until = 100000
-	var starting_hunger: Array[float] = [himp.hunger, pip.hunger, bramble.hunger]
-	var starting_spots: Array[Vector2] = [himp.spot, pip.spot, bramble.spot]
-	himp.intent = "social"
+	var starting_hunger: Array[float] = [grum.hunger, pip.hunger, bramble.hunger]
+	var starting_spots: Array[Vector2] = [grum.spot, pip.spot, bramble.spot]
+	grum.intent = "social"
 	pip.intent = "social"
-	himp.spot = GladeWorld.LANDMARKS.stump
+	grum.spot = GladeWorld.LANDMARKS.stump
 	pip.spot = GladeWorld.LANDMARKS.stump
 	world.minute = 2 * DAY + 600
 	world.last_social = world.minute - 46
 	world._check_social()
-	_check(world.shared_path_project.stage == 0 and world.shared_path_project.pair == ["himp", "pip"],
+	_check(world.shared_path_project.stage == 0 and world.shared_path_project.pair == ["grum", "pip"],
 		"only a confirmed real stump meeting creates the pending project")
 	world.minute += 60
 	world.last_social = world.minute - 46
 	world._check_social()
 	_check(world.shared_path_project.stage == 0, "a second same-day meeting does not start progress")
-	himp.intent = "forage"
+	grum.intent = "forage"
 	pip.intent = "forage"
-	himp.spot = GladeWorld.LANDMARKS.home
+	grum.spot = GladeWorld.LANDMARKS.home
 	pip.spot = GladeWorld.LANDMARKS.home
 	bramble.intent = "social"
-	var moss: GladeResident = world.cast[3]
+	var moss: GladeResident = world._conversation_resident("moss")
 	moss.intent = "social"
 	bramble.spot = GladeWorld.LANDMARKS.stump
 	moss.spot = GladeWorld.LANDMARKS.stump
@@ -100,37 +100,37 @@ func _check_real_meetings_and_saves() -> void:
 	bramble.spot = GladeWorld.LANDMARKS.home
 	moss.intent = "forage"
 	moss.spot = GladeWorld.LANDMARKS.home
-	himp.intent = "social"
+	grum.intent = "social"
 	pip.intent = "social"
-	himp.spot = GladeWorld.LANDMARKS.stump
+	grum.spot = GladeWorld.LANDMARKS.stump
 	pip.spot = GladeWorld.LANDMARKS.stump
 	world.minute = 4 * DAY + 600
 	world.last_social = world.minute - 46
 	world._check_social()
 	_check(world.shared_path_project.stage == 1 and world.shared_path_project.start_day == 4,
 		"the locked pair starts its project only on their later-day real meeting")
-	_check(himp.hunger == starting_hunger[0] and pip.hunger == starting_hunger[1]
-		and bramble.hunger == starting_hunger[2] and himp.intent == "social"
-		and pip.intent == "social" and himp.spot == GladeWorld.LANDMARKS.stump
+	_check(grum.hunger == starting_hunger[0] and pip.hunger == starting_hunger[1]
+		and bramble.hunger == starting_hunger[2] and grum.intent == "social"
+		and pip.intent == "social" and grum.spot == GladeWorld.LANDMARKS.stump
 		and pip.spot == GladeWorld.LANDMARKS.stump and bramble.spot == starting_spots[2],
 		"project tracking does not change resident needs, intent, or routing positions")
 	_check(world.persist(), "save the active shared path project")
 	var saved: Dictionary = world.journal.read("world")
 	_check(saved.get("shared_path_project", {}).get("stage", 0) == 1
-		and saved.shared_path_project.pair == ["himp", "pip"], "save contains active pair and stage")
+		and saved.shared_path_project.pair == ["grum", "pip"], "save contains active pair and stage")
 	var reopened := WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
 	_check(reopened.shared_path_project.stage == 1 and reopened.shared_path_project.last_progress_day == 4,
 		"save and reopen preserve bounded progress")
-	_check(not reopened.shared_path_project_system.observe_meeting(["himp", "pip"], 4,
+	_check(not reopened.shared_path_project_system.observe_meeting(["grum", "pip"], 4,
 		reopened.shared_path_project), "reopened same-day meeting cannot duplicate progress")
 	reopened.minute = 5 * DAY + 600
 	reopened.last_social = reopened.minute - 46
-	reopened.cast[0].intent = "social"
-	reopened.cast[1].intent = "social"
-	reopened.cast[0].spot = GladeWorld.LANDMARKS.stump
-	reopened.cast[1].spot = GladeWorld.LANDMARKS.stump
+	reopened._conversation_resident("grum").intent = "social"
+	reopened._conversation_resident("pip").intent = "social"
+	reopened._conversation_resident("grum").spot = GladeWorld.LANDMARKS.stump
+	reopened._conversation_resident("pip").spot = GladeWorld.LANDMARKS.stump
 	reopened._check_social()
 	_check(reopened.shared_path_project.stage == 2 and reopened.shared_path_project.last_progress_day == 5,
 		"reopened project advances from a later-day real meeting")

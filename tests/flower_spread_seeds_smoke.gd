@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _check_routine_arrival_and_rate_limit() -> void:
 	var directory := _directory("flower-spread-seeds")
 	var world := _open_world(directory)
-	var pip: GladeResident = world.cast[1]
+	var pip: GladeResident = world._conversation_resident("pip")
 	var endpoint: Vector2 = WORLD.LANDMARKS.flower_opening
 	var flower_path: PackedVector2Array = world.map_grid.get_point_path(
 		world._cell(pip.spot), world._cell(endpoint))
@@ -65,7 +65,7 @@ func _check_routine_arrival_and_rate_limit() -> void:
 	check(world.journal.write("world", save), "test ages the resident save for bounded catch-up")
 	world.free()
 	var reopened := _open_world(directory)
-	pip = reopened.cast[1]
+	pip = reopened._conversation_resident("pip")
 	check(reopened.minute - saved_minute == WORLD.DAY
 		and reopened.flower_stewardship.stage == 1
 		and reopened.flower_stewardship.last_transition_day == 3,
@@ -90,7 +90,7 @@ func _check_routine_arrival_and_rate_limit() -> void:
 	check(reopened.flower_stewardship.stage == 2
 		and _event_count(reopened, "Pip spread seeds in the Flower Opening.") == events_before_second + 1,
 		"a second successful arrival observes the helper's rate limit and records once")
-	var not_pip: GladeResident = reopened.cast[2]
+	var not_pip: GladeResident = reopened._conversation_resident("moss")
 	not_pip.spot = endpoint
 	not_pip.intent = "spread_seeds"
 	reopened.minute = 9 * WORLD.DAY + 8 * 60

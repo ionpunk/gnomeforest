@@ -1506,7 +1506,7 @@ func _fill_note_recipients() -> void:
 
 func _selected_note_recipient() -> String:
 	if note_recipient == null or note_recipient.selected < 0 or note_recipient.item_count == 0:
-		return "himp"
+		return GladeWorld.POST_KEEPER
 	return str(note_recipient.get_item_metadata(note_recipient.selected))
 
 func _note_recipient_changed(_index: int) -> void:

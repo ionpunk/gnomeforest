@@ -13,12 +13,12 @@ func _run() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var himp: GladeResident = world.cast[0]
+	var alder: GladeResident = world._conversation_resident("alder")
 	world.minute = 22 * 60
-	himp.spot = GladeWorld.LANDMARKS.home
-	himp.position = himp.spot
-	himp.intent = "rest"
-	himp.until = world.minute - 1
+	alder.spot = GladeWorld.LANDMARKS.home
+	alder.position = alder.spot
+	alder.intent = ""
+	alder.until = world.minute - 1
 	var first_text := "The moss beside the trail was bright."
 	var second_text := "I saw the brook catch the evening light."
 	check(world.leave_note(first_text), "save the first unread note")
@@ -28,38 +28,38 @@ func _run() -> void:
 	var second_minute := int(world.notes[1].minute)
 
 	world.advance()
-	check(not world.notes[0].read and not world.notes[1].read and himp.intent == "rest",
-		"the local routine does not read mail or interrupt Himp's rest")
-	var request: Dictionary = world.perception(false)[0]
+	check(not world.notes[0].read and not world.notes[1].read and alder.intent == "",
+		"the local routine does not read mail for Alder")
+	var request: Dictionary = _request_for(world, "alder")
 	var mailbox: Dictionary = request.get("mailbox", {})
 	check(mailbox.get("unread_count") == 2 and mailbox.get("oldest_unread_day") == 1,
-		"Himp's facts include unread count and the oldest message day")
+		"Alder's facts include unread count and the oldest message day")
 	check(request.get("offered_actions", []).has("read"),
-		"the mailbox action is offered while Himp is resting at night")
+		"the mailbox action is offered while Alder is idle at night")
 	check(not JSON.stringify(request).contains(first_text)
 		and not JSON.stringify(request).contains(second_text),
 		"unread note text stays private in inference context")
 
 	var post_cell := world._cell(GladeWorld.LANDMARKS.post)
 	world.map_grid.set_point_solid(post_cell, true)
-	var unreachable_context: Dictionary = world.perception(false)[0]
+	var unreachable_context: Dictionary = _request_for(world, "alder")
 	check(not unreachable_context.get("offered_actions", []).has("read")
-		and not world._can_do(himp, "read"),
+		and not world._can_do(alder, "read"),
 		"an unreachable post is not offered as a mailbox action")
-	world.apply_thoughts({"himp": {"thought": "A note may be waiting.", "action": "read"}},
-		{}, {"himp": request})
-	check(himp.intent == "rest" and world.notes[0].read == false and world.notes[1].read == false,
+	world.apply_thoughts({"alder": {"thought": "A note may be waiting.", "action": "read"}},
+		{}, {"alder": request})
+	check(alder.intent == "" and world.notes[0].read == false and world.notes[1].read == false,
 		"a stale read proposal is rejected when the current route is blocked")
 	world.map_grid.set_point_solid(post_cell, false)
 
-	request = world.perception(false)[0]
-	world.apply_thoughts({"himp": {"thought": "I should visit the letter post.", "action": "read"}},
-		{}, {"himp": request})
-	check(himp.intent == "read" and himp.goal_target == "post"
-		and not himp.trail.is_empty() and himp.trail.back() == GladeWorld.LANDMARKS.post,
-		"a validated proposal routes Himp to the post using the navigation path")
+	request = _request_for(world, "alder")
+	world.apply_thoughts({"alder": {"thought": "I should visit the letter post.", "action": "read"}},
+		{}, {"alder": request})
+	check(alder.intent == "read" and alder.goal_target == "post"
+		and not alder.trail.is_empty() and alder.trail.back() == GladeWorld.LANDMARKS.post,
+		"a validated proposal routes Alder to the post using the navigation path")
 	check(not world.notes[0].read and not world.notes[1].read,
-		"mail remains unread while Himp is travelling")
+		"mail remains unread while Alder is travelling")
 	for tick in 64:
 		world.advance()
 		if world.notes[0].read:
@@ -82,26 +82,26 @@ func _run() -> void:
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
 	reopened.set_process(false)
-	var reopened_himp: GladeResident = reopened.cast[0]
+	var reopened_alder: GladeResident = reopened._conversation_resident("alder")
 	check(reopened.notes.size() == 2 and reopened.notes[0].read and not reopened.notes[1].read
 		and reopened.notes[0].text == first_text and reopened.notes[1].text == second_text
 		and str(reopened.notes[0].get("reply", "")).is_empty(),
 		"read, unread, and complete note history survive reopening with no authored reply")
-	reopened_himp.spot = GladeWorld.LANDMARKS.home
-	reopened_himp.position = reopened_himp.spot
-	reopened_himp.trail.clear()
-	reopened_himp.intent = "rest"
-	reopened_himp.goal_activity = "rest"
-	reopened_himp.goal_target = "home"
-	reopened_himp.hunger = 24.0
-	reopened_himp.until = reopened.minute - 1
-	var reopened_request: Dictionary = reopened.perception(false)[0]
+	reopened_alder.spot = GladeWorld.LANDMARKS.home
+	reopened_alder.position = reopened_alder.spot
+	reopened_alder.trail.clear()
+	reopened_alder.intent = ""
+	reopened_alder.goal_activity = ""
+	reopened_alder.goal_target = ""
+	reopened_alder.hunger = 24.0
+	reopened_alder.until = reopened.minute - 1
+	var reopened_request: Dictionary = _request_for(reopened, "alder")
 	check(reopened_request.mailbox.unread_count == 1
 		and reopened_request.offered_actions.has("read"),
 		"reopened unread mail remains actionable")
 	reopened.apply_thoughts(
-		{"himp": {"thought": "There is one more note to read.", "action": "read"}},
-		{}, {"himp": reopened_request})
+		{"alder": {"thought": "There is one more note to read.", "action": "read"}},
+		{}, {"alder": reopened_request})
 	for tick in 64:
 		reopened.advance()
 		if reopened.notes[1].read:
@@ -111,8 +111,8 @@ func _run() -> void:
 		"the next proposal reads the next message without rewriting its history")
 	var events_after_read := reopened.events.size()
 	reopened.apply_thoughts(
-		{"himp": {"thought": "There is one more note to read.", "action": "read"}},
-		{}, {"himp": reopened_request})
+		{"alder": {"thought": "There is one more note to read.", "action": "read"}},
+		{}, {"alder": reopened_request})
 	check(reopened.events.size() == events_after_read and reopened.notes[1].read,
 		"a stale repeat proposal cannot read the same message again")
 	check(reopened.persist(), "persist the fully read mailbox")
@@ -120,6 +120,12 @@ func _run() -> void:
 
 	print("Mailbox suggestion smoke: %d failed" % failures)
 	quit(1 if failures > 0 else 0)
+
+func _request_for(world: GladeWorld, id: String) -> Dictionary:
+	for entry: Dictionary in world.perception(false):
+		if entry.get("id") == id:
+			return entry
+	return {}
 
 func check(condition: bool, label: String) -> void:
 	if condition:
