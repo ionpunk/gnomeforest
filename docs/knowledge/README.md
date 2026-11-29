@@ -10,6 +10,7 @@ Use this folder for durable technical knowledge that should survive individual i
 - [Resident inventory contract](resident-inventory.md): item definitions, slots, use validation, persistence, and the GNOME-97 boundary.
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
 - [Scenery depth and weather impacts](scenery-depth.md): proposed feet-based sorting, foreground fades, and impact surfaces.
+- [Thought freshness](thought-freshness.md): fresh, repeated, partial and failed outcomes per resident per inference cycle.
 - [Gotchas](gotchas.md): verified pitfalls, causes, and practical fixes.
 - [Decisions](../decisions/README.md): cross-cutting choices and their rationale.
 

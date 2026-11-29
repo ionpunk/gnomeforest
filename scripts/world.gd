@@ -1843,14 +1843,17 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 	for actor in cast:
 		if not requests.is_empty() and not requests.has(actor.id):
 			continue
-		var outcome := {"resident": actor.id, "applied": false, "result": "rejected", "reason": ""}
+		var outcome := {"resident": actor.id, "applied": false, "result": "rejected", "reason": "",
+			"freshness": ""}
 		outcomes.append(outcome)
 		if not batch.has(actor.id):
+			outcome.freshness = "failed"
 			outcome.result = "missing"
 			outcome.reason = "No response entry for this resident"
 			continue
 		var entry: Variant = batch.get(actor.id)
 		if not entry is Dictionary or not entry.get("thought", "") is String:
+			outcome.freshness = "failed"
 			outcome.reason = "Expected an object with a string thought"
 			continue
 		var request: Dictionary = requests.get(actor.id, {})
@@ -1861,8 +1864,17 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
 		# Reject only a thought made entirely of earlier sentences. When some wording is new, keep the
 		# whole thought so it reads naturally instead of as a trimmed fragment.
-		if _remove_recent_thought_sentences(actor, thought_text).is_empty():
+		var new_wording := _remove_recent_thought_sentences(actor, thought_text)
+		if new_wording.is_empty():
 			thought_text = ""
+		# Fresh: every sentence is new. Partial: some sentences repeated earlier ones. Repeated: all did.
+		# A reply that is only stale because the world moved on is not judged either way.
+		if thought_text.is_empty():
+			outcome.freshness = "repeated"
+		elif new_wording.length() < thought_text.length():
+			outcome.freshness = "partial"
+		else:
+			outcome.freshness = "fresh"
 		if not thought_text.is_empty() and (request.is_empty() or _thought_request_is_current(actor, request)):
 			_set_thought(actor, thought_text)
 			applied += 1
@@ -1873,6 +1885,7 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		elif thought_text.is_empty():
 			outcome.reason = "Thought was empty or repeated recent sentences"
 		else:
+			outcome.freshness = ""
 			outcome.reason = "Resident state changed while inference was running"
 		var allowed: Array = request.get("offered_actions", offered.get(actor.id, []))
 		var goal: Variant = entry.get("goal")

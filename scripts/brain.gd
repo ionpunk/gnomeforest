@@ -56,6 +56,9 @@ var _full_context: Array[Dictionary] = []
 var _first_thoughts: Dictionary = {}
 var _retrying := false
 var _retry_count := 0
+var _repeat_texts: Dictionary = {}
+# Residents whose retry gave nothing new, so their first (repeated) answer was kept.
+var kept_first_answer: Array[String] = []
 const MAX_RETRIES := 2
 var retry_repeated_thoughts := true
 var _trace_prompt := ""
@@ -106,6 +109,8 @@ func request_thoughts(context: Array[Dictionary]) -> bool:
 	_first_thoughts = {}
 	_retrying = false
 	_retry_count = 0
+	_repeat_texts = {}
+	kept_first_answer = []
 	_trace_prompt = ""
 	_trace_response = ""
 	_trace_sensitive_prompt_values.clear()
@@ -332,6 +337,11 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 	_finish_thoughts(thoughts)
 
 func _finish_thoughts(thoughts: Dictionary) -> void:
+	kept_first_answer = []
+	for resident_id: Variant in _repeat_texts:
+		var final_entry: Variant = thoughts.get(resident_id)
+		if final_entry is Dictionary and str(final_entry.get("thought", "")) == _repeat_texts[resident_id]:
+			kept_first_answer.append(str(resident_id))
 	_trace_response = JSON.stringify(thoughts, "  ")
 	in_flight = false
 	available = false
@@ -372,6 +382,9 @@ func _thought_sentences(text: String) -> Array[String]:
 func _start_retry(thoughts: Dictionary, repeats: Array[String]) -> void:
 
 	_first_thoughts = thoughts
+	for resident_id in repeats:
+		if not _repeat_texts.has(resident_id):
+			_repeat_texts[resident_id] = str(thoughts[resident_id].get("thought", ""))
 	_retrying = true
 	_retry_count += 1
 	var subset: Array[Dictionary] = []
@@ -416,8 +429,10 @@ func report_resident_update(outcomes: Array[Dictionary]) -> void:
 			if not bool(outcome.get("applied", false)):
 				result = "action applied"
 			reason += "; accepted " + str(outcome.action)
-		details.append("%s: %s%s" % [resident_id, result,
-			" (%s)" % reason if not reason.is_empty() else ""])
+		var freshness := str(outcome.get("freshness", ""))
+		details.append("%s: %s%s%s" % [resident_id, result,
+			" (%s)" % reason if not reason.is_empty() else "",
+			" [%s]" % freshness if not freshness.is_empty() else ""])
 	available = applied > 0 or actions > 0
 	var source := active_source
 	var summary := "Resident update: %d/%d thoughts applied." % [applied, outcomes.size()]
