@@ -4,7 +4,6 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
-- [ ] **Smoke tests still failing on main (2026-11-28 run: 81 pass, 11 fail; resident group fixed since, 6 left).** Fixed today: tall_grass, conversation_topic_ui, movable_world_items, ridge_cairn_clue, shared_path_completion_memory, weather_memories, habitat_residents, resident_navigation, and the resident group (mailbox_suggestion, resident_inventory, resident_schedule, resident_suggestion, resident_trace_ledger). Still failing: `expanded_pond`, `fernlight_grove` (offline walks and route saves), `root_nook`, `shadow` (Scratchy/Wolfy/Rowan cast visibility), `moss_sprite` (walk-animation checks use the old spot-based stepping), `owl_schedule` (catch-up save/reopen). The first five pass on the old base 7d2c386, so they came in with the 55 reinstated GnomeWorld commits. `habitat_residents` reuses a fixed save folder and fails on reruns until it is cleared.
 - [ ] **More context facts for thoughts.** Surroundings now give density words and close-by things ([docs](docs/knowledge/situational-awareness.md)). Still thin: events, weather changes, neighbours' activity, items. Add each as an awareness source or context field. Re-run the live cycle check after.
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
@@ -41,6 +40,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Smoke-test triage finished: every failing test was stale against current behaviour (distance-paced travel, tweened minimap, foreground-sorted root nook, ready-to-decide gate, new residents), plus one real bug (seasonal accents on tall grass) and the resident card width. habitat_residents now uses a per-run save folder. Follow-up idea: a deterministic clock for reopen catch-up tests.
 - [x] 2026-11-28 Tree sprite chooser (#201): right-click a tree to pick between candidates in `art/trees/candidates/<kind>/` (kind = atlas slot), choice kept in `user://tree_art_choices.json`; "Reject look" moves the file to `rejected/` after confirming. No tree candidates exist yet. Kevin to decide: per-slot or per-tree folders, and whether an empty menu should show.
 - [x] 2026-11-28 Resident smoke tests fixed (suggestion, mailbox, inventory, schedule, trace ledger): tests updated for the ready-to-decide gate; resident card widened from 410 to 482 px so all six tabs are reachable (Kevin to confirm).
 - [x] 2026-11-28 Goal ledger data layer: `scripts/goal_ledger.gd`, six goals in `resources/goals/core/`, shortlist of 8 per resident, scales to 500+ goals; not wired into the prompt yet. Trait-bias table and open questions in [goal-ledger.md](docs/knowledge/goal-ledger.md) for Kevin.
