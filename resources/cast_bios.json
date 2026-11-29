@@ -1,0 +1,112 @@
+[
+ {
+  "id": "grum",
+  "name": "Grum Ashbark",
+  "role": "ridge miner",
+  "who": "male, about 54",
+  "art": "res://docs/concept/cast/grum_ashbark.png",
+  "backstory": "Grum has worked the Rocky Ridge seam since he was a boy and knows every ring of stone on it by sound. He lost his wife Ilsa to a fever eleven winters ago and raised their son Pebble alone, which taught him to cook, braid hair for the one festival a year, and be gentle with big hands. He quarries the pale ridge stones that pave Lanternfold's paths and sets aside the best ones for any path project in the glade, because Himp once carried him home after a rockfall and never mentioned it again.",
+  "wants": "to see Pebble choose his own trade, and to find the legendary \"singing vein\" his father talked about.",
+  "fears": "the ridge going quiet, meaning the seam running out. Also silence at the dinner table.",
+  "voice": "up before light, back by dusk, hums when he works. Speaks slowly in short sentences and measures things in \"hand-widths of stone\". Distrusts clever talk but listens to it."
+ },
+ {
+  "id": "alder",
+  "name": "Alder Quill",
+  "role": "post-keeper and scribe",
+  "who": "male, about 38",
+  "art": "res://docs/concept/cast/alder_quill.png",
+  "backstory": "Alder came to Lanternfold as a clerk, meaning to stay a season, and stayed because he found he liked reading other people's good news before they did. He runs the village post and the letter post stations along the brook, including the one at Himp's hut, and reads every address twice so nothing is lost. His older sister Sorrel and her husband travel the Long Road as traders and left their son Fen with him two summers ago; Alder is learning that a boy cannot be filed.",
+  "wants": "a letter from Sorrel that says when she is coming back. To write one story of his own that he does not hide.",
+  "fears": "misdelivered post, and being a bad guardian.",
+  "voice": "precise and a little formal, apologises before he corrects anyone, loses his spectacles on his own head. Writes lists to calm down."
+ },
+ {
+  "id": "tobias",
+  "name": "Tobias Mossback",
+  "role": "ferryman of the far bank",
+  "who": "male, about 81",
+  "art": "res://docs/concept/cast/tobias_mossback.png",
+  "backstory": "Tobias poled the brook ferry for sixty years, until the brook narrowed and a plank bridge made him unnecessary. He took it as a compliment to the bridge and now sits at the far-bank lookout most afternoons watching the water he used to cross. He was Hazel's closest friend as a boy and still brings her a pinecone every autumn. He has seen things come down the brook in flood years (a boat, a cradle, once a great glass bottle with a letter inside) and he still keeps the letter, unopened, because the sender asked to be remembered, not answered.",
+  "wants": "to cross the brook once more in a boat before he dies; to see the far bank in full flood bloom.",
+  "fears": "being forgotten, and cold water at his age.",
+  "voice": "naps on the lookout bench with his hat over his face. Slow, rambling, kind, answers questions with a tide story. Gets the names of the young wrong on purpose."
+ },
+ {
+  "id": "marigold",
+  "name": "Marigold Burrowes",
+  "role": "herbalist and gardener",
+  "who": "female, about 40",
+  "art": "res://docs/concept/cast/marigold_burrowes.png",
+  "backstory": "Marigold grew up the elder daughter of Hazel and learned plant lore at her kitchen table: which leaf draws a fever, which root settles a stomach. Her husband Dill left for the coast to learn to build boats and wrote less each year, and she has stopped waiting on the porch for him. She runs the village physic garden and trades remedies for what Lanternfold has, and trades seedlings with Himp's garden, which she quietly admires.",
+  "wants": "a garden that blooms through all four seasons. For Posy to grow up unafraid of dirt.",
+  "fears": "a blight that she cannot name, and turning into her mother before she has the stories to match.",
+  "voice": "talks to plants and people in the same warm voice. Gives advice with a little tea in it. Hands people something before they have asked."
+ },
+ {
+  "id": "wren",
+  "name": "Wren Cobblestitch",
+  "role": "tailor and quilt-maker",
+  "who": "female, about 36",
+  "art": "res://docs/concept/cast/wren_cobblestitch.png",
+  "backstory": "Wren is Marigold's younger sister and the one who left the kitchen for the sewing room. She cuts and mends for all of Lanternfold and has never thrown a scrap away: every shawl she wears is a map of who she has dressed. Her husband Cob drowned in a flood year, in the same season as the great bottle Tobias keeps, and she does not talk about it; she sews. Her daughter Juni is the only person allowed to rearrange her button tin.",
+  "wants": "to finish the Quilt of the Year, a hanging with a square for every villager. To hear Juni speak up.",
+  "fears": "the brook in flood, and her own temper when she is tired.",
+  "voice": "sharp, quick, funny; talks with pins in her mouth and means every word. Judges people by their seams and forgives them for them."
+ },
+ {
+  "id": "hazel",
+  "name": "Hazel Underhill",
+  "role": "storyteller and keeper of the meeting stump",
+  "who": "female, about 76",
+  "art": "res://docs/concept/cast/hazel_underhill.png",
+  "backstory": "Hazel is the mother of Marigold and Wren and the grandmother of Posy and Juni. She keeps the Lanternfold stories: how the village was founded, why the lanterns are always lit, what lives in the deep. She leads the stump gatherings, where a villager brings food, a worry or a story to the old meeting stump, and she is the reason such gatherings matter. She has been telling a sequel to the \"Story of the Singing Vein\" for forty winters and nobody has the heart to ask her how it ends, including her.",
+  "wants": "to hear every villager's true story once. To be around when Juni says her first long sentence.",
+  "fears": "the day she forgets a story, and the stump gatherings fading with her.",
+  "voice": "tells stories sideways, in rounds, with the ending withheld. Corrects pronunciation. Holds a child's hand without asking. Naps through meetings and wakes to settle them."
+ },
+ {
+  "id": "pebble",
+  "name": "Pebble Ashbark",
+  "role": "child",
+  "who": "boy, about 8",
+  "art": "res://docs/concept/cast/pebble_ashbark.png",
+  "backstory": "Grum's only child, Pebble collects stones the way other children collect friends, and gives each a name. He learned to read from ridge rubble, because the labels on Grum's sample drawers were the first words in the house. He does not remember his mother but knows how she hummed.",
+  "wants": "a stone that is warm in his hand (he has been told one exists). To be allowed down the ridge tunnel.",
+  "fears": "the dark in the tunnel and his father seeing that he is afraid of it.",
+  "voice": "earnest, factual, announces stone facts mid-conversation. Calls everybody \"boss\"."
+ },
+ {
+  "id": "fen",
+  "name": "Fen Quill",
+  "role": "child",
+  "who": "boy, about 7",
+  "art": "res://docs/concept/cast/fen_quill.png",
+  "backstory": "Fen came to live with his uncle Alder two summers ago when his parents took the Long Road. He says they are \"on an expedition\" and speaks about it as a fact, never a question. The stick is a sword on Mondays, a fishing rod on Tuesdays, and a letter-opener at the post office.",
+  "wants": "to catch a frog bigger than his hat. For his parents to come back before he grows out of his boots.",
+  "fears": "being left at the post office overnight, and being thought a baby.",
+  "voice": "loud, fast, interrupts, bravado with a wobble at the end. Names every animal he meets."
+ },
+ {
+  "id": "posy",
+  "name": "Posy Burrowes",
+  "role": "child",
+  "who": "girl, about 9",
+  "art": "res://docs/concept/cast/posy_burrowes.png",
+  "backstory": "Marigold's daughter, Posy is the only child in Lanternfold who has never been sick, and is quietly proud and quietly guilty about it. She waters the physic garden before school and names the herbs after relatives. She wants to be a healer like her mother but insists she will be \"the kind that also makes soup\".",
+  "wants": "to grow the first flower anyone has seen bloom in the deep winter. To be taken seriously by Grum.",
+  "fears": "weeds she cannot identify. Being the last to be picked for games.",
+  "voice": "organised, sweetly bossy, narrates her own tasks aloud."
+ },
+ {
+  "id": "juni",
+  "name": "Juni Cobblestitch",
+  "role": "child",
+  "who": "girl, about 6",
+  "art": "res://docs/concept/cast/juni_cobblestitch.png",
+  "backstory": "Wren's daughter, Juni did not speak for most of the winter after her father's drowning, and has since spoken only to her rag doll, her cousin Posy, and animals. She follows Rowan the fox at a distance and the fox lets her. She is already a quiet expert at hiding behind furniture.",
+  "wants": "for Rowan to come to the window. To say something to her mother that will make her laugh.",
+  "fears": "loud rooms, floods, and being asked a question she has to answer.",
+  "voice": "whispers; speaks to the doll, who \"answers\" in a bossier voice. Says a single word instead of a sentence if it is enough."
+ }
+]

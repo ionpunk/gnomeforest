@@ -63,6 +63,7 @@ var resident_attributes: Dictionary[String, Label] = {}
 var resident_tabs: TabContainer
 var close_resident_button: Button
 var inventory_slots: Array[PanelContainer] = []
+var cast_carousel: CastCarousel
 var hunger_label: Label
 var hunger_bar: ProgressBar
 var need_bars: Dictionary[String, ProgressBar] = {}
@@ -311,7 +312,7 @@ func _build_ui() -> void:
 	hud.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	actions.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	actions.offset_left = -200
+	actions.offset_left = -280
 	actions.offset_right = -18
 	actions.offset_top = 18
 	journal_button = _button("Journal")
@@ -323,6 +324,12 @@ func _build_ui() -> void:
 	settings.pressed.connect(settings_panel.open)
 	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(settings)
+	var about_button := _button("About")
+	about_button.name = "AboutCharactersButton"
+	about_button.tooltip_text = "About the characters"
+	about_button.pressed.connect(_open_cast_carousel)
+	about_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_child(about_button)
 
 	info_panel = PanelContainer.new()
 	info_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1586,6 +1593,15 @@ func _scroll_history(event: InputEvent, scrollbar: VScrollBar) -> void:
 
 func _glade_day(minute: int) -> int:
 	return 1 + floori(float(minute) / GladeWorld.DAY)
+
+func _open_cast_carousel() -> void:
+	if cast_carousel == null:
+		cast_carousel = CastCarousel.new()
+		cast_carousel.add_theme_stylebox_override("panel", _box("#202d25", "#3c4c38", 14))
+		add_child(cast_carousel)
+		cast_carousel.setup(world, func(resident_index: int) -> Texture2D:
+			return portrait_buttons[resident_index].icon if resident_index < portrait_buttons.size() else null)
+	cast_carousel.open_carousel(world.cast[selected].id if resident_panel.visible and selected < world.cast.size() else "")
 
 func _build_note_history() -> void:
 	note_history = AcceptDialog.new()
