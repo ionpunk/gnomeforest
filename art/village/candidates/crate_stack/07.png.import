@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0ngake68cixn"
-path="res://.godot/imported/01.png-175e097beb9ba881f2bdd57a77f7eb33.ctex"
+uid="uid://c6qpkb8ctr16l"
+path="res://.godot/imported/07.png-167b40ab760b3cab442d2c6b4652b756.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/village/candidates/schoolroom_stump/01.png"
-dest_files=["res://.godot/imported/01.png-175e097beb9ba881f2bdd57a77f7eb33.ctex"]
+source_file="res://art/village/candidates/crate_stack/07.png"
+dest_files=["res://.godot/imported/07.png-167b40ab760b3cab442d2c6b4652b756.ctex"]
 
 [params]
 

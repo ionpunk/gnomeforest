@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nysk6lif3i7t"
-path="res://.godot/imported/04.png-430a82f3dd32c220dfc63277671bc5c4.ctex"
+uid="uid://cnfdfxmhsh3ya"
+path="res://.godot/imported/04.png-e03e023a77d5d1d2ca26830a851f8ea2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/village/candidates/pickaxe_rack/04.png"
-dest_files=["res://.godot/imported/04.png-430a82f3dd32c220dfc63277671bc5c4.ctex"]
+source_file="res://art/village/candidates/crate_stack/04.png"
+dest_files=["res://.godot/imported/04.png-e03e023a77d5d1d2ca26830a851f8ea2.ctex"]
 
 [params]
 

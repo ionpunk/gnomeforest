@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8mr7w7u3i3dh"
-path="res://.godot/imported/07.png-28274a86c31e69de89d49ad9e2259e76.ctex"
+uid="uid://dodw1fyg7e61n"
+path="res://.godot/imported/05.png-55335a0b6d91a4b766fc868f84f9bdc8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/village/candidates/stick_fort/07.png"
-dest_files=["res://.godot/imported/07.png-28274a86c31e69de89d49ad9e2259e76.ctex"]
+source_file="res://art/village/candidates/schoolroom_stump/05.png"
+dest_files=["res://.godot/imported/05.png-55335a0b6d91a4b766fc868f84f9bdc8.ctex"]
 
 [params]
 

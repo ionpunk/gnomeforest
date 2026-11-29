@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4klr6d75s54y"
-path="res://.godot/imported/06.png-95454775ddc50ab4eb2e0a6152e35c56.ctex"
+uid="uid://bb3yygumtrp5j"
+path="res://.godot/imported/02.png-65855f09fdc7242205d3daf088523840.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/village/candidates/slab_stack/06.png"
-dest_files=["res://.godot/imported/06.png-95454775ddc50ab4eb2e0a6152e35c56.ctex"]
+source_file="res://art/village/candidates/bakehouse/02.png"
+dest_files=["res://.godot/imported/02.png-65855f09fdc7242205d3daf088523840.ctex"]
 
 [params]
 

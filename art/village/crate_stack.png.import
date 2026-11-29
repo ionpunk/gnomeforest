@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4m022pd6867w"
-path="res://.godot/imported/02.png-a889da0c72719ebc8edc6a381f38bcd8.ctex"
+uid="uid://bd51ywl4t4vuh"
+path="res://.godot/imported/crate_stack.png-7dda7c605e85ca9e93f33d1b6dda36bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/village/candidates/stick_fort/02.png"
-dest_files=["res://.godot/imported/02.png-a889da0c72719ebc8edc6a381f38bcd8.ctex"]
+source_file="res://art/village/crate_stack.png"
+dest_files=["res://.godot/imported/crate_stack.png-7dda7c605e85ca9e93f33d1b6dda36bc.ctex"]
 
 [params]
 

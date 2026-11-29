@@ -59,14 +59,18 @@
   ]
  },
  "schoolroom_stump": {
-  "pick": "01",
+  "pick": "05",
   "candidates": [
-   "01"
+   "03",
+   "05",
+   "06"
   ]
  },
  "bakehouse": {
-  "pick": "05",
+  "pick": "02",
   "candidates": [
+   "02",
+   "04",
    "05"
   ]
  },
@@ -158,9 +162,9 @@
   ]
  },
  "pickaxe_rack": {
-  "pick": "04",
+  "pick": "05",
   "candidates": [
-   "04"
+   "05"
   ]
  },
  "pebble_shelf": {
@@ -241,10 +245,10 @@
   ]
  },
  "slab_stack": {
-  "pick": "06",
+  "pick": "04",
   "candidates": [
    "04",
-   "06"
+   "05"
   ]
  },
  "sorting_table": {
@@ -262,11 +266,9 @@
   ]
  },
  "stick_fort": {
-  "pick": "02",
+  "pick": "05",
   "candidates": [
-   "02",
-   "07",
-   "08"
+   "05"
   ]
  },
  "story_stump_ring": {
@@ -284,6 +286,13 @@
    "03",
    "04",
    "05"
+  ]
+ },
+ "crate_stack": {
+  "pick": "07",
+  "candidates": [
+   "04",
+   "07"
   ]
  }
 }
