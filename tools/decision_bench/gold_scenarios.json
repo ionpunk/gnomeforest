@@ -2,13 +2,13 @@
  "_status": "DRAFT gold for Kevin to review. expected = acceptable option ids; rationale = why. Judgment calls, not ground truth.",
  "scenarios": [
   {
-   "name": "himp hungry with ripe carrots",
+   "name": "hazel hungry with ripe carrots",
    "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 8.5,
    "weather": 0,
    "hunger": 70,
-   "at": "garden",
+   "at": "underhill_garden",
    "day": 0,
    "state": "idle",
    "flags": [
@@ -22,9 +22,9 @@
    "rationale": "Ripe carrots and hunger 70: harvesting is the direct fix; berries at the patch are an acceptable alternative."
   },
   {
-   "name": "himp unread note at the post",
+   "name": "alder unread note at the post",
    "kind": "action",
-   "resident": "himp",
+   "resident": "alder",
    "hour": 9.5,
    "weather": 0,
    "hunger": 15,
@@ -41,9 +41,9 @@
    "rationale": "An unread visitor note is waiting and the resident is fed and standing at the post; reading it is the obvious next step."
   },
   {
-   "name": "himp very hungry berries available",
+   "name": "hazel very hungry berries available",
    "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 12.0,
    "weather": 0,
    "hunger": 85,
@@ -58,47 +58,47 @@
    "rationale": "Very hungry (85) and standing at the berry patch with berries available; nothing else addresses hunger."
   },
   {
-   "name": "himp late night rest",
+   "name": "hazel late night rest",
    "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 22.75,
    "weather": 0,
    "hunger": 20,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "idle",
    "flags": [],
    "decoys": 3,
    "expected": [
-    "rest"
+    "den"
    ],
-   "rationale": "Late night; resting at the hut is the only valid option and the right one."
+   "rationale": "Late night; resting at home is the only valid option and the right one."
   },
   {
-   "name": "himp tired evening somewhat hungry",
+   "name": "hazel tired evening somewhat hungry",
    "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 21.5,
    "weather": 0,
    "hunger": 60,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "idle",
    "flags": [],
    "decoys": 6,
    "expected": [
-    "rest"
+    "den"
    ],
    "rationale": "Evening, window closed for everything except rest; resting is the only valid option."
   },
   {
-   "name": "himp drizzle morning tending",
+   "name": "marigold drizzle morning seed sorting",
    "kind": "action",
-   "resident": "himp",
+   "resident": "marigold",
    "hour": 10.0,
    "weather": 2,
    "hunger": 15,
-   "at": "garden",
+   "at": "burrowes_garden",
    "day": 0,
    "state": "idle",
    "flags": [],
@@ -110,13 +110,13 @@
    "rationale": "Fed gnome at the garden in the morning; garden work fits a conscientious gnome. Drizzle does not stop his usual routine."
   },
   {
-   "name": "himp bonded neighbour midday",
+   "name": "grum bonded neighbour midday",
    "kind": "action",
-   "resident": "himp",
+   "resident": "grum",
    "hour": 14.0,
    "weather": 0,
    "hunger": 25,
-   "at": "home",
+   "at": "ashbark_door",
    "day": 0,
    "state": "idle",
    "flags": [
@@ -131,44 +131,26 @@
    "rationale": "Daytime, fed, with a familiar neighbour: quarrying, visiting the stump or tending the garden are all in character."
   },
   {
-   "name": "himp flute afternoon",
+   "name": "hazel resting at 03:00",
    "kind": "action",
-   "resident": "himp",
-   "hour": 16.5,
-   "weather": 0,
-   "hunger": 20,
-   "at": "stump",
-   "day": 1,
-   "state": "idle",
-   "flags": [],
-   "decoys": 6,
-   "expected": [
-    "flute",
-    "social"
-   ],
-   "rationale": "The flute window opens on this day at the stump; the gnome is fed, so playing or visiting company both fit."
-  },
-  {
-   "name": "himp resting at 03:00",
-   "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 3.0,
    "weather": 0,
    "hunger": 20,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "resting",
    "flags": [],
    "decoys": 3,
    "expected": [
-    "rest"
+    "den"
    ],
    "rationale": "Asleep hours and already resting; rest is the only valid option."
   },
   {
-   "name": "himp carrying ridge stone",
+   "name": "grum carrying ridge stone",
    "kind": "action",
-   "resident": "himp",
+   "resident": "grum",
    "hour": 11.0,
    "weather": 0,
    "hunger": 20,
@@ -188,39 +170,19 @@
    "rationale": "Daytime, fed, bonded neighbour, and a stone already carried; more quarrying, garden work or company are reasonable. lay_ridge_stone is not valid yet (shared path state)."
   },
   {
-   "name": "himp acorn by the post",
+   "name": "hazel hungry in the small hours",
    "kind": "action",
-   "resident": "himp",
-   "hour": 8.5,
-   "weather": 0,
-   "hunger": 20,
-   "at": "post",
-   "day": 0,
-   "state": "idle",
-   "flags": [
-    "acorn"
-   ],
-   "decoys": 6,
-   "expected": [
-    "read",
-    "garden"
-   ],
-   "rationale": "An acorn was left beside the letter post, which the gnome is standing at; checking the post is the natural reaction, garden work is a fine alternative."
-  },
-  {
-   "name": "himp hungry in the small hours",
-   "kind": "action",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 0.5,
    "weather": 0,
    "hunger": 90,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "idle",
    "flags": [],
    "decoys": 3,
    "expected": [
-    "rest"
+    "den"
    ],
    "rationale": "Small hours: only rest is valid even though hunger is 90; the world rejects every other option."
   },
@@ -689,13 +651,13 @@
    "rationale": "Fed fish; swimming or resting are fine, feeding is not needed."
   },
   {
-   "name": "ledger himp unread note",
+   "name": "ledger alder unread note",
    "kind": "ledger",
-   "resident": "himp",
+   "resident": "alder",
    "hour": 10.0,
    "weather": 0,
    "hunger": 20,
-   "at": "home",
+   "at": "quill_door",
    "day": 0,
    "state": "idle",
    "flags": [
@@ -703,19 +665,18 @@
    ],
    "decoys": 3,
    "expected": [
-    "core.visit_mailbox",
-    "core.tend_garden"
+    "core.visit_mailbox"
    ],
    "rationale": "Unread note and a fed, conscientious gnome in daylight: the mailbox first, the garden is a good alternative."
   },
   {
-   "name": "ledger himp hungry",
+   "name": "ledger hazel hungry",
    "kind": "ledger",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 12.0,
    "weather": 0,
    "hunger": 80,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "idle",
    "flags": [],
@@ -743,13 +704,13 @@
    "rationale": "A sociable, fed rabbit at midday; the stump goal fits (rest by the pond is not needed)."
   },
   {
-   "name": "ledger himp night",
+   "name": "ledger hazel night",
    "kind": "ledger",
-   "resident": "himp",
+   "resident": "hazel",
    "hour": 23.0,
    "weather": 0,
    "hunger": 20,
-   "at": "home",
+   "at": "underhill_door",
    "day": 0,
    "state": "idle",
    "flags": [],

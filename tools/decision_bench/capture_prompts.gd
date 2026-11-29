@@ -25,7 +25,7 @@ const HUNGERS := [8, 20, 35, 50, 65, 80, 95]
 const DECOY_COUNTS := [0, 0, 2, 4, 8, 14, 22]
 const SPOTS := ["home", "garden", "berries", "clover", "stump", "post", "brook", "den", "fern",
 	"pond_shore", "marsh", "mine", "lookout", "flower_opening", "ridge_cairn"]
-const RESIDENT_WEIGHTS := {"himp": 5, "pip": 3, "bramble": 2, "moss": 2, "owl": 3, "scratchy": 1,
+const RESIDENT_WEIGHTS := {"alder": 4, "grum": 3, "marigold": 3, "hazel": 2, "pebble": 1, "pip": 3, "bramble": 2, "moss": 2, "owl": 3, "scratchy": 1,
 	"wolfy": 1, "rowan": 1, "ripple": 1}
 const STATES := ["idle", "idle", "idle", "busy", "resting"]
 const QUESTION := "What should this resident do next?"
@@ -148,10 +148,9 @@ func _reset_world() -> void:
 	world.foods = {"berries": 4, "clover": 4}
 	world.notes.clear()
 	world.visitor_tree_rustle = {}
-	world.has_visitor_acorn = false
-	world.garden_plot_growth = [0, 0, 0]
+	for garden_key: String in world.homestead_gardens.keys():
+		world.homestead_gardens.lifecycle(garden_key).sync_growth_stages([0, 0, 0])
 	world.last_social = -120
-	world.last_flute_day = -1
 	world.last_mine_work_day = -1
 	world.last_western_visit_day = -1
 	world.last_lookout_visit_day = -1
@@ -189,9 +188,9 @@ func _apply_scenario(spec: Dictionary) -> GladeResident:
 	if flags.has("clover_empty"):
 		world.foods.clover = 0
 	if flags.has("carrot_ready"):
-		world.garden_plot_growth = [WORLD.CARROT_TENDINGS, WORLD.CARROT_TENDINGS, 1]
-	if flags.has("acorn"):
-		world.has_visitor_acorn = true
+		var ripe_key: String = world._garden_key(actor)
+		if not ripe_key.is_empty():
+			world.homestead_gardens.lifecycle(ripe_key).sync_growth_stages([GardenLifecycle.MAX_GROWTH_STAGE, GardenLifecycle.MAX_GROWTH_STAGE, 1])
 	if flags.has("rustle"):
 		world.visitor_tree_rustle = {"x": spot.x + 12.0, "y": spot.y, "minute": world.minute - 2,
 			"expires_at": world.minute + 40, "handled": false, "sequence": 3}
@@ -219,7 +218,7 @@ func _apply_scenario(spec: Dictionary) -> GladeResident:
 		actor.goal_target = busy_goal.target
 		actor.until = world.minute + 14
 	elif state == "resting":
-		actor.intent = "den" if actor.id != "himp" else "rest"
+		actor.intent = "den"
 		var rest_goal := SUGGESTION.goal_for(actor.intent, WORLD.ACTIONS, {})
 		actor.goal_activity = rest_goal.activity
 		actor.goal_target = rest_goal.target
@@ -237,8 +236,6 @@ func _action_validity(actor: GladeResident, action: String) -> Dictionary:
 		return {"valid": actor.ROUTINES.has(action), "reason": "" if actor.ROUTINES.has(action) else "not a pond routine"}
 	if not world._can_do(actor, action):
 		return {"valid": false, "reason": "the world rejects it right now (preconditions)"}
-	if not world._model_schedule_allows(actor, action):
-		return {"valid": false, "reason": "outside this resident's allowed hours"}
 	if not world._has_action_route(actor, action):
 		return {"valid": false, "reason": "no route from here"}
 	return {"valid": true, "reason": ""}
@@ -306,7 +303,7 @@ func _pick_weighted(weights: Dictionary) -> String:
 	return str(weights.keys()[0])
 
 func _random_spec(kind: String) -> Dictionary:
-	var resident_id := "himp" if kind == "ledger" and rng.randf() < 0.75 else _pick_weighted(RESIDENT_WEIGHTS)
+	var resident_id := "alder" if kind == "ledger" and rng.randf() < 0.75 else _pick_weighted(RESIDENT_WEIGHTS)
 	var spec := {"resident": resident_id, "hour": HOURS[rng.randi_range(0, HOURS.size() - 1)],
 		"weather": WEATHERS[rng.randi_range(0, WEATHERS.size() - 1)],
 		"hunger": HUNGERS[rng.randi_range(0, HUNGERS.size() - 1)],
@@ -440,11 +437,11 @@ func _ledger_context(actor: GladeResident) -> Dictionary:
 		"item_limits": {"packed_berry": 2, "clover_sprig": 2, "ridge_stone": 2},
 		"at_place": place, "places": WORLD.LANDMARKS.keys(), "minute": posmod(world.minute, WORLD.DAY),
 		"weather": weather,
-		"facts": {"garden.empty_bed": world.garden_lifecycle.next_empty_bed() >= 0,
-			"garden.ready_count": world.garden_ready_count(),
+		"facts": {"garden.empty_bed": world._garden_has_empty_bed_for(actor),
+			"garden.ready_count": world._garden_ready_for(actor),
 			"bond.familiar_neighbor": world._has_familiar_bond(actor),
 			"forage.berries_available": world.forage_ecology.available("berries", world.minute, world.foods),
-			"mailbox.unread": world._unread_note() >= 0},
+			"mailbox.unread": world._unread_note(actor.id) >= 0},
 		"last_done": {}, "done_today": {}}
 
 # Natural-language state for decision-style models (not the game's JSON prompt).
@@ -460,8 +457,7 @@ func _state_text(actor: GladeResident, context: Dictionary, kind: String) -> Str
 		for trait_name: String in personality:
 			parts.append("%s %d/5" % [trait_name, int(personality[trait_name])])
 		lines.append("Personality (1 low, 5 high): " + ", ".join(parts) + ".")
-	lines.append("Usual activities: %s. %s" % [str(context.get("character", {}).get("usual_activities", "")),
-		world.typical_schedule_hint(actor)])
+	lines.append("Usual activities: %s." % str(context.get("character", {}).get("usual_activities", "")))
 	lines.append("It is %s (%s), day %d, with %s." % [str(context.get("time", "")),
 		str(context.get("time_period", "")), int(context.get("day", 1)), str(context.get("weather", ""))])
 	lines.append("Hunger is %d out of 100 (%s)." % [int(needs.get("hunger", 0)), str(needs.get("hunger_level", ""))])
@@ -490,8 +486,6 @@ func _state_text(actor: GladeResident, context: Dictionary, kind: String) -> Str
 		lines.append("Letter post: %d unread note(s)." % int(context.mailbox.get("unread_count", 0)))
 	if not context.get("visitor_disturbance", {}).is_empty():
 		lines.append("A nearby tree just rustled after a visitor touched it.")
-	if world.has_visitor_acorn and actor.id == "himp":
-		lines.append("A small acorn sits beside the letter post.")
 	if kind == "ledger":
 		lines.append("Goals are multi-step intentions; pick the one that best fits now.")
 	return "\n".join(lines)
