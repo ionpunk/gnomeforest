@@ -83,7 +83,7 @@ const LANDMARKS := {
 	"burrowes_garden": Vector2(-272, 848)
 }
 const THOUGHT_LANDMARK_NAMES := {
-	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
+	"home": "old clearing", "garden": "garden", "berries": "berry patch",
 	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
@@ -111,7 +111,7 @@ const THOUGHT_LANDMARK_NAMES := {
 const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"]}
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
 const ACTIONS := {
-	"rest": ["home", "Resting at the hut", 85],
+	"rest": ["home", "Resting in the old clearing", 85],
 	"garden": ["garden", "Tending the garden", 23],
 	"sort_seeds": ["garden", "Sorting garden seeds", 20],
 	"harvest": ["garden", "Harvesting a carrot", 17],
@@ -264,7 +264,6 @@ var accumulator := 0.0
 var map_grid := AStarGrid2D.new()
 var journal := GladeJournal.new()
 var shade := CanvasModulate.new()
-var lantern_light := PointLight2D.new()
 var moonlight_light := PointLight2D.new()
 var save_ok := true
 var inference_available := true
@@ -283,7 +282,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	terrain.prop_feedback.interaction_feedback_requested.connect(_on_prop_interaction)
 	terrain.tall_grass.resident_brushed.connect(_on_tall_grass_brushed)
 	y_sort_enabled = true
-	terrain.prop_feedback.set_up_foreground(self, terrain.take_hut_sprite())
+	terrain.prop_feedback.set_up_foreground(self)
 	weather_cycle = WEATHER_CYCLE.new()
 	weather_cycle.name = "WeatherCycle"
 	add_child(weather_cycle)
@@ -304,22 +303,6 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	glow_texture.fill = GradientTexture2D.FILL_RADIAL
 	glow_texture.fill_from = Vector2(0.5, 0.5)
 	glow_texture.fill_to = Vector2(1.0, 0.5)
-	lantern_light.texture = glow_texture
-	lantern_light.texture_scale = 0.85
-	lantern_light.color = Color("#ffd28a")
-	lantern_light.energy = 0.0
-	lantern_light.shadow_enabled = true
-	lantern_light.shadow_color = Color(0.0, 0.0, 0.0, 0.70)
-	lantern_light.position = GLADE_TERRAIN.LANTERN_POSITION
-	add_child(lantern_light)
-	# The right wall backs the lamp and blocks its light across the hut interior.
-	var hut_wall := LightOccluder2D.new()
-	hut_wall.name = "HutLanternOccluder"
-	hut_wall.occluder = OccluderPolygon2D.new()
-	hut_wall.occluder.polygon = PackedVector2Array([
-		Vector2(143, 90), Vector2(155, 90), Vector2(155, 108), Vector2(143, 108),
-	])
-	add_child(hut_wall)
 	moonlight_light.texture = glow_texture
 	moonlight_light.texture_scale = 5.5
 	moonlight_light.color = Color("#a9c6ff")
@@ -1926,7 +1909,7 @@ func activity(actor: GladeResident) -> String:
 			"Resting at" if actor.intent == "den" else "Watching")
 		return "%s the %s" % [description, THOUGHT_LANDMARK_NAMES[habitat_target]]
 	if not actor.trail.is_empty():
-		var names := {"home":"the hut", "garden":"the garden", "post":"the letter post",
+		var names := {"home":"the old clearing", "garden":"the garden", "post":"the letter post",
 			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
 			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
 			"western_pines":"the western pines", "lookout":"the far-bank lookout",
@@ -3028,7 +3011,6 @@ func _refresh_decor() -> void:
 	for actor in cast:
 		if actor is GladeResident:
 			actor.set_sun_angle(sun_angle)
-	lantern_light.energy = (1.0 - sunlight) * 0.72
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	firefly_lights.set_world_minute(shown_minute)
 	dragonflies.set_world_minute(shown_minute)

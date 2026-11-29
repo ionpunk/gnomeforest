@@ -4,10 +4,6 @@ const TILE_SIZE := 32
 const BOUNDS := Rect2i(-16, -13, 72, 42)
 const POND_CLEARING := Rect2i(21, -2, 10, 8)
 const WORLD_BOUNDS := Rect2(BOUNDS.position * TILE_SIZE, BOUNDS.size * TILE_SIZE)
-const LANTERN_POSITION := Vector2(164, 102)
-const LANTERN_CELL := Vector2i(5, 3)
-const HUT_FOOTPRINT := Rect2i(3, 1, 3, 3)
-const HUT_NAVIGATION_BLOCKER := Rect2(105, 48, 76, 65)
 const GARDEN_NAVIGATION_BLOCKER := Rect2(215, 75, 91, 39)
 const SCENERY_NAVIGATION_CLEARANCE := 8.0
 const SHADOW_PILOT_TREE := Vector2i(-6, -4)
@@ -433,7 +429,6 @@ func _ready() -> void:
 	village = VILLAGE.new() as GladeVillage
 	add_child(village)
 	state_tiles = _add_layer("LandmarkState")
-	state_tiles.set_cell(LANTERN_CELL, 0, Vector2i(9, 6))
 	flower_stewardship_layer = _add_layer("FlowerStewardship")
 	resident_trace_layer = RESIDENT_TRACE_LAYER.new()
 	add_child(resident_trace_layer)
@@ -596,7 +591,7 @@ func _tile_set_without_baked_contact_ellipses() -> TileSet:
 	var terrain_source := result.get_source(0) as TileSetAtlasSource
 	var terrain_image := terrain_source.texture.get_image()
 	# Remove only the two authored, separable prop ovals. Their exact palette colors
-	# are distinct from the hut body and bench timber; never crop the sprite feet.
+	# are distinct from the bench timber; never crop the sprite feet.
 	_clear_atlas_color(terrain_image, Rect2i(0, 96, 96, 96), Color8(59, 71, 49))
 	_clear_atlas_color(terrain_image, Rect2i(96, 96, 96, 64), Color8(61, 68, 45))
 	# The two older terrain-atlas trees use small gray pixels for the same footing.
@@ -801,7 +796,7 @@ static func all_routes() -> Array:
 	return routes
 
 func _crosses_landmarks(area: Rect2i) -> bool:
-	if area.intersects(HUT_FOOTPRINT) or area.intersects(Rect2i(6, 2, 3, 2)):
+	if area.intersects(Rect2i(6, 2, 3, 2)):
 		return true
 	for cell: Vector2i in LANDMARK_CELLS:
 		if area.has_point(cell):
@@ -809,12 +804,11 @@ func _crosses_landmarks(area: Rect2i) -> bool:
 	return false
 
 func resident_navigation_obstacles() -> Array[Rect2]:
-	# Solid families follow their authored map footprints: the hut body (not its
-	# doorstep), garden beds, evergreen and old-growth trees, woody debris,
+	# Solid families follow their authored map footprints: garden beds, evergreen and old-growth trees, woody debris,
 	# thicket bushes, and named rock clusters. The meeting stump, mailbox,
 	# berry/clover targets, mushrooms, small floor flora, and visual overlays stay
 	# passable; Trails and the bridge retain their separate route/water rules.
-	var obstacles: Array[Rect2] = [HUT_NAVIGATION_BLOCKER, GARDEN_NAVIGATION_BLOCKER]
+	var obstacles: Array[Rect2] = [GARDEN_NAVIGATION_BLOCKER]
 	_append_evergreen_obstacles(obstacles)
 	_append_old_growth_obstacles(obstacles)
 	_append_floor_prop_obstacles(obstacles)
@@ -912,33 +906,9 @@ func _has_tiles(area: Rect2i, layer: TileMapLayer) -> bool:
 	return false
 
 func _paint_landmarks(layer: TileMapLayer) -> void:
-	_stamp(layer, HUT_FOOTPRINT.position, Vector2i(0, 3), HUT_FOOTPRINT.size)
 	_stamp(layer, Vector2i(6, 2), Vector2i(3, 3), Vector2i(3, 2))
 	for index in LANDMARK_CELLS.size():
 		layer.set_cell(LANDMARK_CELLS[index], 0, Vector2i(index, 6))
-
-func take_hut_sprite() -> Sprite2D:
-	var landmarks := get_node("Landmarks") as TileMapLayer
-	var hut_atlas_cell := landmarks.get_cell_atlas_coords(HUT_FOOTPRINT.position)
-	var source := landmarks.tile_set.get_source(0) as TileSetAtlasSource
-	var hut := _landmark_sprite(source.texture, Rect2i(hut_atlas_cell, HUT_FOOTPRINT.size))
-	hut.name = "HimpHut"
-	var foot := Vector2(47, 79)
-	hut.position = Vector2(HUT_FOOTPRINT.position * TILE_SIZE) + foot
-	hut.offset = -foot
-	_register_daylight_cast(source.texture,
-		Rect2(Vector2(hut_atlas_cell * TILE_SIZE), Vector2(HUT_FOOTPRINT.size * TILE_SIZE)),
-		hut.position, hut.offset, "hut")
-	var lantern_atlas_cell := state_tiles.get_cell_atlas_coords(LANTERN_CELL)
-	var lantern := _landmark_sprite(source.texture, Rect2i(lantern_atlas_cell, Vector2i.ONE))
-	lantern.name = "Lantern"
-	lantern.position = Vector2(LANTERN_CELL * TILE_SIZE) - hut.position
-	hut.add_child(lantern)
-	state_tiles.erase_cell(LANTERN_CELL)
-	for y in range(HUT_FOOTPRINT.position.y, HUT_FOOTPRINT.end.y):
-		for x in range(HUT_FOOTPRINT.position.x, HUT_FOOTPRINT.end.x):
-			landmarks.erase_cell(Vector2i(x, y))
-	return hut
 
 func _landmark_sprite(atlas: Texture2D, tiles: Rect2i) -> Sprite2D:
 	var sprite := Sprite2D.new()

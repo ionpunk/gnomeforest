@@ -73,7 +73,6 @@ func _run() -> void:
 	for route: Array in VILLAGE.lane_routes():
 		for cell: Vector2i in route:
 			lane_cells[cell] = true
-	var hut: Rect2i = TERRAIN.HUT_FOOTPRINT
 	for placement: Dictionary in placements:
 		_check(sprites.has(placement.sprite), "%s uses a catalogued sprite" % placement.name)
 		_check(sprites[placement.sprite].kind == "prop", "%s is a placeable prop" % placement.name)
@@ -83,7 +82,6 @@ func _run() -> void:
 			occupied[cell] = placement.name
 			if VILLAGE.is_solid(placement):
 				_check(not lane_cells.has(cell), "%s keeps lane %s open" % [placement.name, str(cell)])
-				_check(not hut.has_point(cell), "%s stays off the hut" % placement.name)
 
 	# Placeholders exist for every placement and sit on their footprint.
 	var village: Node2D = terrain.village
@@ -118,7 +116,7 @@ func _run() -> void:
 			_check(terrain.region_name_at(positions[key]) == expected_region, "%s is in %s" % [key, expected_region])
 		_check(not world.map_grid.is_point_solid(world._cell(positions[key])), "%s is walkable" % key)
 		var path := world.map_grid.get_point_path(world._cell(GladeWorld.LANDMARKS.home), world._cell(positions[key]))
-		_check(not path.is_empty(), "%s is reachable from Himp's hut" % key)
+		_check(not path.is_empty(), "%s is reachable from the old clearing" % key)
 	var water := VILLAGE.water_cells()
 	_check(water.has(Vector2i(41, 8)) and not water.has(Vector2i(43, 8)) and not water.has(Vector2i(38, 8))
 		and water.has(Vector2i(54, 8)), "brook blocks walking except under the bridge and dock")

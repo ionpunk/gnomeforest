@@ -13,7 +13,6 @@ func _initialize() -> void:
 	world._refresh_decor()
 	var feedback: GladePropFeedback = world.terrain.prop_feedback
 	feedback.set_process(false)
-	var hut := world.get_node("HimpHut") as Sprite2D
 	var nook := world.get_node("SharedRootNook") as Sprite2D
 	var oak: Sprite2D = feedback._foreground_oak
 	var old_growth := world.get_node("Terrain/OldGrowth") as TileMapLayer
@@ -25,10 +24,10 @@ func _initialize() -> void:
 	camera.force_update_scroll()
 	for actor: GladeResident in world.cast:
 		actor.position = Vector2(250, 175)
-	check(world.y_sort_enabled and hut.get_parent() == world and nook.get_parent() == world
+	check(world.y_sort_enabled and nook.get_parent() == world
 		and oak.get_parent().get_parent() == world and himp.get_parent() == world,
 		"foreground landmarks, pilot tree, and residents share a feet-sorted parent")
-	check(hut.z_index == himp.z_index and nook.z_index == himp.z_index
+	check(nook.z_index == himp.z_index
 		and (oak.get_parent() as Node2D).z_index == himp.z_index,
 		"foreground props and residents are at the same sort depth")
 	check(is_equal_approx(nook.global_position.y + nook.offset.y, 128.0),
@@ -57,26 +56,6 @@ func _initialize() -> void:
 				"large tree %s sorts with resident feet" % prop.key)
 	check(tall_tree_count == 12 and small_tree_count == 1,
 		"all twelve large trees and the single compact snag are classified")
-
-	himp.position = Vector2(144, 84)
-	feedback._process(0.05)
-	check(hut.modulate.a < 1.0 and hut.modulate.a > GladePropFeedback.COVERED_ALPHA,
-		"an opaque roof over a resident behind it eases toward the fade")
-	pip.position = Vector2(151, 86)
-	himp.position = Vector2(144, 116)
-	feedback._process(0.8)
-	check(is_equal_approx(hut.modulate.a, GladePropFeedback.COVERED_ALPHA),
-		"the remaining resident behind the hut keeps it faded")
-	await capture("hut-faded")
-
-	pip.position = Vector2(250, 175)
-	feedback._process(0.8)
-	check(is_equal_approx(hut.modulate.a, 1.0), "moving in front restores the hut")
-	await capture("hut-front")
-	for point: Vector2 in [Vector2(88, 80), Vector2(205, 80), Vector2(99, 46)]:
-		himp.position = point
-		feedback._process(0.8)
-		check(is_equal_approx(hut.modulate.a, 1.0), "clear side or transparent corner at %s" % point)
 
 	himp.position = Vector2(96, 320)
 	check(not world.map_grid.is_point_solid(world._cell(himp.position)),
@@ -142,7 +121,7 @@ func _initialize() -> void:
 	camera.call("stop_following")
 	camera.position = Vector2(126, 180)
 	camera.force_update_scroll()
-	await capture("hut-night")
+	await capture("grove-night")
 	print("Foreground fade smoke: %d failed" % failures)
 	quit(1 if failures else 0)
 

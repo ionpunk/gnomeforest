@@ -23,7 +23,7 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 
 ### Alder Quill: post-keeper and scribe (male, about 38)
 - **Look:** tall and thin, round spectacles, short neat ginger beard, teal coat with brass buttons, moss-green scarf, flat cap with a feather. Satchel of letters.
-- **Backstory:** Alder came to Lanternfold as a clerk, meaning to stay a season, and stayed because he found he liked reading other people's good news before they did. He runs the village post and the letter post stations along the brook, including the one at Himp's hut, and reads every address twice so nothing is lost. His older sister Sorrel and her husband travel the Long Road as traders and left their son Fen with him two summers ago; Alder is learning that a boy cannot be filed.
+- **Backstory:** Alder came to Lanternfold as a clerk, meaning to stay a season, and stayed because he found he liked reading other people's good news before they did. He runs the village post and the letter post stations along the brook, and reads every address twice so nothing is lost. His older sister Sorrel and her husband travel the Long Road as traders and left their son Fen with him two summers ago; Alder is learning that a boy cannot be filed.
 - **Wants:** a letter from Sorrel that says when she is coming back. To write one story of his own that he does not hide.
 - **Fears:** misdelivered post, and being a bad guardian.
 - **Habits and voice:** precise and a little formal, apologises before he corrects anyone, loses his spectacles on his own head. Writes lists to calm down.

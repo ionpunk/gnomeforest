@@ -10,16 +10,8 @@ func _initialize() -> void:
 	var weather := WEATHER.new() as GladeWeatherCycle
 	root.add_child(weather)
 	await process_frame
-	var roof := weather.rain_surface_at(Vector2(144, 56))
-	check(roof.type == WEATHER.RainSurface.HUT_ROOF
-		and is_equal_approx(roof.height, WEATHER.HUT_ROOF_HEIGHT),
-		"hut roof receives drizzle at its authored height")
-	check(weather.rain_surface_at(WEATHER.HUT_ROOF_RECEIVER.position).type == WEATHER.RainSurface.HUT_ROOF,
-		"the roof receiver includes its northwest boundary")
-	check(weather.rain_surface_at(WEATHER.HUT_ROOF_RECEIVER.end).type == WEATHER.RainSurface.GROUND,
-		"the roof receiver excludes its southeast boundary")
-	check(weather.rain_surface_at(Vector2(99, 56)).type == WEATHER.RainSurface.GROUND,
-		"a point outside the roof falls back to exposed ground")
+	check(weather.rain_surface_at(Vector2(144, 56)).type == WEATHER.RainSurface.GROUND,
+		"the old hut ground receives ordinary ground splashes")
 
 	var pond_center := Vector2(834, 56)
 	check(weather.rain_surface_at(pond_center).type == WEATHER.RainSurface.POND_WATER,
@@ -31,9 +23,9 @@ func _initialize() -> void:
 
 	var overlapping := WEATHER.highest_rain_surface([
 		{"type": WEATHER.RainSurface.POND_WATER, "height": WEATHER.POND_WATER_HEIGHT},
-		{"type": WEATHER.RainSurface.HUT_ROOF, "height": WEATHER.HUT_ROOF_HEIGHT},
+		{"type": WEATHER.RainSurface.GROUND, "height": 0.0},
 	])
-	check(overlapping.type == WEATHER.RainSurface.HUT_ROOF,
+	check(overlapping.type == WEATHER.RainSurface.POND_WATER,
 		"overlapping receivers select the highest surface regardless of list order")
 	check(is_equal_approx(weather.rain_impact_position(0).x, weather._rain_impacts[0].x)
 		and weather.rain_impact_position(0).y <= weather._rain_impacts[0].y,
@@ -46,13 +38,12 @@ func _initialize() -> void:
 		and weather._rain_surface_types == second._rain_surface_types
 		and weather._rain_surface_heights == second._rain_surface_heights,
 		"impact positions and receiver selections remain deterministic")
-	var counts := PackedInt32Array([0, 0, 0])
+	var counts := PackedInt32Array([0, 0])
 	for surface_type in weather._rain_surface_types:
 		counts[surface_type] += 1
-	check(counts[WEATHER.RainSurface.HUT_ROOF] > 0
-		and counts[WEATHER.RainSurface.POND_WATER] > 0
+	check(counts[WEATHER.RainSurface.POND_WATER] > 0
 		and counts[WEATHER.RainSurface.GROUND] > 0,
-		"the fixed drizzle fixture contains roof, water, and exposed-ground impacts")
+		"the fixed drizzle fixture contains water and exposed-ground impacts")
 
 	weather.set_manual_weather(WEATHER.WeatherType.CLEAR)
 	check(weather.weather_type == WEATHER.WeatherType.CLEAR and not weather.visible,

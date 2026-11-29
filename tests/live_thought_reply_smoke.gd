@@ -72,16 +72,16 @@ func _check_live_reply() -> bool:
 		"The water has its own slow conversation.",
 		"The darkest berries are always the sweetest.",
 		"The carrots have put on another leaf.",
-		"The hut smells faintly of rain.",
+		"The clearing smells faintly of rain.",
 		"The carrots have put on another leaf. I'll check them again tomorrow.",
-		"The hut smells faintly of rain.",
+		"The clearing smells faintly of rain.",
 		"The darkest berries are always the sweetest.",
 		"I remember how sweet the berries were last time."
 	]
 	trace_recent.reverse()
 	hazel.restore_thought(trace_recent[0], trace_recent)
 	var trace_response := "The carrots have put on another leaf. I'll check them again tomorrow. " \
-		+ "The hut smells faintly of rain. I'll keep tending them carefully."
+		+ "The clearing smells faintly of rain. I'll keep tending them carefully."
 	var trace_outcome := await _reply(glade, server, {"hazel": {"thought": trace_response}},
 		func() -> void: pass)
 	var accepted_trace_thought := trace_response  # Partly new wording keeps the whole thought.

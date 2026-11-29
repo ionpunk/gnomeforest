@@ -1328,12 +1328,20 @@ func _check_terrain(world: GladeWorld) -> void:
 		and trails.get_cell_tile_data(Vector2i(2, 14)) != null, "trails extend into the new forest")
 	check(brook.get_cell_tile_data(Vector2i(18, -2)) != null
 		and brook.get_cell_tile_data(Vector2i(13, 14)) != null, "the brook reaches both new shores")
-	var hut := world.get_node("HimpHut") as Sprite2D
-	check(hut.region_rect == Rect2(0, 96, 96, 96)
-		and landmarks.get_cell_source_id(Vector2i(3, 1)) < 0, "the foreground hut replaces its 3 × 3 tile group")
-	var lantern := hut.get_node("Lantern") as Sprite2D
-	check(lantern.global_position == Vector2(160, 96)
-		and cues.get_cell_source_id(Vector2i(5, 3)) < 0, "the lantern sprite follows the foreground hut")
+	check(world.get_node_or_null("HimpHut") == null and not world.terrain.has_method("take_hut_sprite"),
+		"no hut sprite or hut extraction remains")
+	var old_hut_tiles := true
+	for y in range(1, 4):
+		for x in range(3, 6):
+			old_hut_tiles = old_hut_tiles and landmarks.get_cell_source_id(Vector2i(x, y)) < 0
+	check(old_hut_tiles and cues.get_cell_source_id(Vector2i(5, 3)) < 0,
+		"the old hut tile group and its lantern cell are empty")
+	var open_floor := 0
+	for point: Vector2 in [Vector2(120, 60), Vector2(144, 88), Vector2(160, 100), Vector2(172, 112)]:
+		if not world.map_grid.is_point_solid(world._cell(point)):
+			open_floor += 1
+	check(open_floor >= 3 and not world.map_grid.is_point_solid(world._cell(GladeWorld.LANDMARKS.home)),
+		"the old hut ground is walkable forest floor")
 	world.terrain.update_landmarks(false, 1, 2, true)
 	check(cues.get_cell_atlas_coords(Vector2i(8, 6)) == Vector2i(3, 7)
 		and cues.get_cell_source_id(Vector2i(9, 6)) < 0, "one berry shows on the correct bush")

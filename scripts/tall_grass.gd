@@ -96,7 +96,7 @@ func _is_patch_candidate(cell: Vector2i, layers: Dictionary) -> bool:
 	for landmark: Vector2i in TERRAIN.LANDMARK_CELLS:
 		if cell.distance_squared_to(landmark) <= 2:
 			return false
-	return not Rect2i(3, 1, 3, 3).grow(1).has_point(cell) and not Rect2i(6, 2, 3, 2).grow(1).has_point(cell)
+	return not Rect2i(6, 2, 3, 2).grow(1).has_point(cell)
 
 func _process(delta: float) -> void:
 	var actors := _resident_list()

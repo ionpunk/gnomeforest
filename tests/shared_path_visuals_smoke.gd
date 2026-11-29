@@ -26,7 +26,7 @@ func _run() -> void:
 	var start := world._cell(WORLD.LANDMARKS.home)
 	var destination := world._cell(WORLD.LANDMARKS.lookout)
 	var baseline_path := world.map_grid.get_point_path(start, destination)
-	_check(not baseline_path.is_empty(), "the existing route connects the hut to the far-bank lookout")
+	_check(not baseline_path.is_empty(), "the existing route connects the old clearing to the far-bank lookout")
 	var route_points := _route_grid_points()
 	var route_solids: Array[bool] = []
 	for point: Vector2i in route_points:

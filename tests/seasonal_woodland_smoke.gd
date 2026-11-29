@@ -91,6 +91,10 @@ func _run() -> void:
 	_check(not saved.has("season") and not saved.has("seasonal_accents"),
 		"season and decorative markers remain derived rather than saved")
 	_check(world.persist(), "save current world for reopen check")
+	# Pin the save time so a slow machine cannot trigger real-time catch-up before the reopen.
+	var pinned: Dictionary = world.journal.read("world")
+	pinned["saved_at"] = Time.get_unix_time_from_system() + 60.0
+	world.journal.write("world", pinned)
 	var reopened := WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)

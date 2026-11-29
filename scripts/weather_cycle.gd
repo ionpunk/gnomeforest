@@ -15,12 +15,10 @@ const DROP_RECT := Rect2(0, 48, 4, 9)
 const DROP_TRAVEL := Vector2(-36, 96)
 const SPLASH_SIZE := Vector2(7, 5)
 const SPLASH_FRAME_TIME := 0.075
-const HUT_ROOF_RECEIVER := Rect2(100, 34, 88, 44)
-const HUT_ROOF_HEIGHT := 20.0
 const POND_WATER_HEIGHT := 3.0
 
 enum WeatherType { CLEAR, MIST, DRIZZLE }
-enum RainSurface { GROUND, HUT_ROOF, POND_WATER }
+enum RainSurface { GROUND, POND_WATER }
 
 var weather_type := WeatherType.CLEAR
 var intensity := 0.0
@@ -47,8 +45,6 @@ func _ready() -> void:
 
 func rain_surface_at(point: Vector2) -> Dictionary:
 	var candidates: Array[Dictionary] = []
-	if HUT_ROOF_RECEIVER.has_point(point):
-		candidates.append({"type": RainSurface.HUT_ROOF, "height": HUT_ROOF_HEIGHT})
 	if POND.contains_water(point):
 		candidates.append({"type": RainSurface.POND_WATER, "height": POND_WATER_HEIGHT})
 	return highest_rain_surface(candidates)

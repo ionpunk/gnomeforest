@@ -1,0 +1,19 @@
+# Prompt forms and speed on the game's local model
+
+2026-11-29. Model: `qwen3:4b-instruct-2507-q4_K_M` through Ollama on the GTX 1080 (store `F:\ollama\models`; start with `OLLAMA_MODELS=F:\ollama\models ollama serve`). One resident per request, the game's own request shape (160 tokens). 36 requests per form across 18 residents and two hours of the day; scratch dump script and runner: `tools/decision_bench/compare_forms.py`.
+
+| | structured JSON | prose |
+|---|---|---|
+| median latency | 1.80 s | 1.83 s |
+| prompt tokens | 1573 | 1501 |
+| reply tokens | 55 | 58 |
+| valid JSON | 36/36 | 36/36 |
+| action offered (or null) | 35/36 | 35/36 |
+| thought present | 35/36 | 36/36 |
+
+Findings:
+- **Prose is no faster for a single resident.** It trims only about 70 of 1,570 tokens, because the 3,900-character system prompt (about 830 tokens) dominates a one-resident request. Its 34% saving applies to the per-resident context, which matters for batches, not for one at a time. Quality was the same on this sample (one sample, 36 requests, same model).
+- **Where the time goes** (Ollama's own counters, 12 requests): about 0.7 s to read the prompt and about 1.0 s to write about 55 reply tokens at 54 tokens/s.
+- **Ollama already reuses the system prompt.** The identical system text evaluates in about 0.03 s on repeat; only the resident's roughly 650 tokens are read each time. Putting stable text first is already how the request is built.
+- **The reply length is the biggest lever:** about 1 s of the 1.8 s is the thought text. A shorter thought limit would be a design choice (the prompt currently allows up to 320 characters).
+- **Next lever to test: concurrent requests.** Decode is memory-bound, so Ollama running two to four requests at once (`OLLAMA_NUM_PARALLEL`) should raise throughput; the game's brain currently allows one request in flight.

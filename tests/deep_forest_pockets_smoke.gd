@@ -59,7 +59,7 @@ func _check_pockets() -> bool:
 	var trail_end: Vector2i = TERRAIN.DEEP_FOREST_TRAIL.back()
 	var destination := Vector2(trail_end * TERRAIN.TILE_SIZE) + Vector2.ONE * 16.0
 	var path := world.map_grid.get_point_path(world._cell(WORLD.LANDMARKS.home), world._cell(destination))
-	check(not path.is_empty() and path[-1] == destination, "the offline resident grid connects the hut to the forest trail end")
+	check(not path.is_empty() and path[-1] == destination, "the offline resident grid connects the old clearing to the forest trail end")
 	world.free()
 	return true
 

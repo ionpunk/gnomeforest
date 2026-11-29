@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_check_shadow_grounding(world)
 	_check_scene_daylight_casts(world)
 	_check_daylight_cast(world)
-	_check_lantern(world)
+	_check_night_light(world)
 	_check_firefly_shadows(world)
 	_check_not_saved(world, directory)
 
@@ -146,7 +146,7 @@ func _check_scene_daylight_casts(world: GladeWorld) -> void:
 			break
 	check(_count_color(sanitized_terrain, Rect2i(0, 96, 96, 96), Color8(59, 71, 49)) == 0
 		and _count_color(sanitized_terrain, Rect2i(96, 96, 96, 64), Color8(61, 68, 45)) == 0,
-		"the hut and bench lose only their authored oval palette pixels")
+		"the bench loses only their authored oval palette pixels")
 	var legacy_tree_footing_pixels := _count_color(sanitized_terrain,
 		Rect2i(384, 96, 64, 64), Color8(95, 107, 98))
 	for color: Color in [Color8(105, 101, 102), Color8(104, 101, 101),
@@ -175,8 +175,8 @@ func _check_scene_daylight_casts(world: GladeWorld) -> void:
 		"the whole glade contributes finite casts for above-ground scenery")
 	check(tree_count >= 10 and mushroom_count > 0,
 		"extracted trees and mushrooms join the forest-wide casts")
-	check(layer.casts.has("hut") and layer.casts.has("root-nook"),
-		"the hut and shared root nook cast with the forest props")
+	check(not layer.casts.has("hut") and layer.casts.has("root-nook"),
+		"the shared root nook casts with the forest props and no hut cast remains")
 	check(flat_tile_casts == 0,
 		"flat floor and garden-bed atlas tiles do not cast solid rectangular shadows")
 	check(layer.get_child_count() == 0,
@@ -193,19 +193,15 @@ func _check_scene_daylight_casts(world: GladeWorld) -> void:
 	world.terrain.update_garden_plots([0, 0, 0])
 	check(not layer.casts.has("garden:0"), "empty garden beds do not retain crop casts")
 
-func _check_lantern(world: GladeWorld) -> void:
-	var occluder := world.get_node_or_null("HutLanternOccluder") as LightOccluder2D
-	check(occluder != null and occluder.occluder.polygon.size() == 4,
-		"the hut lantern keeps its local wall occluder")
-	check(world.lantern_light.shadow_enabled, "the hut lantern casts local shadows")
+func _check_night_light(world: GladeWorld) -> void:
+	check(world.get_node_or_null("HutLanternOccluder") == null and not "lantern_light" in world,
+		"no hut lantern light or wall occluder remains")
 	world.minute = 720
 	world._refresh_decor()
-	check(is_zero_approx(world.lantern_light.energy), "the hut lantern is dark at noon")
+	check(is_zero_approx(world.moonlight_light.energy), "moonlight is dark at noon")
 	world.minute = 1320
 	world._refresh_decor()
-	check(is_equal_approx(world.lantern_light.energy, 0.72), "the hut lantern lights after dusk")
-	check(world.lantern_light.shadow_item_cull_mask == 1,
-		"the hut lantern keeps its separate shadow mask")
+	check(world.moonlight_light.energy > 0.4, "moonlight lights the grove after dusk")
 
 func _check_firefly_shadows(world: GladeWorld) -> void:
 	var tree_count := 0

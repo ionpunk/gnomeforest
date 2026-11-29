@@ -55,12 +55,11 @@ func _use_cached_ground_test_textures() -> void:
 func _check_collision_sources(world: GladeWorld) -> void:
 	var terrain := world.terrain
 	var obstacles := terrain.resident_navigation_obstacles()
-	check(obstacles.has(TERRAIN.HUT_NAVIGATION_BLOCKER)
-		and obstacles.has(TERRAIN.GARDEN_NAVIGATION_BLOCKER),
-		"the hut body and raised garden beds are classified as solid")
+	check(obstacles.has(TERRAIN.GARDEN_NAVIGATION_BLOCKER),
+		"the raised garden beds are classified as solid")
 	check(not _contains_point(obstacles, WORLD.LANDMARKS.home)
 		and not _contains_point(obstacles, WORLD.LANDMARKS.garden),
-		"the hut doorstep and garden approach remain walkable")
+		"the old clearing and garden approach remain walkable")
 	check(not _contains_point(obstacles, WORLD.LANDMARKS.stump),
 		"the meeting stump remains a passable resident destination")
 
@@ -157,11 +156,9 @@ func _check_navigation(world: GladeWorld) -> void:
 	var grid := world.map_grid
 	var obstacles := world.terrain.resident_navigation_obstacles()
 	var home_door := world._cell(home)
-	var hut_interior := world._cell(Vector2(144, 88))
 	var garden_bed := world._cell(Vector2(240, 96))
 	var stump := world._cell(WORLD.LANDMARKS.stump)
-	check(not grid.is_point_solid(home_door) and grid.is_point_solid(hut_interior),
-		"the hut blocks its body but keeps its doorstep open")
+	check(not grid.is_point_solid(home_door), "the old clearing stays open")
 	check(not grid.is_point_solid(world._cell(WORLD.LANDMARKS.garden))
 		and grid.is_point_solid(garden_bed),
 		"garden beds are solid while their reachable approach remains open")
@@ -177,8 +174,7 @@ func _check_navigation(world: GladeWorld) -> void:
 		for tile: Vector2i in route:
 			var route_center := Vector2(tile * TERRAIN.TILE_SIZE) + Vector2(16, 16)
 			if grid.is_point_solid(world._cell(route_center)):
-				if TERRAIN.HUT_NAVIGATION_BLOCKER.has_point(route_center) \
-						or TERRAIN.GARDEN_NAVIGATION_BLOCKER.has_point(route_center):
+				if TERRAIN.GARDEN_NAVIGATION_BLOCKER.has_point(route_center):
 					intentional_building_overlays += 1
 				else:
 					routes_clear = false
@@ -207,19 +203,13 @@ func _check_navigation(world: GladeWorld) -> void:
 		check(not _path_crosses_obstacles(route, obstacles),
 			"regional route avoids solid scenery: " + label)
 
-	var hut_route := grid.get_point_path(world._cell(Vector2(200, 40)), home_door)
-	check(not hut_route.is_empty() and not _path_crosses_rect(hut_route,
-		TERRAIN.HUT_NAVIGATION_BLOCKER),
-		"the resident routes around the hut body to its open doorstep")
-
 	var bridge_path := grid.get_point_path(home_door, world._cell(WORLD.LANDMARKS.lookout))
 	check(not bridge_path.is_empty(), "the far-bank lookout remains reachable")
 	var bridge_path_clear := true
 	for point: Vector2 in bridge_path:
 		bridge_path_clear = bridge_path_clear \
-			and not TERRAIN.HUT_NAVIGATION_BLOCKER.has_point(point) \
 			and not TERRAIN.GARDEN_NAVIGATION_BLOCKER.has_point(point)
-	check(bridge_path_clear, "the bridge route avoids buildings and garden beds")
+	check(bridge_path_clear, "the bridge route avoids garden beds")
 	for x in [320, 352, 384]:
 		check(not grid.is_point_solid(world._cell(Vector2(x, 192))),
 			"the bridge stays passable at x=%d" % x)
@@ -400,18 +390,18 @@ func _check_save_and_catch_up(directory: String) -> void:
 		route_kept = pip.trail.size() <= saved_route.size() 			and (pip.trail.is_empty() or pip.trail.back() == saved_route.back())
 	check(route_kept, "save/reopen preserves a current route and its resident position")
 
-	# Simulate an older route saved through the hut before scenery blockers existed.
+	# Simulate an older route saved through scenery before scenery blockers existed.
 	var legacy := reopened.journal.read("world")
 	var himp_state: Dictionary = legacy.actors.himp
 	himp_state.x = 200.0
 	himp_state.y = 40.0
 	himp_state.intent = "rest"
-	himp_state.goal_activity = "Resting at the hut"
+	himp_state.goal_activity = "Resting in the old clearing"
 	himp_state.goal_target = "home"
 	himp_state.trail = [[144.0, 88.0], [144.0, 120.0]]
 	legacy.actors.himp = himp_state
 	legacy.saved_at = Time.get_unix_time_from_system() + 1.0
-	check(reopened.journal.write("world", legacy), "prepare a legacy route through the hut")
+	check(reopened.journal.write("world", legacy), "prepare a legacy route through old scenery")
 	reopened.free()
 	await process_frame
 
@@ -422,7 +412,7 @@ func _check_save_and_catch_up(directory: String) -> void:
 	var migrated_route := PackedVector2Array(himp.trail)
 	var migrated_target: Vector2 = himp.trail.back() if not himp.trail.is_empty() else Vector2.ZERO
 	check(himp.spot == Vector2(200, 40)
-		and not _path_crosses_rect(migrated_route, TERRAIN.HUT_NAVIGATION_BLOCKER)
+		and not _path_crosses_rect(migrated_route, TERRAIN.GARDEN_NAVIGATION_BLOCKER)
 		and migrated_target == WORLD.LANDMARKS.home,
 		"an older saved route is re-pathed around new solid scenery without moving the resident")
 

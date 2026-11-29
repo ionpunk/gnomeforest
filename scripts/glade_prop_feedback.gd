@@ -25,7 +25,6 @@ static var _prop_occluder_cache: Dictionary = {}
 var props: Array[Dictionary] = []
 var _pressed_prop_key := ""
 var _resident_contacts: Dictionary = {}
-var _foreground_hut: Sprite2D
 var _foreground_oak: Sprite2D
 var _foreground_nook: Sprite2D
 var _foreground_trees: Array[Dictionary] = []
@@ -36,9 +35,7 @@ func initialize(floor_layer: TileMapLayer, old_growth: TileMapLayer) -> void:
 	_extract_mushrooms(floor_layer)
 	_extract_trees(old_growth)
 
-func set_up_foreground(world: Node2D, hut: Sprite2D) -> void:
-	_foreground_hut = hut
-	world.add_child(hut)
+func set_up_foreground(world: Node2D) -> void:
 	for prop in props:
 		if prop.kind != &"tree":
 			continue
@@ -83,8 +80,6 @@ func _process(delta: float) -> void:
 	var actors: Variant = world.get("cast")
 	if actors is Array:
 		step_contacts(actors as Array)
-		if _foreground_hut != null:
-			_fade_foreground(_foreground_hut, _foreground_hut.global_position.y, actors, delta)
 		if _foreground_nook != null:
 			_fade_foreground(_foreground_nook, _foreground_nook.global_position.y, actors, delta)
 		for tree in _foreground_trees:
