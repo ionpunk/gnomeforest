@@ -66,6 +66,49 @@ const VILLAGER_TRAITS := {
 	"juni": {"Chattiness": 1, "Openness": 4, "Conscientiousness": 3, "Extraversion": 1, "Agreeableness": 4, "Neuroticism": 5},
 }
 
+# Moodlets: themed pressures shown as equal bars beside the needs and offered to the model as
+# context. Same 0-100 scale, higher more urgent (damp = wetter, warmth = colder). They are kept
+# apart from NEEDS so the goal ledger vocabulary is unchanged. All numbers are PROPOSALS to tune.
+const MOODLETS: Array[String] = ["damp", "warmth"]
+const MOODLET_START := {"damp": 0.0, "warmth": 10.0}
+const MOODLET_WORDS := {"damp": "damp", "warmth": "cold"}
+const DAMP_RAIN_RATE := 1.5        # per minute caught in rain outdoors
+const DAMP_DRY_RATE := 0.4         # per minute drying outdoors without rain
+const DAMP_SHELTER_DRY_RATE := 1.0 # per minute drying while settled in a rest spot
+const COLD_NIGHT_RATE := 0.15      # per minute outdoors at night
+const COLD_RAIN_RATE := 0.1        # extra per minute while rained on
+const WARM_RATE := 0.3             # per minute recovered by day
+const WARM_SHELTER_RATE := 0.6     # per minute recovered while settled in a rest spot
+
+# One minute for the moodlets. `sheltered` means settled in a rest spot (den, nest, rest).
+static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: bool, sheltered: bool) -> void:
+	var damp := float(needs.get("damp", 0.0))
+	var cold := float(needs.get("warmth", MOODLET_START["warmth"]))
+	var night := in_active_window(minute_of_day, true)
+	if raining and not sheltered:
+		damp += DAMP_RAIN_RATE
+		cold += COLD_RAIN_RATE
+	else:
+		damp -= DAMP_SHELTER_DRY_RATE if sheltered else DAMP_DRY_RATE
+	if sheltered:
+		cold -= WARM_SHELTER_RATE
+	elif night:
+		cold += COLD_NIGHT_RATE
+	else:
+		cold -= WARM_RATE
+	needs["damp"] = clampf(damp, 0.0, 100.0)
+	needs["warmth"] = clampf(cold, 0.0, 100.0)
+
+static func moodlet_phrase(moodlet: String, value: float) -> String:
+	var word: String = MOODLET_WORDS.get(moodlet, moodlet)
+	if value >= 65.0:
+		return "very %s" % word
+	if value >= 45.0:
+		return word
+	if value >= 25.0:
+		return "a bit %s" % word
+	return ""
+
 static func rate(species: String, key: String) -> float:
 	var overrides: Dictionary = SPECIES_RATES.get(species, {})
 	return float(overrides.get(key, DEFAULT_RATES[key]))
@@ -94,13 +137,19 @@ static func advance_stored(needs: Dictionary, species: String, nocturnal: bool, 
 	needs["fatigue"] = clampf(fatigue, 0.0, 100.0)
 
 static func default_stored() -> Dictionary:
-	return START_VALUES.duplicate()
+	var values := START_VALUES.duplicate()
+	values.merge(MOODLET_START)
+	return values
 
 # Restores saved stored needs; absent or malformed entries take the defaults.
 static func restore_stored(raw: Variant) -> Dictionary:
 	var needs := default_stored()
 	if raw is Dictionary:
 		for key: String in STORED_NEEDS:
+			var value: Variant = (raw as Dictionary).get(key)
+			if (value is float or value is int) and not is_nan(float(value)) and not is_inf(float(value)):
+				needs[key] = clampf(float(value), 0.0, 100.0)
+		for key: String in MOODLETS:
 			var value: Variant = (raw as Dictionary).get(key)
 			if (value is float or value is int) and not is_nan(float(value)) and not is_inf(float(value)):
 				needs[key] = clampf(float(value), 0.0, 100.0)

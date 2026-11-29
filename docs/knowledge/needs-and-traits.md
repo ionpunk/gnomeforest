@@ -72,6 +72,15 @@ Proposed for the ten villagers in [characters.md](../characters.md), data only i
 - **Goal ledger shape:** `world.need_values(actor)` returns `{hunger, thirst, fatigue, wanderlust, social}` as floats 0-100, and `world.trait_ratings(actor)` returns `{Chattiness, Openness, ...}` as integers 1-5, exactly the `needs` and `traits` keys `GoalLedger` reads (`vocabulary.json` names match). Wiring them in is `ctx.needs = world.need_values(actor)` and `ctx.traits = world.trait_ratings(actor)` when `_goal_context` is written.
 - **Saves:** each actor saves `needs: {thirst, fatigue, social}`. A save without it, or with malformed values, loads with the starting values (thirst 15, fatigue 15, social 20). Offline catch-up on reopen is the existing code path and now advances the new needs as well.
 
+## Moodlets (damp, warmth)
+
+Kept in `NeedsTraits.MOODLETS`, separate from `NEEDS` on purpose: the goal ledger vocabulary
+validates need names, and adding moodlets there would invalidate its data. They live in the same
+`resident.needs` dict (so they save), show as extra equal bars on the Stats tab, and reach the
+model as `needs.damp`, `needs.warmth` and a `feeling` phrase ("a bit damp, cold"). Rates are
+constants at the top of `needs_traits.gd`. "Sheltered" currently means settled in a rest intent;
+a real shelter or fire signal should replace it when those exist.
+
 ## Open questions for Kevin
 
 - Thirst has no drink action. Add one (pond or brook, a few minutes, -60), or accept that thirst saturates?

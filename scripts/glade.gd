@@ -674,7 +674,7 @@ func _build_resident_ui(hud: Control) -> void:
 	need_grid.add_theme_constant_override("h_separation", 8)
 	need_grid.add_theme_constant_override("v_separation", 3)
 	stats.add_child(need_grid)
-	for need: String in ["hunger", "thirst", "fatigue", "wanderlust", "social"]:
+	for need: String in ["hunger", "thirst", "fatigue", "wanderlust", "social", "damp", "warmth"]:
 		var need_label := _label(need.capitalize(), 12, MUTED)
 		need_label.custom_minimum_size.x = 76
 		need_grid.add_child(need_label)
@@ -1448,9 +1448,11 @@ func _refresh() -> void:
 	schedule_hint.text = world.typical_schedule_hint(resident)
 	mood.text = "Mood: %s" % resident.mood_cue()
 	var need_values := world.need_values(resident)
+	for moodlet: String in NeedsTraits.MOODLETS:
+		need_values[moodlet] = float(resident.needs.get(moodlet, NeedsTraits.MOODLET_START[moodlet]))
 	for need: String in need_bars:
 		need_bars[need].value = float(need_values[need])
-		var phrase := _hunger_cue(resident.hunger) if need == "hunger" 			else NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0 			else "comfortable"
+		var phrase := _hunger_cue(resident.hunger) if need == "hunger" 			else NeedsTraits.moodlet_phrase(need, float(need_values[need])) if need in NeedsTraits.MOODLETS 			else NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0 			else "comfortable"
 		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(), phrase]
 	traits_label.text = resident.traits_line()
 	inventory_item.text = world.inventory_display(resident.id)

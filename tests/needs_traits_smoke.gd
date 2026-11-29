@@ -177,7 +177,7 @@ func _check_legacy_and_panel(directory: String) -> void:
 	glade._refresh()
 	await process_frame
 	await process_frame
-	check(glade.need_bars.size() == 5 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
+	check(glade.need_bars.size() == 7 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
 		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per need")
 	var bar_sizes := {}
 	for need: String in glade.need_bars:
@@ -189,6 +189,28 @@ func _check_legacy_and_panel(directory: String) -> void:
 	check(Rect2(Vector2(17, 17), Vector2(1200, 760) - Vector2(34, 34)).encloses(panel),
 		"the resident panel still fits the window")
 	viewport.free()
+	_check_moodlets()
+
+func _check_moodlets() -> void:
+	var wet := NeedsTraits.default_stored()
+	for i in 30:
+		NeedsTraits.advance_moodlets(wet, 720, true, false)
+	check(float(wet.damp) > 40.0, "rain outdoors makes a resident damp")
+	var dried := wet.duplicate()
+	for i in 50:
+		NeedsTraits.advance_moodlets(dried, 720, false, true)
+	check(float(dried.damp) < 1.0, "a rest spot dries a resident quickly")
+	var night := NeedsTraits.default_stored()
+	for i in 240:
+		NeedsTraits.advance_moodlets(night, 60, false, false)
+	check(float(night.warmth) > 40.0, "a night outdoors leaves a resident cold")
+	for i in 120:
+		NeedsTraits.advance_moodlets(night, 60, false, true)
+	check(float(night.warmth) < 5.0, "sheltering warms a resident again")
+	check(NeedsTraits.NEEDS.size() == 5 and not NeedsTraits.NEEDS.has("damp"),
+		"moodlets stay outside the goal ledger need vocabulary")
+	check(NeedsTraits.restore_stored({"damp": 33.0, "warmth": 200.0}).warmth == 100.0
+		and NeedsTraits.restore_stored({}).has("damp"), "moodlets restore, clamp and default")
 
 func check(condition: bool, label: String) -> void:
 	if condition:

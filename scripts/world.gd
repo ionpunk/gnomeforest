@@ -760,6 +760,8 @@ func advance() -> void:
 		NeedsTraits.advance_stored(actor.needs, actor.species,
 			bool(actor.get_meta("nocturnal_schedule", false)), posmod(minute, DAY),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
+		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
+			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
 				_arrive(actor)
@@ -2082,6 +2084,15 @@ func _thought_needs(actor: GladeResident) -> Dictionary:
 		if need != "hunger":
 			needs[need] = roundi(float(values[need]))
 	needs["summary"] = NeedsTraits.summary(values)
+	var moodlets := PackedStringArray()
+	for moodlet: String in NeedsTraits.MOODLETS:
+		var value := float(actor.needs.get(moodlet, NeedsTraits.MOODLET_START[moodlet]))
+		needs[moodlet] = roundi(value)
+		var phrase := NeedsTraits.moodlet_phrase(moodlet, value)
+		if not phrase.is_empty():
+			moodlets.append(phrase)
+	if not moodlets.is_empty():
+		needs["feeling"] = ", ".join(moodlets)
 	return needs
 
 func _thought_hunger_level(hunger: float) -> String:
