@@ -590,6 +590,19 @@ func _seed_new_habitat_bonds(saved_actors: Dictionary) -> void:
 func set_inference_available(available: bool) -> void:
 	inference_available = available
 
+# All five needs on the 0-100 scale, higher more urgent. This is the `needs` shape the goal ledger
+# filter reads (docs/knowledge/goal-ledger.md); wanderlust is derived from the existing trip clock.
+func need_values(actor: GladeResident) -> Dictionary:
+	var values := {"hunger": actor.hunger,
+		"wanderlust": clampf(100.0 * actor.wanderlust_progress / WANDERLUST_THRESHOLD, 0.0, 100.0)}
+	for need: String in NeedsTraits.STORED_NEEDS:
+		values[need] = float(actor.needs.get(need, NeedsTraits.START_VALUES[need]))
+	return values
+
+# The `traits` shape the goal ledger reads: trait name to integer rating 1-5.
+func trait_ratings(actor: GladeResident) -> Dictionary:
+	return actor.profile_personality()
+
 func wanderlust_multiplier(actor: GladeResident) -> float:
 	# Unlisted species use a neutral 1.0× baseline derived from stable species identity.
 	return float(WANDERLUST_SPECIES_MULTIPLIERS.get(actor.species, 1.0))
@@ -743,7 +756,10 @@ func advance() -> void:
 				record("Ripple caught a midge in the pond shallows.")
 			continue
 		_advance_wanderlust(actor)
-		actor.hunger = minf(100.0, actor.hunger + 0.56)
+		actor.hunger = minf(100.0, actor.hunger + NeedsTraits.rate(actor.species, "hunger"))
+		NeedsTraits.advance_stored(actor.needs, actor.species,
+			bool(actor.get_meta("nocturnal_schedule", false)), posmod(minute, DAY),
+			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
 				_arrive(actor)
@@ -1247,7 +1263,7 @@ func _arrive(actor: GladeResident) -> void:
 			var food: String = FOOD[action]
 			if forage_ecology.consume(food, minute, foods):
 				trace_action = action
-				actor.hunger = maxf(0.0, actor.hunger - 58.0)
+				actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
 				meals_eaten[food] = int(meals_eaten[food]) + 1
 				actor.last_item_action = action
 				record("%s ate %s." % [actor.label, food])
@@ -1274,7 +1290,7 @@ func _arrive(actor: GladeResident) -> void:
 			if not try_remove_inventory_item(actor.id, "clover_sprig"):
 				actor.until = minute + 4
 				return
-			actor.hunger = maxf(0.0, actor.hunger - 58.0)
+			actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
 			meals_eaten.clover = int(meals_eaten.clover) + 1
 			actor.last_item_action = "graze"
 			record("Pip ate a saved clover sprig.")
@@ -1305,7 +1321,7 @@ func _arrive(actor: GladeResident) -> void:
 				garden_lifecycle.transition(bed_id, "harvest")
 				garden_plot_growth = garden_lifecycle.growth_stages()
 				trace_action = action
-				actor.hunger = maxf(0.0, actor.hunger - 58.0)
+				actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
 				meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
 				var recollection_action := "turnip_harvest" if crop_id == "turnip" else action
 				actor.last_item_action = recollection_action
@@ -1345,7 +1361,7 @@ func _arrive(actor: GladeResident) -> void:
 					and flower_stewardship.advance_to_day(int(minute / DAY)):
 				record("Pip spread seeds in the Flower Opening.")
 		"forage_insects":
-			actor.hunger = maxf(0.0, actor.hunger - 58.0)
+			actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
 		"survey_habitat":
@@ -1597,6 +1613,7 @@ func _check_social() -> void:
 			for j in range(i + 1, company.size()):
 				_increase_bond(company[i], company[j])
 		for actor in company:
+			actor.needs["social"] = maxf(0.0, float(actor.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF)
 			var companion := _preferred_companion(actor, company, actor.preferred_companion_id)
 			if companion == null:
 				actor.preferred_companion_id = ""
@@ -1966,6 +1983,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 		var character := {
 			"voice": actor.thought_voice(),
 			"personality": actor.profile_personality(),
+			"traits": actor.traits_line(),
 			"usual_activities": actor.profile_abilities()
 		}
 		if actor.id == "himp":
@@ -2056,6 +2074,15 @@ func _habitat_target(actor: GladeResident, action: String) -> String:
 	if action == "survey_habitat":
 		return habitat.get("patrol", "")
 	return ""
+
+func _thought_needs(actor: GladeResident) -> Dictionary:
+	var values := need_values(actor)
+	var needs := {"hunger": roundi(actor.hunger), "hunger_level": _thought_hunger_level(actor.hunger)}
+	for need: String in NeedsTraits.NEEDS:
+		if need != "hunger":
+			needs[need] = roundi(float(values[need]))
+	needs["summary"] = NeedsTraits.summary(values)
+	return needs
 
 func _thought_hunger_level(hunger: float) -> String:
 	if hunger >= 65.0:
@@ -2319,10 +2346,7 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 	return {
 		"time": clock_text(),
 		"time_period": _thought_time_period(),
-		"needs": {
-			"hunger": roundi(actor.hunger),
-			"hunger_level": _thought_hunger_level(actor.hunger)
-		},
+		"needs": _thought_needs(actor),
 		"hunger": roundi(actor.hunger),
 		"activity": activity(actor),
 		"mood": actor.mood_cue(),
@@ -2594,6 +2618,7 @@ func persist() -> bool:
 			"wanderlust_destination_y": actor.wanderlust_destination.y,
 			"wanderlust_stay_until": actor.wanderlust_stay_until,
 			"wanderlust_trips": actor.wanderlust_trips,
+			"needs": actor.needs.duplicate(),
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
 			actors[actor.id].merge(actor.capture_pond_state())
@@ -2701,6 +2726,7 @@ func _restore(saved: Dictionary) -> void:
 		actor.goal_target = str(state.get("goal_target", ACTIONS[actor.intent][0] if ACTIONS.has(actor.intent) else ""))
 		actor.until = int(state.until)
 		actor.hunger = float(state.hunger)
+		actor.needs = NeedsTraits.restore_stored(state.get("needs"))
 		var saved_wanderlust_progress: Variant = state.get("wanderlust_progress", 0.0)
 		if _finite_number(saved_wanderlust_progress):
 			actor.wanderlust_progress = clampf(float(saved_wanderlust_progress), 0.0,

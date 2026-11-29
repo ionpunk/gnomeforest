@@ -1,0 +1,133 @@
+class_name NeedsTraits
+extends RefCounted
+
+# Needs and Big Five traits as data. Every number below is a PROPOSAL for Kevin to tune in play
+# (see docs/knowledge/needs-and-traits.md). Needs run 0-100 and a higher value is more urgent,
+# the same direction as hunger. Needs only inform the model and the world's validation: nothing
+# here chooses an action.
+
+const NEEDS: Array[String] = ["hunger", "thirst", "fatigue", "wanderlust", "social"]
+# Needs stored on the resident. Hunger keeps its legacy field; wanderlust is derived from the
+# existing wanderlust_progress / WANDERLUST_THRESHOLD, so its species multiplier and rain rate
+# stay the single source of truth.
+const STORED_NEEDS: Array[String] = ["thirst", "fatigue", "social"]
+
+# Per game minute (one world tick). A day is 1440 minutes.
+const DEFAULT_RATES := {
+	"hunger": 0.56,          # the pre-existing rate: 100 in about 3 hours
+	"thirst": 0.05,          # 100 in about a day and a half
+	"fatigue_active": 0.11,  # while inside the species' active window: 100 in about 15 hours
+	"fatigue_rest": 0.03,    # outside it
+	"social": 0.04,          # 100 in about 40 hours
+}
+# Species overrides: only the keys that differ from DEFAULT_RATES.
+const SPECIES_RATES := {
+	"rabbit": {"social": 0.06, "thirst": 0.05},
+	"hedgehog": {"social": 0.03, "fatigue_active": 0.09},
+	"frog": {"thirst": 0.02, "social": 0.03},
+	"fish": {"thirst": 0.0, "social": 0.02},
+	"owl": {"social": 0.03, "fatigue_active": 0.10},
+	"cat": {"social": 0.03},
+	"wolf": {"social": 0.05, "fatigue_active": 0.10},
+	"fox": {"social": 0.05},
+}
+# Minutes of the day when a resident is awake and accruing fatigue quickly, [from, to), wrapping
+# past midnight. The owl, wolf and fox use the nocturnal window through their schedule flag.
+const ACTIVE_WINDOWS := {"diurnal": [360, 1260], "nocturnal": [1080, 360]}
+# Fatigue recovered per minute while a resident is settled in one of these activities.
+const REST_INTENTS: Array[String] = ["rest", "den", "marsh_rest", "pond_rest", "sleep", "sleeping"]
+const REST_RECOVERY_PER_MINUTE := 0.35
+# Need reductions from existing world events.
+const SOCIAL_VISIT_RELIEF := 45.0
+const EAT_RELIEF := 58.0  # the existing hunger reduction for a meal, kept in one place
+# Thirst has no relieving world action yet (no drink action exists), so it only rises.
+
+const START_VALUES := {"thirst": 15.0, "fatigue": 15.0, "social": 20.0}
+
+# Wording for the model context and the panel. Below 25 a need is not mentioned.
+const NEED_WORDS := {"hunger": "hungry", "thirst": "thirsty", "fatigue": "tired",
+	"wanderlust": "restless", "social": "lonely"}
+
+const BIG_FIVE: Array[String] = ["Openness", "Conscientiousness", "Extraversion", "Agreeableness",
+	"Neuroticism"]
+
+# PROPOSAL: Big Five (and Chattiness) for the ten Lanternfold villagers in docs/characters.md.
+# Integers 1-5, 3 neutral. Data only: they are not residents yet.
+const VILLAGER_TRAITS := {
+	"grum": {"Chattiness": 2, "Openness": 2, "Conscientiousness": 5, "Extraversion": 2, "Agreeableness": 4, "Neuroticism": 3},
+	"alder": {"Chattiness": 4, "Openness": 4, "Conscientiousness": 5, "Extraversion": 3, "Agreeableness": 4, "Neuroticism": 4},
+	"tobias": {"Chattiness": 5, "Openness": 4, "Conscientiousness": 2, "Extraversion": 4, "Agreeableness": 5, "Neuroticism": 2},
+	"marigold": {"Chattiness": 5, "Openness": 4, "Conscientiousness": 4, "Extraversion": 4, "Agreeableness": 5, "Neuroticism": 2},
+	"wren": {"Chattiness": 4, "Openness": 3, "Conscientiousness": 5, "Extraversion": 4, "Agreeableness": 2, "Neuroticism": 4},
+	"hazel": {"Chattiness": 5, "Openness": 5, "Conscientiousness": 3, "Extraversion": 4, "Agreeableness": 4, "Neuroticism": 2},
+	"pebble": {"Chattiness": 4, "Openness": 5, "Conscientiousness": 3, "Extraversion": 3, "Agreeableness": 4, "Neuroticism": 4},
+	"fen": {"Chattiness": 5, "Openness": 5, "Conscientiousness": 1, "Extraversion": 5, "Agreeableness": 3, "Neuroticism": 3},
+	"posy": {"Chattiness": 4, "Openness": 3, "Conscientiousness": 5, "Extraversion": 4, "Agreeableness": 4, "Neuroticism": 3},
+	"juni": {"Chattiness": 1, "Openness": 4, "Conscientiousness": 3, "Extraversion": 1, "Agreeableness": 4, "Neuroticism": 5},
+}
+
+static func rate(species: String, key: String) -> float:
+	var overrides: Dictionary = SPECIES_RATES.get(species, {})
+	return float(overrides.get(key, DEFAULT_RATES[key]))
+
+static func in_active_window(minute_of_day: int, nocturnal: bool) -> bool:
+	var window: Array = ACTIVE_WINDOWS["nocturnal" if nocturnal else "diurnal"]
+	var from_minute: int = window[0]
+	var to_minute: int = window[1]
+	if from_minute < to_minute:
+		return minute_of_day >= from_minute and minute_of_day < to_minute
+	return minute_of_day >= from_minute or minute_of_day < to_minute
+
+# One minute of decay for the stored needs of a resident (hunger and wanderlust are advanced by
+# the world, which owns their existing rules).
+static func advance_stored(needs: Dictionary, species: String, nocturnal: bool, minute_of_day: int,
+		resting: bool) -> void:
+	needs["thirst"] = minf(100.0, float(needs["thirst"]) + rate(species, "thirst"))
+	needs["social"] = minf(100.0, float(needs["social"]) + rate(species, "social"))
+	var fatigue := float(needs["fatigue"])
+	if resting:
+		fatigue -= REST_RECOVERY_PER_MINUTE
+	elif in_active_window(minute_of_day, nocturnal):
+		fatigue += rate(species, "fatigue_active")
+	else:
+		fatigue += rate(species, "fatigue_rest")
+	needs["fatigue"] = clampf(fatigue, 0.0, 100.0)
+
+static func default_stored() -> Dictionary:
+	return START_VALUES.duplicate()
+
+# Restores saved stored needs; absent or malformed entries take the defaults.
+static func restore_stored(raw: Variant) -> Dictionary:
+	var needs := default_stored()
+	if raw is Dictionary:
+		for key: String in STORED_NEEDS:
+			var value: Variant = (raw as Dictionary).get(key)
+			if (value is float or value is int) and not is_nan(float(value)) and not is_inf(float(value)):
+				needs[key] = clampf(float(value), 0.0, 100.0)
+	return needs
+
+static func level_phrase(need: String, value: float) -> String:
+	var word: String = NEED_WORDS.get(need, need)
+	if value >= 65.0:
+		return "very %s" % word
+	if value >= 45.0:
+		return word
+	if value >= 25.0:
+		return "a bit %s" % word
+	return ""
+
+# "hungry, a bit tired", or "comfortable" when nothing is pressing.
+static func summary(values: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for need: String in NEEDS:
+		var phrase := level_phrase(need, float(values.get(need, 0.0)))
+		if not phrase.is_empty():
+			parts.append(phrase)
+	return ", ".join(parts) if not parts.is_empty() else "comfortable"
+
+# "openness 4/5, conscientiousness 5/5, ..." in the Big Five order, lowercase.
+static func traits_line(ratings: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for trait_name: String in BIG_FIVE:
+		parts.append("%s %d/5" % [trait_name.to_lower(), int(ratings.get(trait_name, 3))])
+	return ", ".join(parts)

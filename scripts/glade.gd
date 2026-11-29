@@ -68,6 +68,8 @@ var close_resident_button: Button
 var inventory_item: Label
 var hunger_label: Label
 var hunger_bar: ProgressBar
+var need_bars: Dictionary[String, ProgressBar] = {}
+var traits_label: Label
 var mood: Label
 var resource_counts: Label
 var resource_crop: Label
@@ -671,6 +673,26 @@ func _build_resident_ui(hud: Control) -> void:
 	hunger_bar.show_percentage = false
 	hunger_bar.custom_minimum_size.y = 12
 	stats.add_child(hunger_bar)
+	var need_grid := GridContainer.new()
+	need_grid.name = "SecondaryNeeds"
+	need_grid.columns = 4
+	need_grid.add_theme_constant_override("h_separation", 6)
+	need_grid.add_theme_constant_override("v_separation", 2)
+	stats.add_child(need_grid)
+	for need: String in ["thirst", "fatigue", "wanderlust", "social"]:
+		need_grid.add_child(_label(need.capitalize(), 12, MUTED))
+		var need_bar := ProgressBar.new()
+		need_bar.name = "%sBar" % need.capitalize()
+		need_bar.show_percentage = false
+		need_bar.custom_minimum_size = Vector2(40, 8)
+		need_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		need_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		need_grid.add_child(need_bar)
+		need_bars[need] = need_bar
+	traits_label = _label("", 12, MUTED)
+	traits_label.name = "TraitsLine"
+	traits_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats.add_child(traits_label)
 	var attribute_page := ScrollContainer.new()
 	attribute_page.name = "Attributes"
 	attribute_page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1427,6 +1449,13 @@ func _refresh() -> void:
 	mood.text = "Mood: %s" % resident.mood_cue()
 	hunger_label.text = "Hunger: %s" % _hunger_cue(resident.hunger)
 	hunger_bar.value = resident.hunger
+	var need_values := world.need_values(resident)
+	for need: String in need_bars:
+		need_bars[need].value = float(need_values[need])
+		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(),
+			NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0
+			else "comfortable"]
+	traits_label.text = resident.traits_line()
 	inventory_item.text = world.inventory_display(resident.id)
 	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."
 	if thought.text != current_thought:

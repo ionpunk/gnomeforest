@@ -1,0 +1,194 @@
+extends SceneTree
+
+const WORLD := preload("res://scripts/world.gd")
+const GLADE := preload("res://glade.tscn")
+
+var failed := 0
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	await process_frame
+	_check_pure_rules()
+	var directory := "user://needs-traits-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	var world: GladeWorld = WORLD.new()
+	root.add_child(world)
+	world.open_world(directory, false)
+	_check_decay(world)
+	_check_relief(world)
+	_check_context(world)
+	_check_persistence(world, directory)
+	await _check_legacy_and_panel(directory)
+	print("Needs and traits smoke: %d failed" % failed)
+	quit(1 if failed > 0 else 0)
+
+func _actor(world: GladeWorld, id: String) -> GladeResident:
+	for actor: GladeResident in world.cast:
+		if actor.id == id:
+			return actor
+	return null
+
+func _check_pure_rules() -> void:
+	check(NeedsTraits.NEEDS == ["hunger", "thirst", "fatigue", "wanderlust", "social"],
+		"the five approved needs are named")
+	check(NeedsTraits.in_active_window(720, false) and not NeedsTraits.in_active_window(100, false)
+		and NeedsTraits.in_active_window(100, true) and NeedsTraits.in_active_window(1200, true)
+		and not NeedsTraits.in_active_window(720, true), "diurnal and nocturnal active windows wrap midnight")
+	check(NeedsTraits.rate("rabbit", "social") > NeedsTraits.rate("hedgehog", "social")
+		and is_equal_approx(NeedsTraits.rate("unknown", "thirst"), NeedsTraits.DEFAULT_RATES.thirst),
+		"decay rates are per species with a default")
+	check(NeedsTraits.summary({"hunger": 50.0, "fatigue": 30.0}) == "hungry, a bit tired"
+		and NeedsTraits.summary({"hunger": 10.0}) == "comfortable"
+		and NeedsTraits.summary({"social": 80.0}) == "very lonely", "needs read as short phrases")
+	check(NeedsTraits.traits_line({"Openness": 4, "Neuroticism": 3}).begins_with("openness 4/5")
+		and NeedsTraits.traits_line({"Neuroticism": 3}).ends_with("neuroticism 3/5"),
+		"traits read like neuroticism 3/5")
+	var restored := NeedsTraits.restore_stored({"thirst": 40, "fatigue": "bad", "social": 500.0})
+	check(is_equal_approx(restored.thirst, 40.0) and is_equal_approx(restored.fatigue,
+		NeedsTraits.START_VALUES.fatigue) and is_equal_approx(restored.social, 100.0),
+		"malformed or out-of-range saved needs fall back or clamp")
+	var villagers_ok := NeedsTraits.VILLAGER_TRAITS.size() == 10
+	for ratings: Dictionary in NeedsTraits.VILLAGER_TRAITS.values():
+		for trait_name: String in GladeResident.PROFILE_TRAITS:
+			villagers_ok = villagers_ok and int(ratings.get(trait_name, 0)) >= 1 and int(ratings[trait_name]) <= 5
+	check(villagers_ok, "the ten villager trait proposals are complete integers 1-5")
+
+func _check_decay(world: GladeWorld) -> void:
+	var himp := _actor(world, "himp")
+	var owl := _actor(world, "owl")
+	himp.trail.clear()
+	owl.trail.clear()
+	himp.intent = "garden"
+	owl.intent = "forage"
+	himp.until = 0
+	owl.until = 0
+	for actor: GladeResident in [himp, owl]:
+		actor.needs = {"thirst": 10.0, "fatigue": 10.0, "social": 10.0}
+	world.minute = 720  # noon: diurnal residents are in their active window, the owl is not
+	var before := himp.needs.duplicate()
+	for i in 60:
+		world.minute += 1
+		world.advance()
+	var himp_gain: float = himp.needs.fatigue - before.fatigue
+	var owl_gain: float = owl.needs.fatigue - before.fatigue
+	check(himp.needs.thirst > before.thirst and himp.needs.social > before.social and himp_gain > 3.0,
+		"thirst, social need and fatigue rise with game time")
+	check(owl_gain < himp_gain * 0.5, "the owl tires slowly at noon, on its nocturnal cycle")
+	world.minute = 1200
+	var owl_before: float = owl.needs.fatigue
+	var himp_before: float = himp.needs.fatigue
+	for i in 60:
+		world.minute += 1
+		world.advance()
+	check(owl.needs.fatigue - owl_before > himp.needs.fatigue - himp_before,
+		"after dusk the owl tires faster than the diurnal gnome")
+	for i in 3000:
+		world.minute += 1
+		world.advance()
+	check(himp.needs.thirst <= 100.0 and himp.needs.fatigue <= 100.0 and himp.hunger <= 100.0,
+		"needs clamp at 100")
+	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD * 0.5
+	var values := world.need_values(himp)
+	check(is_equal_approx(float(values.wanderlust), 50.0) and values.keys().size() == 5,
+		"the wanderlust need reads the existing trip clock instead of a second counter")
+
+func _check_relief(world: GladeWorld) -> void:
+	var bramble := _actor(world, "bramble")
+	bramble.trail.clear()
+	bramble.intent = "den"
+	bramble.until = world.minute + 50
+	bramble.needs.fatigue = 60.0
+	bramble.hunger = 0.0
+	world.advance()
+	check(bramble.needs.fatigue < 60.0, "resting lowers fatigue")
+	var himp := _actor(world, "himp")
+	var pip := _actor(world, "pip")
+	for actor: GladeResident in [himp, pip]:
+		actor.trail.clear()
+		actor.intent = "social"
+		actor.until = world.minute + 30
+		actor.spot = WORLD.LANDMARKS.stump
+		actor.needs.social = 70.0
+	world.last_social = world.minute - 100
+	world._check_social()
+	check(himp.needs.social < 30.0 and pip.needs.social < 30.0, "a shared visit at the stump eases social need")
+
+func _check_context(world: GladeWorld) -> void:
+	var himp := _actor(world, "himp")
+	himp.hunger = 50.0
+	himp.needs = {"thirst": 10.0, "fatigue": 30.0, "social": 10.0}
+	himp.wanderlust_progress = 0.0
+	var context := {}
+	for entry: Dictionary in world.perception(false):
+		if entry.id == "himp":
+			context = entry
+	check(context.needs.summary == "hungry, a bit tired" and int(context.needs.fatigue) == 30
+		and int(context.needs.hunger) == 50 and context.needs.has("hunger_level"),
+		"the model context lists needs compactly and keeps the hunger fields")
+	check(str(context.character.traits).contains("neuroticism 2/5")
+		and str(context.character.traits).contains("openness 4/5"), "the model context has a traits line")
+	var ledger_needs := world.need_values(himp)
+	var vocabulary_ok := true
+	for need: String in ledger_needs:
+		vocabulary_ok = vocabulary_ok and need in ["hunger", "thirst", "fatigue", "wanderlust", "social"]
+	for trait_name: String in world.trait_ratings(himp):
+		vocabulary_ok = vocabulary_ok and trait_name in GladeResident.PROFILE_TRAITS
+	check(vocabulary_ok and ledger_needs.size() == 5 and world.trait_ratings(himp).size() == 6,
+		"needs and traits come in the names and 0-100 / 1-5 shapes the goal ledger filter reads")
+
+func _check_persistence(world: GladeWorld, directory: String) -> void:
+	var himp := _actor(world, "himp")
+	himp.needs = {"thirst": 41.0, "fatigue": 52.0, "social": 63.0}
+	check(world.persist(), "the world saves with the new needs")
+	var reopened: GladeWorld = WORLD.new()
+	root.add_child(reopened)
+	reopened.open_world(directory, false)
+	var restored := _actor(reopened, "himp")
+	check(restored.needs.thirst >= 41.0 and restored.needs.fatigue >= 0.0 and restored.needs.social >= 63.0,
+		"saved needs come back after reopening (plus any offline catch-up)")
+	reopened.free()
+	world.free()
+
+func _check_legacy_and_panel(directory: String) -> void:
+	var journal := GladeJournal.new()
+	journal.directory = directory
+	var data := journal.read("world")
+	data.saved_at = Time.get_unix_time_from_system() + 3600.0
+	for state: Dictionary in data.actors.values():
+		state.erase("needs")
+	check(journal.write("world", data), "prepare a legacy save without needs")
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1200, 760)
+	root.add_child(viewport)
+	var glade := GLADE.instantiate()
+	glade.settings_file.directory = directory
+	viewport.add_child(glade)
+	glade.world._interactive = false
+	await process_frame
+	var himp := _actor(glade.world, "himp")
+	check(himp.needs.thirst >= 0.0 and himp.needs.thirst <= 100.0 and himp.needs.has("fatigue")
+		and himp.needs.has("social"), "a legacy save loads with default needs")
+	glade._open_resident(0)
+	glade.resident_tabs.current_tab = 0
+	himp.hunger = 30.0
+	himp.needs = {"thirst": 20.0, "fatigue": 80.0, "social": 40.0}
+	glade._refresh()
+	await process_frame
+	await process_frame
+	check(glade.need_bars.size() == 4 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
+		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per extra need")
+	check(glade.traits_label.is_visible_in_tree() and glade.traits_label.text.contains("neuroticism 2/5"),
+		"the Stats tab shows the traits line")
+	var panel: Rect2 = glade.resident_panel.get_global_rect()
+	check(Rect2(Vector2(17, 17), Vector2(1200, 760) - Vector2(34, 34)).encloses(panel),
+		"the resident panel still fits the window")
+	viewport.free()
+
+func check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS ", label)
+	else:
+		failed += 1
+		push_error("FAIL " + label)

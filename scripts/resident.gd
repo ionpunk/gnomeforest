@@ -56,6 +56,9 @@ var goal_activity := ""
 var goal_target := ""
 var until := 0
 var hunger := 24.0
+# Thirst, fatigue and social need (0-100, higher is more urgent). Wanderlust stays derived from
+# wanderlust_progress; see NeedsTraits.
+var needs: Dictionary = NeedsTraits.default_stored()
 var thought := ""
 var thought_history: Array[String] = []
 var thought_bubble: PanelContainer
@@ -140,6 +143,9 @@ func profile_rating(trait_name: String) -> int:
 func profile_personality() -> Dictionary:
 	var ratings: Dictionary = PROFILE_RATINGS.get(id, {})
 	return ratings.duplicate()
+
+func traits_line() -> String:
+	return NeedsTraits.traits_line(PROFILE_RATINGS.get(id, {}))
 
 func profile_abilities() -> String:
 	return str(PROFILE_ABILITIES.get(id, "Follows local routines"))

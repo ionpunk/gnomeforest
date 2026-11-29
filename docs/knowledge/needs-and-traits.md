@@ -1,0 +1,80 @@
+# Needs and Big Five traits
+
+Simulation slice 1 of [PLAN.md](../PLAN.md). Code: `scripts/needs_traits.gd` (all tunable numbers), `GladeResident.needs`, `GladeWorld.need_values()` / `trait_ratings()`. Test: `tests/needs_traits_smoke.gd`.
+
+**Every number below is a proposal for Kevin to tune in play.** Edit the constants at the top of `scripts/needs_traits.gd`; nothing else changes.
+
+## Model
+
+- Needs run 0-100, higher is more urgent, the direction hunger already had. They only inform the model (context lines) and validation (the goal ledger `need` conditions and drives). No need triggers an action or an authored routine.
+- Stored on the resident: `hunger` (legacy field), and `needs = {thirst, fatigue, social}`. **Wanderlust is derived, not stored:** `100 * wanderlust_progress / WANDERLUST_THRESHOLD`. Its species multiplier (wolf 1.3, hedgehog 0.8), rain rate and trip reset stay in `world.gd`, so there is one wanderlust clock and the need cannot drift from it.
+- A tick is one game minute (`world.advance()`); a day is 1440 ticks. Pond fish are skipped, as they already were for hunger.
+
+## Proposed decay table (per game minute, "proposal for Kevin to tune")
+
+| Need | Default rate | Time to 100 from 0 | Species overrides |
+| --- | --- | --- | --- |
+| hunger | +0.56 (unchanged) | about 3 h | none |
+| thirst | +0.05 | about 33 h | frog 0.02 (marsh dweller), fish 0 |
+| fatigue, active window | +0.11 | about 15 h | hedgehog 0.09, owl 0.10, wolf 0.10 |
+| fatigue, outside the window | +0.03 | n/a | none |
+| fatigue, while resting | -0.35 | 100 to 0 in about 5 h | none |
+| social | +0.04 | about 42 h | rabbit 0.06, hedgehog 0.03, frog 0.03, owl 0.03, cat 0.03, wolf 0.05, fox 0.05, fish 0.02 |
+| wanderlust | derived (see above) | about 6.5 days | existing species multipliers |
+
+Active window (fatigue accrues fast inside it): diurnal 06:00-21:00, nocturnal 18:00-06:00. The nocturnal flag is the existing `nocturnal_schedule` meta, so the owl, wolf and fox tire by night and rest by day; Sable's fatigue at noon grows about a quarter as fast as Himp's.
+
+## What reduces needs (only existing events)
+
+| Need | Reduced by |
+| --- | --- |
+| hunger | eating, as before: -58 (`EAT_RELIEF`, now one constant) |
+| fatigue | any minute spent settled (path finished, activity not over) in `rest`, `den`, `marsh_rest`, `pond_rest`, `sleep`, `sleeping`: -0.35 per minute. A 75-85 minute rest recovers about 26-30. |
+| social | a shared visit at the meeting stump (`_check_social`): -45 for each present resident |
+| wanderlust | starting a trip resets the clock (existing behaviour) |
+| thirst | **nothing.** There is no drink action, so thirst only rises and saturates at 100 after about 33 hours. The rate is kept low so residents are not parched all the time, but it will saturate. See questions. |
+
+## Big Five traits (proposal for Kevin to tune)
+
+Integers 1-5, 3 neutral, shown as "neuroticism 3/5". Chattiness is the sixth stored trait (not Big Five) and stays in the data and the panel's Attributes tab. The nine current residents already had authored ratings in `GladeResident.PROFILE_RATINGS`; they are kept as the single source rather than duplicated, and are still proposals.
+
+| Resident | Cha | Ope | Con | Ext | Agr | Neu |
+| --- | --- | --- | --- | --- | --- | --- |
+| Himp | 4 | 4 | 5 | 3 | 5 | 2 |
+| Pip (Fluffy) | 5 | 4 | 3 | 5 | 4 | 3 |
+| Bramble | 2 | 3 | 4 | 2 | 4 | 2 |
+| Moss | 3 | 5 | 2 | 3 | 4 | 1 |
+| Ripple | 1 | 4 | 3 | 2 | 3 | 2 |
+| Sable (owl) | 2 | 4 | 4 | 2 | 4 | 2 |
+| Scratchy | 2 | 4 | 3 | 2 | 3 | 2 |
+| Wolfy | 3 | 3 | 5 | 3 | 4 | 1 |
+| Rowan | 4 | 5 | 2 | 4 | 3 | 3 |
+
+Proposed for the ten villagers in [characters.md](../characters.md), data only in `NeedsTraits.VILLAGER_TRAITS` (not residents yet), chosen from their wants, fears and voice:
+
+| Villager | Cha | Ope | Con | Ext | Agr | Neu | Basis |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grum Ashbark | 2 | 2 | 5 | 2 | 4 | 3 | slow, steady, distrusts clever talk, dreads silence |
+| Alder Quill | 4 | 4 | 5 | 3 | 4 | 4 | precise, formal, anxious about lost post |
+| Tobias Mossback | 5 | 4 | 2 | 4 | 5 | 2 | rambling, kind, naps |
+| Marigold Burrowes | 5 | 4 | 4 | 4 | 5 | 2 | warm, hands people things |
+| Wren Cobblestitch | 4 | 3 | 5 | 4 | 2 | 4 | sharp, quick temper, fears the flood |
+| Hazel Underhill | 5 | 5 | 3 | 4 | 4 | 2 | storyteller, holds court |
+| Pebble Ashbark | 4 | 5 | 3 | 3 | 4 | 4 | earnest, afraid of the dark |
+| Fen Quill | 5 | 5 | 1 | 5 | 3 | 3 | loud, interrupts, bravado |
+| Posy Burrowes | 4 | 3 | 5 | 4 | 4 | 3 | organised, sweetly bossy |
+| Juni Cobblestitch | 1 | 4 | 3 | 1 | 4 | 5 | whispers, hides, fears loud rooms |
+
+## Where they show up
+
+- **Resident panel, Stats tab:** the existing hunger bar, then a compact 2x2 grid of thin bars (Thirst, Fatigue, Wanderlust, Social) and a one-line traits string ("openness 4/5, conscientiousness 5/5, ..."). The Attributes tab still shows the six ratings as "N / 5".
+- **Model context:** `needs` keeps `hunger` and `hunger_level` and adds integer `thirst`, `fatigue`, `wanderlust`, `social` plus `summary` (for example `"hungry, a bit tired"`, or `"comfortable"`). Phrases: below 25 nothing, 25-44 "a bit X", 45-64 "X", 65+ "very X", with X = hungry, thirsty, tired, restless, lonely. `character.traits` is the traits line, beside the existing `personality` ratings.
+- **Goal ledger shape:** `world.need_values(actor)` returns `{hunger, thirst, fatigue, wanderlust, social}` as floats 0-100, and `world.trait_ratings(actor)` returns `{Chattiness, Openness, ...}` as integers 1-5, exactly the `needs` and `traits` keys `GoalLedger` reads (`vocabulary.json` names match). Wiring them in is `ctx.needs = world.need_values(actor)` and `ctx.traits = world.trait_ratings(actor)` when `_goal_context` is written.
+- **Saves:** each actor saves `needs: {thirst, fatigue, social}`. A save without it, or with malformed values, loads with the starting values (thirst 15, fatigue 15, social 20). Offline catch-up on reopen is the existing code path and now advances the new needs as well.
+
+## Open questions for Kevin
+
+- Thirst has no drink action. Add one (pond or brook, a few minutes, -60), or accept that thirst saturates?
+- Should extraversion scale the social decay (an extravert lonelier sooner)? Left out so the table stays the only source.
+- Are the species rates right in spirit, and are a 5 hour fatigue recovery and a 15 hour active day too fast or slow?
+- Resting recovery applies to the existing rest intents only. Should "Resting among the western pines" count?
