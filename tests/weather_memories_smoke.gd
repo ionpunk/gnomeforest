@@ -104,7 +104,7 @@ func _check_world_memory() -> void:
 	_check(bramble_memory.contains("in Glade"), "world memory resolves the witness's organic map region")
 	_check(world.recent_memories(bramble).has(bramble_memory), "the resident Journal receives the saved rain fact")
 	var bramble_context: Dictionary = world.perception(false)[2]
-	_check(bramble_context.get("memories", []).has(bramble_memory),
+	_check(bramble_context.get("recent_events", []).has(bramble_memory),
 		"later thought context receives the saved rain fact")
 	_check(not bramble_context.has("visitor_note"), "weather memories do not expose private notes")
 	_check(world.recent_memories(himp).has(GladeWorld.VISITOR_ACORN_MEMORY),
@@ -133,7 +133,7 @@ func _check_world_memory() -> void:
 		and himp.last_companion_id == bramble.id and himp.thought.is_empty(),
 		"weather sharing preserves hunger and records the companion without writing a thought")
 	var himp_context: Dictionary = world.perception(false)[0]
-	_check(himp_context.get("memories", []).has(shared_records[0].fact)
+	_check(himp_context.get("recent_events", []).has(shared_records[0].fact)
 		and not himp_context.has("visitor_note"),
 		"the recipient can recall the shared fact without receiving a private note")
 	world.last_social = world.minute - 46

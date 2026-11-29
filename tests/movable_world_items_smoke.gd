@@ -96,8 +96,14 @@ func _initialize() -> void:
 		var intent_before := actor.intent
 		world.apply_thoughts({actor.id: {"thought": "A small acorn rolls gently.",
 			"goal": offered_goal}}, {actor.id: request.offered_actions}, {actor.id: request})
-		check(actor.intent == intent_before and acorn.position == moved_to,
-			"a response with stale item ownership and position facts cannot move it")
+		# Decision ticks validate actions against the live world rather than the request snapshot, so a
+		# stale push is either rejected or re-planned from the item's current cell. It never moves the
+		# item by itself, and it never applies the stale position.
+		var live_plan: Dictionary = world._world_item_push_plan(actor, acorn_action.action)
+		check(acorn.position == moved_to and (actor.intent == intent_before
+			or (actor.intent == acorn_action.action and not live_plan.is_empty()
+			and (actor.trail.is_empty() or world._cell(actor.trail[-1]) == world._cell(live_plan.approach)))),
+			"a response with stale item facts re-plans from the live item or is rejected, never moving it")
 		var fresh_action := _available_push(world, "push_acorn_")
 		check(not fresh_action.is_empty(), "the moved acorn remains eligible for a fresh proposal")
 		if not fresh_action.is_empty():

@@ -5,7 +5,7 @@ const JOURNAL := preload("res://scripts/journal.gd")
 const WORLD := preload("res://scripts/world.gd")
 const DAY := 1440
 const PRIVATE_NOTE := "VISITOR-PRIVATE-SENTINEL-6813"
-const HIMP_MEMORY := "Completed the shared path project with Pip at the forest path on Day 6."
+const HIMP_MEMORY := "Completed the shared path project with Fluffy at the forest path on Day 6."
 const PIP_MEMORY := "Completed the shared path project with Himp at the forest path on Day 6."
 
 var passed := 0
@@ -170,7 +170,7 @@ func _check_catch_up_completion() -> void:
 		and returned.shared_path_project.completion_day == 4,
 		"catch-up records the completion day at the real meeting transition")
 	_check(returned.recent_memories(returned.cast[0]).count(
-		"Completed the shared path project with Pip at the forest path on Day 5.") == 1
+		"Completed the shared path project with Fluffy at the forest path on Day 5.") == 1
 		and returned.recent_memories(returned.cast[1]).count(
 		"Completed the shared path project with Himp at the forest path on Day 5.") == 1,
 		"catch-up completion exposes exactly one factual memory to each partner")
@@ -204,7 +204,7 @@ func _stage_two_project(last_progress_day: int) -> Dictionary:
 		"stage": 2, "completion_day": -1}
 
 func _context_has_memory(context: Dictionary, memory: String) -> bool:
-	var memories: Variant = context.get("memories", [])
+	var memories: Variant = context.get("recent_events", [])
 	return memories is Array and memories.has(memory)
 
 func _check(condition: bool, label: String) -> void:

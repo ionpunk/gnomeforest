@@ -106,9 +106,10 @@ func _run_clue_checks() -> void:
 	himp.position = near_position
 	himp.intent = "brook"
 	himp.trail.clear()
-	himp.until = world.minute + 10000
 	for actor: GladeResident in world.cast:
 		actor.until = world.minute + 10000
+	# Decision ticks only apply a proposal to a resident who is ready to decide.
+	himp.until = world.minute
 	near_context = _context_for(world, "himp")
 	offered = near_context.get("offered_actions", [])
 	var proposed_thought := "Those stones mark the ridge trail."
