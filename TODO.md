@@ -9,7 +9,6 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 - [ ] **Mailbox recipient choice** (Kevin 2026-11-28). The mailbox lets the player pick which resident a letter is for (today the letter post is Himp-only). Ties into the per-character mailbox slice.
 - [ ] **More themed moodlets** (Kevin approved all 2026-11-28). **Done 2026-11-29:** damp, warmth, unease (Wolfy near non-friends, night away from home), homesickness, boredom, contentment (after meals and visits); rates are proposals in `NeedsTraits`. Not yet: season and fires for warmth, curiosity (needs a "new thing nearby" signal), contentment from tending or mending. Original list: safety (night away from home, near Wolfy), curiosity (something new nearby), homesickness (time away from home), contentment (after tending or mending), boredom (repetition, staying put). Same equal-size bar rows as the other needs; values offered to the model as context, never authored behaviour.
 - [ ] **Dragonflies, and a hungry frog** (Kevin 2026-11-28). Dragonflies by day over water and reeds (fireflies take over at dusk). Residents can notice them (context facts, thoughts). The frog can chase and eat dragonflies, fireflies and worms; after eating a firefly it glows briefly. Eating is the frog's model-chosen action validated by the world, not a scripted routine.
-- [ ] **Wolfy as the forest's menace** (Kevin 2026-11-28). The gnomes and most animals avoid Wolfy (feeds the safety moodlet and context facts); Rowan the fox and the owl stay friends with him. Express it through relationships and context, not scripted flee routines.
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
@@ -49,6 +48,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 Wolfy as the forest's menace: every non-friend gets a "Wolfy frightens you" context note and unease when near him; Rowan and the owl are told he is a friend. Context only, no scripted fleeing. `wolfy_menace_smoke`.
 - [x] 2026-11-29 "About" button on the HUD opens a carousel of the cast: residents in the grove first (activity, mood, needs, latest thought), then the ten villagers with concept art (shown at most 300x400, scaled down only) and bio from `resources/cast_bios.json` (generated from characters.md; regenerate if bios change). Not yet viewed in the running game, only smoke-tested: Kevin to check layout.
 - [x] 2026-11-29 Character schedules removed: no Schedule tab, no typical-schedule hints, and no time-of-day gating of model actions (the world still validates actions and routes). `resident_schedule_smoke` replaced by `no_schedule_smoke`; owl and suggestion tests rewritten. Fatigue still follows each species' active window.
 - [x] 2026-11-29 More moodlets: damp, warmth, unease (near Wolfy, night away), homesickness, boredom, contentment as equal bars and model context (curiosity, season and fire still open).

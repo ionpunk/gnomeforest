@@ -557,6 +557,17 @@ func _eat_relief(actor: GladeResident) -> void:
 	NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_EAT_GAIN)
 
 # Wolfy is the forest's menace; the fox and the owl stay his friends (docs/characters.md).
+# What each resident feels about Wolfy, as context for the model only. The fox and the owl are his
+# friends; everyone else keeps clear of him. Nothing here scripts a flee or follow routine.
+func _menace_note(actor: GladeResident) -> String:
+	if actor is POND_FISH or _conversation_resident("wolfy") == null:
+		return ""
+	if actor.id == "wolfy":
+		return "Most of the forest keeps clear of you; only Rowan the fox and the owl are easy in your company."
+	if actor.species in ["fox", "owl"]:
+		return "Wolfy the wolf is your friend, whatever the rest of the forest thinks of him."
+	return "Wolfy the wolf frightens you; you prefer to keep well clear of him."
+
 func _near_menace(actor: GladeResident) -> bool:
 	if actor.id == "wolfy" or actor.species in ["fox", "wolf", "owl"]:
 		return false
@@ -1923,6 +1934,9 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			character["home"] = "deep forest nest"
 		if HABITAT_RESIDENTS.has(actor.id):
 			character["home"] = THOUGHT_LANDMARK_NAMES[HABITAT_RESIDENTS[actor.id].home]
+		var menace_note := _menace_note(actor)
+		if not menace_note.is_empty():
+			character["wolfy"] = menace_note
 		var context := {
 			"id": actor.id,
 			"name": actor.label,
