@@ -6,7 +6,6 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 
 - [ ] **Remove character schedules** (Kevin 2026-11-28). All action comes from the decision engine / LLM, validated by the world. Remove the authored schedules and the Schedule tab; keep travel/pathing deterministic. Update the schedule smoke tests (resident_schedule, owl_schedule) to the new behaviour.
-- [ ] **Inventory as two slots beside the name** (Kevin 2026-11-28). Remove the Inventory tab; show the two inventory slots as small squares next to the resident's name in the panel.
 - [ ] **Remove Himp** (Kevin 2026-11-28). Himp, his hut and his garden leave the game; the ten Wild Deep villagers replace him. Each homestead gets its own garden, sized to the family (Hazel alone smallest, Grum+Pebble, Alder+Fen, Marigold+Posy, Wren+Juni; Tobias alone). Rewrite the villager backstory ties that lean on Himp onto other villagers. Keep legacy saves loading. Supersedes the "Rebuild the garden clearing beside Himp's hut" and "Reskin Himp's hut" items.
 - [ ] **"About the characters" button** (Kevin 2026-11-28). An in-game button opens a carousel of the cast: concept art (`docs/concept/cast/`, shown at native size or smaller, never enlarged), a short bio from [characters.md](docs/characters.md), and live info such as latest thoughts, current activity and needs.
 - [ ] **Mailbox recipient choice** (Kevin 2026-11-28). The mailbox lets the player pick which resident a letter is for (today the letter post is Himp-only). Ties into the per-character mailbox slice.
@@ -52,6 +51,8 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 More moodlets: damp, warmth, unease (near Wolfy, night away), homesickness, boredom, contentment as equal bars and model context (curiosity, season and fire still open).
+- [x] 2026-11-29 Inventory as two slots: the Inventory tab is gone; two small squares sit beside the resident name with item, quantity and use rule in the tooltip.
 - [x] 2026-11-28 Equal-sized need bars: hunger, thirst, fatigue, wanderlust and social each get one same-size row on the Stats tab; the level words moved to each bar's tooltip.
 - [x] 2026-11-28 Needs and Big Five (slice 1): thirst, fatigue, social beside hunger, wanderlust derived from the existing clock; decay table and villager trait proposals in [needs-and-traits.md](docs/knowledge/needs-and-traits.md) for Kevin to tune. Open questions there: drink action for thirst, extraversion scaling social, fatigue day length.
 - [x] 2026-11-28 More context facts: neighbours, recent signs, sky changes, ripe food and crops in `surroundings` ([situational-awareness.md](docs/knowledge/situational-awareness.md)); `context_facts_smoke`.

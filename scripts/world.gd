@@ -979,6 +979,17 @@ func inventory_display(actor_id: String) -> String:
 		lines.append_array(item_lines)
 	return "\n\n".join(lines)
 
+# Held stacks in slot order, for the two slot squares beside a resident's name.
+func inventory_slot_entries(actor_id: String) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		var count := inventory_count(actor_id, item_id)
+		var item := _inventory_item(item_id)
+		if count > 0 and item != null:
+			entries.append({"name": item.display_name, "count": count, "max": item.max_stack,
+				"use": item.use_rule})
+	return entries
+
 func inventory_context(actor_id: String) -> Dictionary:
 	var held: Array[Dictionary] = []
 	for item_id: String in INVENTORY_ITEM_ORDER:

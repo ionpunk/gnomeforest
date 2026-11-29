@@ -65,7 +65,7 @@ var schedule_scroll: ScrollContainer
 var schedule_hint: Label
 var schedule_caveat: Label
 var close_resident_button: Button
-var inventory_item: Label
+var inventory_slots: Array[PanelContainer] = []
 var hunger_label: Label
 var hunger_bar: ProgressBar
 var need_bars: Dictionary[String, ProgressBar] = {}
@@ -612,6 +612,22 @@ func _build_resident_ui(hud: Control) -> void:
 	resident_name = _label("", 22, CREAM)
 	resident_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(resident_name)
+	# Two inventory slots beside the name: small squares, item and quantity, details in the tooltip.
+	for slot_index in 2:
+		var slot := PanelContainer.new()
+		slot.name = "InventorySlot%d" % (slot_index + 1)
+		slot.custom_minimum_size = Vector2(40, 40)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slot.add_theme_stylebox_override("panel", _box("#26362a", "#526248", 2))
+		var slot_label := _label("", 10, CREAM)
+		slot_label.name = "Label"
+		slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot_label.clip_text = true
+		slot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(slot_label)
+		title_row.add_child(slot)
+		inventory_slots.append(slot)
 	close_resident_button = _button("Close")
 	close_resident_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_resident_button.pressed.connect(_close_resident_details)
@@ -765,22 +781,6 @@ func _build_resident_ui(hud: Control) -> void:
 	conversation_topic_list = VBoxContainer.new()
 	conversation_topic_list.add_theme_constant_override("separation", 4)
 	memory_content.add_child(conversation_topic_list)
-
-	var inventory := ScrollContainer.new()
-	inventory.name = "Inventory"
-	inventory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	inventory.custom_minimum_size.y = 72
-	inventory.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
-	resident_tabs.add_child(inventory)
-	var inventory_content := VBoxContainer.new()
-	inventory_content.name = "InventoryContent"
-	inventory_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inventory_content.add_theme_constant_override("separation", 8)
-	inventory.add_child(inventory_content)
-	inventory_item = _label("Nothing carried.", 15, MUTED)
-	inventory_item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inventory_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	inventory_content.add_child(inventory_item)
 
 	schedule_scroll = ScrollContainer.new()
 	schedule_scroll.name = "Schedule"
@@ -1455,7 +1455,17 @@ func _refresh() -> void:
 		var phrase := _hunger_cue(resident.hunger) if need == "hunger" 			else NeedsTraits.moodlet_phrase(need, float(need_values[need])) if need in NeedsTraits.MOODLETS 			else NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0 			else "comfortable"
 		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(), phrase]
 	traits_label.text = resident.traits_line()
-	inventory_item.text = world.inventory_display(resident.id)
+	var slot_entries := world.inventory_slot_entries(resident.id)
+	for slot_index in inventory_slots.size():
+		var slot := inventory_slots[slot_index]
+		var slot_label := slot.get_node("Label") as Label
+		if slot_index < slot_entries.size():
+			var entry: Dictionary = slot_entries[slot_index]
+			slot_label.text = "%s\n×%d" % [str(entry.name).substr(0, 3), int(entry.count)]
+			slot.tooltip_text = "%s   ×%d / %d\nUse: %s" % [entry.name, entry.count, entry.max, entry.use]
+		else:
+			slot_label.text = ""
+			slot.tooltip_text = "Empty slot"
 	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."
 	if thought.text != current_thought:
 		thought.text = current_thought

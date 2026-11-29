@@ -68,34 +68,22 @@ func _initialize() -> void:
 	await process_frame
 	ui.call("_open_resident", 1)
 	var ui_world: GladeWorld = ui.get("world") as GladeWorld
-	var ui_item: Label = ui.get("inventory_item") as Label
-	var ui_tabs: TabContainer = ui.get("resident_tabs") as TabContainer
-	var inventory_tab := -1
-	for index in ui_tabs.get_tab_count():
-		if ui_tabs.get_tab_title(index) == "Inventory":
-			inventory_tab = index
-			break
-	ui_tabs.current_tab = inventory_tab
+	var ui_slots: Array = ui.get("inventory_slots")
 	for size: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:
 		root.size = size
 		ui_world.has_pocket_clover_sprig = false
 		ui_world.changed.emit()
 		await process_frame
 		await process_frame
-		check(ui_item.text.contains("Slots used: 0 / 2")
-			and ui_item.text.contains("Nothing carried."),
-			"Inventory shows Pip's legacy empty pocket at %s" % size)
+		check(ui_slots[0].tooltip_text == "Empty slot" and ui_slots[1].tooltip_text == "Empty slot",
+			"Inventory slots show Pip's legacy empty pocket at %s" % size)
 		ui_world.has_pocket_clover_sprig = true
 		ui_world.changed.emit()
 		await process_frame
-		var panel_rect: Rect2 = (ui_tabs.get_tab_control(inventory_tab) as Control).get_global_rect()
-		var item_rect: Rect2 = ui_item.get_global_rect()
-		check(ui_item.text.contains("Clover sprig   ×1 / 2")
-			and ui_item.text.contains("Use: ") and ui_item.is_visible_in_tree(),
-			"Inventory shows Pip's item, quantity, and use rule at %s" % size)
-		check(item_rect.size.x <= panel_rect.size.x + 1.0
-			and ui_item.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
-			"clover sprig label wraps inside the Inventory panel at %s" % size)
+		check(ui_slots[0].tooltip_text.contains("Clover sprig   ×1 / 2")
+			and ui_slots[0].tooltip_text.contains("Use: ") and ui_slots[0].is_visible_in_tree()
+			and ui_slots[1].tooltip_text == "Empty slot",
+			"Inventory slot shows Pip's item, quantity, and use rule at %s" % size)
 	ui.queue_free()
 	await process_frame
 	root.size = original_size

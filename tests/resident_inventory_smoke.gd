@@ -190,35 +190,22 @@ func _initialize() -> void:
 	root.add_child(ui)
 	await process_frame
 	var ui_world: GladeWorld = ui.get("world") as GladeWorld
-	var inventory_label: Label = ui.get("inventory_item") as Label
-	var tabs: TabContainer = ui.get("resident_tabs") as TabContainer
-	var inventory_tab := -1
-	for index in tabs.get_tab_count():
-		if tabs.get_tab_title(index) == "Inventory":
-			inventory_tab = index
-			break
-	check(inventory_tab >= 0, "resident details retain a named Inventory tab")
+	var slots: Array = ui.get("inventory_slots")
 	ui_world.try_add_inventory_item("himp", "packed_berry", 2)
 	ui_world.try_add_inventory_item("himp", "clover_sprig")
 	ui_world.changed.emit()
 	ui.call("_open_resident", 0)
-	tabs.current_tab = inventory_tab
-	var inventory_page := tabs.get_tab_control(inventory_tab) as ScrollContainer
 	for size: Vector2i in [Vector2i(1200, 760), Vector2i(1600, 900)]:
 		root.size = size
 		await process_frame
 		await process_frame
-		var text := inventory_label.text
-		var page_rect := inventory_page.get_global_rect()
-		var label_rect := inventory_label.get_global_rect()
-		check(text.contains("Slots used: 2 / 2")
-			and text.contains("Packed berry   ×2 / 2")
-			and text.contains("Clover sprig   ×1 / 2")
-			and text.contains("Use: ")
-			and inventory_label.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
-			"Inventory shows names, quantities, slots, and use rules at %s" % size)
-		check(inventory_label.is_visible_in_tree() and label_rect.size.x <= page_rect.size.x + 1.0,
-			"wrapped inventory content stays within its scrollable page at %s" % size)
+		check(slots.size() == 2 and slots[0].tooltip_text.contains("Packed berry   ×2 / 2")
+			and slots[1].tooltip_text.contains("Clover sprig   ×1 / 2")
+			and slots[0].tooltip_text.contains("Use: "),
+			"Inventory slots show names, quantities and use rules at %s" % size)
+		check(slots[0].is_visible_in_tree() and slots[1].is_visible_in_tree()
+			and slots[0].size == slots[1].size and absf(slots[0].size.x - slots[0].size.y) < 1.0 and slots[0].size.x <= 40.0,
+			"the two slots are small squares beside the name at %s (slot %s)" % [size, slots[0].size])
 	ui.queue_free()
 	await process_frame
 	root.size = saved_window_size

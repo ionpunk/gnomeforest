@@ -1248,9 +1248,8 @@ func _check_resource_strip(parent_directory: String) -> void:
 	check(crop.text == "Carrots: 0/3 ready · 0/9 grown", "Glade shows unripe garden plots")
 	check(counts.is_visible_in_tree() and info_panel.get_global_rect().end.y <= 760.0, "resource strip fits the 1200 × 760 viewport")
 	ui.call("_open_resident", 0)
-	var inventory_item := ui.get("inventory_item") as Label
-	check(inventory_item.text.contains("Slots used: 0 / 2")
-		and inventory_item.text.contains("Nothing carried."),
+	var inventory_slots: Array = ui.get("inventory_slots")
+	check(inventory_slots[0].tooltip_text == "Empty slot" and inventory_slots[1].tooltip_text == "Empty slot",
 		"Himp starts with an empty inventory")
 	ui_world.foods.berries = 2
 	ui_world.foods.clover = 1
@@ -1259,8 +1258,8 @@ func _check_resource_strip(parent_directory: String) -> void:
 	ui_world.changed.emit()
 	check(counts.text == "Berries: 2  ·  Clover: 1", "resource strip follows changed food stores")
 	check(crop.text == "Carrots: 3/3 ready · 9/9 grown", "Glade shows ripe garden plots")
-	check(inventory_item.text.contains("Packed berry   ×1 / 2")
-		and inventory_item.text.contains("Use: "),
+	check(inventory_slots[0].tooltip_text.contains("Packed berry   ×1 / 2")
+		and inventory_slots[0].tooltip_text.contains("Use: "),
 		"Himp's inventory shows the newly packed berry and its use")
 	check(ui_world.persist(), "save resource strip state")
 	ui.queue_free()
@@ -1281,21 +1280,17 @@ func _check_resource_strip(parent_directory: String) -> void:
 	check((reopened.get("resource_crop") as Label).text == "Carrots: 3/3 ready · 9/9 grown",
 		"Glade reflects the saved plots")
 	check(reopened_info.get_global_rect().end.y <= 900.0, "resource strip fits the 1600 × 900 viewport")
-	var reopened_tabs := reopened.get("resident_tabs") as TabContainer
-	var reopened_item := reopened.get("inventory_item") as Label
-	reopened_tabs.current_tab = reopened_tabs.get_tab_idx_from_control(
-		reopened_item.get_parent().get_parent() as Control)
+	var reopened_slots: Array = reopened.get("inventory_slots")
 	for index in 3:
 		reopened.call("_open_resident", index)
-		var expected := "Packed berry   ×1 / 2" if index == 0 else "Nothing carried."
-		check(reopened_item.is_visible_in_tree() and reopened_item.text.contains(expected),
+		var expected := "Packed berry   ×1 / 2" if index == 0 else "Empty slot"
+		check(reopened_slots[0].is_visible_in_tree() and reopened_slots[0].tooltip_text.contains(expected),
 			"saved carry state belongs to %s" % reopened_world.cast[index].label)
 	reopened.call("_open_resident", 0)
 	reopened_world.cast[1].hunger = 50.0
 	reopened_world._share_pocket_berry([reopened_world.cast[0], reopened_world.cast[1]])
 	reopened_world.changed.emit()
-	check(reopened_item.text.contains("Nothing carried.")
-		and reopened_item.text.contains("Slots used: 0 / 2"),
+	check(reopened_slots[0].tooltip_text == "Empty slot",
 		"sharing clears the open inventory")
 	reopened.queue_free()
 	await process_frame
