@@ -4,7 +4,7 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
-- [ ] **Smoke tests still failing on main (2026-11-28 run: 81 pass, 11 fail).** Fixed today: tall_grass, conversation_topic_ui, movable_world_items, ridge_cairn_clue, shared_path_completion_memory, weather_memories, habitat_residents, resident_navigation. Still failing: `expanded_pond`, `fernlight_grove` (offline walks and route saves), `root_nook`, `shadow` (Scratchy/Wolfy/Rowan cast visibility), `moss_sprite` (walk-animation checks use the old spot-based stepping), `owl_schedule` (catch-up save/reopen), and the resident group being rebased by an agent: `mailbox_suggestion`, `resident_inventory`, `resident_schedule`, `resident_suggestion`, `resident_trace_ledger`. The first five pass on the old base 7d2c386, so they came in with the 55 reinstated GnomeWorld commits. `habitat_residents` reuses a fixed save folder and fails on reruns until it is cleared.
+- [ ] **Smoke tests still failing on main (2026-11-28 run: 81 pass, 11 fail; resident group fixed since, 6 left).** Fixed today: tall_grass, conversation_topic_ui, movable_world_items, ridge_cairn_clue, shared_path_completion_memory, weather_memories, habitat_residents, resident_navigation, and the resident group (mailbox_suggestion, resident_inventory, resident_schedule, resident_suggestion, resident_trace_ledger). Still failing: `expanded_pond`, `fernlight_grove` (offline walks and route saves), `root_nook`, `shadow` (Scratchy/Wolfy/Rowan cast visibility), `moss_sprite` (walk-animation checks use the old spot-based stepping), `owl_schedule` (catch-up save/reopen). The first five pass on the old base 7d2c386, so they came in with the 55 reinstated GnomeWorld commits. `habitat_residents` reuses a fixed save folder and fails on reruns until it is cleared.
 - [ ] **More context facts for thoughts.** Surroundings now give density words and close-by things ([docs](docs/knowledge/situational-awareness.md)). Still thin: events, weather changes, neighbours' activity, items. Add each as an awareness source or context field. Re-run the live cycle check after.
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
@@ -28,7 +28,6 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ### Residents and UI
 - [ ] **Standardize resident portraits and add front views** (#222). Same portrait canvas and framing for every resident in the list and details view. New front-view portraits for Scratchy, Wolfy and Rowan. No scaling above native pixels.
-- [ ] **Browse, choose and prune tree sprite candidates in game** (#201). Right-click a tree to see the candidate sprites from its art-concepts folder. Pick one (remembered across restarts) or delete rejected candidates. Handle trees with no folder or candidates, and deleting the selected one. Placement and footprints do not change.
 
 ### Inference
 - [ ] **Evaluate fast local decision models for resident actions** (#225). Compare Jeff-Qwen3.5-0.8B or Decider 2B against the Qwen3 4B baseline on serialized actions (hungry, resting and busy residents, world changes, failures). Measure latency and invalid proposals. Models and caches stay on F:, never C:. Download nothing without asking. Recommend replace, complement or skip. Change code only if the gain is clear. Kevin 2026-11-28: research the best decider for the GTX 1080 first (Jeff and Decider are starting points), report in `docs/knowledge/decision-model-research.md`, then ask before downloading.
@@ -42,6 +41,8 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Tree sprite chooser (#201): right-click a tree to pick between candidates in `art/trees/candidates/<kind>/` (kind = atlas slot), choice kept in `user://tree_art_choices.json`; "Reject look" moves the file to `rejected/` after confirming. No tree candidates exist yet. Kevin to decide: per-slot or per-tree folders, and whether an empty menu should show.
+- [x] 2026-11-28 Resident smoke tests fixed (suggestion, mailbox, inventory, schedule, trace ledger): tests updated for the ready-to-decide gate; resident card widened from 410 to 482 px so all six tabs are reachable (Kevin to confirm).
 - [x] 2026-11-28 Goal ledger data layer: `scripts/goal_ledger.gd`, six goals in `resources/goals/core/`, shortlist of 8 per resident, scales to 500+ goals; not wired into the prompt yet. Trait-bias table and open questions in [goal-ledger.md](docs/knowledge/goal-ledger.md) for Kevin.
 - [x] 2026-11-28 Variant-k animal walk sheets in game for all seven animals (rabbit, hedgehog, frog, owl, Scratchy, Wolfy, Rowan), fitted to the ground row by `tools/animal_sheets/fit_to_game.py`. Scratchy, Wolfy and Rowan now walk instead of sliding a single pose. Old art in git history and `.development/animal-art-backup-2026-11-28/`.
 - [x] 2026-11-28 Thought freshness (#231): each inference cycle marks residents fresh, repeated, partial or failed (portrait tooltip, gold name when fresh, a muted line under the thought, a tag in the trace). `thought_freshness_smoke` checks it. Kevin to confirm the gold-name marker and that a kept first answer shows as partial.
