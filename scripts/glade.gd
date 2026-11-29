@@ -59,7 +59,6 @@ var need_bars: Dictionary[String, ProgressBar] = {}
 var traits_label: Label
 var mood: Label
 var resource_counts: Label
-var resource_crop: Label
 var brain := GladeBrain.new()
 var settings_file := GladeJournal.new()
 var settings_panel: GladeSettingsPanel = SETTINGS_PANEL.new()
@@ -340,8 +339,6 @@ func _build_ui() -> void:
 	info.add_child(_label("Grove stores", 16, CREAM))
 	resource_counts = _label("", 14, MUTED)
 	info.add_child(resource_counts)
-	resource_crop = _label("", 14, MUTED)
-	info.add_child(resource_crop)
 	info.add_child(HSeparator.new())
 	info.add_child(_label("Drag to pan · Scroll to zoom", 14, MUTED))
 	info.add_child(_label("Arrow keys or WASD to pan", 14, MUTED))
@@ -1196,9 +1193,6 @@ func _refresh_portraits() -> void:
 
 func _refresh_resources() -> void:
 	resource_counts.text = "Berries: %d  ·  Clover: %d" % [int(world.foods.berries), int(world.foods.clover)]
-	resource_crop.text = "Carrots: %d/%d ready · %d/%d grown" % [world.garden_ready_count(),
-		GladeWorld.GARDEN_PLOT_COUNT, world.garden_growth_total(),
-		GladeWorld.GARDEN_PLOT_COUNT * GladeWorld.CARROT_TENDINGS]
 
 func _hunger_cue(hunger: float) -> String:
 	if hunger >= 65.0:

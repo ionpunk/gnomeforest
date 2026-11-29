@@ -19,12 +19,10 @@ func _initialize() -> void:
 	check(sizes_ok, "each homestead has a garden sized to its household")
 	var grum: GladeResident = world._conversation_resident("grum")
 	var hazel: GladeResident = world._conversation_resident("hazel")
-	var himp: GladeResident = world._conversation_resident("himp")
 	check(world._garden_key(grum) == "ashbark" and world._garden_key(hazel) == "underhill"
-		and world._garden_key(himp) == "", "villagers map to their household's garden; Himp keeps his own")
+		and world._garden_key(world._conversation_resident("pip")) == "", "villagers map to their household's garden; animals have none")
 	check(not world._route_for_action(grum, "garden").is_empty() and not world._route_for_action(hazel, "garden").is_empty(),
 		"villagers can walk to their garden")
-	var himp_garden_before: int = world.garden
 	grum.hunger = 10.0
 	check(world._can_do(grum, "garden") and not world._can_do(grum, "harvest"),
 		"a villager may tend an empty garden but has nothing to harvest")
@@ -46,7 +44,6 @@ func _initialize() -> void:
 		world._arrive(grum)
 	var stages: Array[int] = gardens.lifecycle("ashbark").growth_stages()
 	check(stages.has(3) or (stages[0] + stages[1]) == 3, "tending raises the garden's crops (%s)" % str(stages))
-	check(world.garden == himp_garden_before, "tending a homestead garden does not touch Himp's garden")
 	# Make a bed ripe and harvest it.
 	gardens.lifecycle("underhill").beds["bed_0"] = {"state": "ripe", "growth_stage": 3, "crop_id": "carrot"}
 	hazel.hunger = 70.0

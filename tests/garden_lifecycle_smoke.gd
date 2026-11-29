@@ -93,55 +93,48 @@ func _check_world_state() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(world_directory, false)
-	world.garden_lifecycle.transition("bed_1", "weed")
-	world.garden_lifecycle.transition("bed_1", "till")
-	world.garden_lifecycle.transition("bed_1", "plant")
+	var lifecycle: GardenLifecycle = world.homestead_gardens.lifecycle("burrowes")
+	lifecycle.transition("bed_1", "weed")
+	lifecycle.transition("bed_1", "till")
+	lifecycle.transition("bed_1", "plant")
 	_check(world.persist(), "world saves a planted but not-yet-growing lifecycle bed")
 	var planted_save: Dictionary = world.journal.read("world")
-	_check(planted_save.get("garden_lifecycle", {}).get("beds", {}).get("bed_1", {}).get("state", "") == "planted",
+	var planted_beds: Dictionary = planted_save.get("homestead_gardens", {}).get("gardens", {}).get("burrowes", {}).get("lifecycle", {}).get("beds", {})
+	_check(planted_beds.get("bed_1", {}).get("state", "") == "planted",
 		"save keeps a planted bed distinct from an empty bed")
-	world.garden_plot_growth = [1, 3, 2]
+	lifecycle.sync_growth_stages([1, 3, 2])
 	_check(world.persist(), "world saves current independent bed progress")
 	var saved: Dictionary = world.journal.read("world")
-	_check(saved.get("garden_lifecycle", {}).get("beds", {}).get("bed_1", {}).get("state", "") == "ripe"
-		and saved.get("garden_lifecycle", {}).get("beds", {}).get("bed_1", {}).get("growth_stage", -1) == 3,
+	var saved_beds: Dictionary = saved.get("homestead_gardens", {}).get("gardens", {}).get("burrowes", {}).get("lifecycle", {}).get("beds", {})
+	_check(saved_beds.get("bed_1", {}).get("state", "") == "ripe" and saved_beds.get("bed_1", {}).get("growth_stage", -1) == 3,
 		"world save stores lifecycle state per bed")
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(world_directory, false)
-	_check(reopened.garden_plot_growth == [1, 3, 2], "world reopens the saved bed growth without routine changes")
+	_check(reopened.homestead_gardens.lifecycle("burrowes").growth_stages() == [1, 3, 2],
+		"world reopens the saved bed growth without routine changes")
 
+	# Himp's own garden no longer exists: its saved keys are ignored and never rewritten.
 	var legacy_directory := base_directory.path_join("legacy")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(legacy_directory))
 	var legacy_journal := GladeJournal.new()
 	legacy_journal.directory = legacy_directory
-	_check(legacy_journal.write("world", {"minute": GladeWorld.START, "carrot_growth": 2,
-		"garden": 0, "saved_at": Time.get_unix_time_from_system()}), "legacy garden fixture is written")
+	_check(legacy_journal.write("world", {"minute": GladeWorld.START, "carrot_growth": 2, "garden": 4,
+		"garden_plots": [2, 1, 0], "garden_lifecycle": {"beds": {"bed_0": {"state": "ripe", "growth_stage": 3}}},
+		"saved_at": Time.get_unix_time_from_system()}), "legacy garden fixture is written")
 	var legacy_world: GladeWorld = WORLD.new()
 	root.add_child(legacy_world)
 	legacy_world.open_world(legacy_directory, false)
-	_check(legacy_world.garden_plot_growth == [2, 0, 0], "legacy shared carrot becomes one planted bed")
-	_check(legacy_world.persist(), "migrated garden state saves in the new schema")
+	_check(legacy_world.homestead_gardens.lifecycle("burrowes").growth_stages() == [0, 0, 0],
+		"the retired global garden does not seed any homestead garden")
+	_check(legacy_world.persist(), "an older save with the retired garden keys still saves")
 	var migrated: Dictionary = legacy_world.journal.read("world")
-	_check(migrated.get("garden_lifecycle", {}).get("beds", {}).get("bed_0", {}).get("growth_stage", -1) == 2,
-		"migrated crop progress is stored in the lifecycle schema")
-
-	var malformed_directory := base_directory.path_join("malformed")
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(malformed_directory))
-	var malformed_journal := GladeJournal.new()
-	malformed_journal.directory = malformed_directory
-	_check(malformed_journal.write("world", {"minute": GladeWorld.START, "garden_lifecycle": {"beds": {
-		"bed_0": {"state": "ripe", "growth_stage": 1}}}, "garden_plots": [2, 1, 0],
-		"saved_at": Time.get_unix_time_from_system()}), "malformed lifecycle fixture is written")
-	var malformed_world: GladeWorld = WORLD.new()
-	root.add_child(malformed_world)
-	malformed_world.open_world(malformed_directory, false)
-	_check(malformed_world.garden_plot_growth == [0, 0, 0], "malformed new schema does not crash or import contradictory legacy beds")
+	_check(not migrated.has("garden_lifecycle") and not migrated.has("garden_plots") and not migrated.has("carrot_growth"),
+		"the retired global garden keys are not written back")
 	await process_frame
 	world.queue_free()
 	reopened.queue_free()
 	legacy_world.queue_free()
-	malformed_world.queue_free()
 
 func _check_clock_bounds() -> void:
 	await process_frame
@@ -150,15 +143,15 @@ func _check_clock_bounds() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	world.garden_plot_growth = [1, 0, 0]
+	var lifecycle: GardenLifecycle = world.homestead_gardens.lifecycle("burrowes")
+	lifecycle.sync_growth_stages([1, 0, 0])
 	var starting_minute: int = world.minute
-	var starting_tendings: int = world.garden
 	_check(world._catch_up(Time.get_unix_time_from_system() + 60.0).is_empty(), "future save timestamp cannot move the garden clock backward")
-	_check(world.minute == starting_minute and world.garden == starting_tendings and world.garden_plot_growth == [1, 0, 0],
+	_check(world.minute == starting_minute and lifecycle.growth_stages() == [1, 0, 0],
 		"negative catch-up leaves saved bed state unchanged")
 	world._catch_up(Time.get_unix_time_from_system() - world.STEP * (world.DAY + 50))
 	_check(world.minute - starting_minute == world.DAY, "long offline catch-up is bounded to one world day")
-	_check(world.garden_plot_growth.size() == 3 and world.garden_plot_growth.all(func(stage: int) -> bool: return stage >= 0 and stage <= 3),
+	_check(lifecycle.growth_stages().size() == 3 and lifecycle.growth_stages().all(func(stage: int) -> bool: return stage >= 0 and stage <= 3),
 		"bounded catch-up preserves valid per-bed growth stages")
 	await process_frame
 	world.queue_free()
@@ -179,7 +172,7 @@ func _check_routine_actions() -> void:
 	himp.hunger = 0.0
 	lifecycle.sync_growth_stages([0, 3, 3])
 	_check(not world._can_do(himp, "harvest"), "Marigold cannot harvest when she is not hungry")
-	for expected_stage in range(1, GladeWorld.CARROT_TENDINGS + 1):
+	for expected_stage in range(1, GardenLifecycle.MAX_GROWTH_STAGE + 1):
 		himp.intent = "garden"
 		himp.spot = gardens.tend_spot("burrowes")
 		world._arrive(himp)
@@ -196,18 +189,14 @@ func _check_routine_actions() -> void:
 	_check(int(world.meals_eaten.carrot) == meals_before + 1 and is_equal_approx(himp.hunger, 12.0),
 		"carrot harvest increments meal count and reduces Marigold's hunger")
 	_check(gardens.ready_count("burrowes") == 2, "other ripe beds remain available after one meal")
-	world.garden_plot_growth = [3, 3, 3]
-	world.garden = 0
-	_check(world._next_garden_plot() == -1, "tending selection rejects a garden with no unripe beds")
-	_check(world._first_ripe_garden_plot() == 0, "harvest selection is deterministic among ripe beds")
-	world.garden_plot_growth = [0, 1, 0]
+	lifecycle.sync_growth_stages([0, 1, 0])
 	_check(world.persist(), "world persists routine growth between garden visits")
 	await process_frame
 	world.queue_free()
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	_check(reopened.garden_plot_growth == [0, 1, 0], "mid-growth bed survives routine save and reopen")
+	_check(reopened.homestead_gardens.lifecycle("burrowes").growth_stages() == [0, 1, 0], "mid-growth bed survives routine save and reopen")
 	await process_frame
 	reopened.queue_free()
 

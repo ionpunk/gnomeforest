@@ -59,8 +59,6 @@ const HABITAT_FAMILIAR_PAIRS := [["scratchy", "rowan"], ["wolfy", "rowan"]]
 const VILLAGER_BOND_PAIRS := [["grum", "pebble"], ["alder", "fen"], ["marigold", "posy"], ["wren", "juni"],
 	["marigold", "wren"], ["hazel", "marigold"], ["hazel", "wren"], ["hazel", "posy"], ["hazel", "juni"],
 	["hazel", "tobias"], ["pebble", "fen"], ["pebble", "posy"]]
-const CARROT_TENDINGS := 3
-const GARDEN_PLOT_COUNT := 3
 const LANDMARKS := {
 	"home": Vector2(144, 120), "garden": Vector2(240, 120),
 	"berries": Vector2(288, 216), "clover": Vector2(112, 224),
@@ -207,7 +205,6 @@ const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
 const MOVABLE_ITEM := preload("res://scripts/glade_movable_item.gd")
 const POND_FISH := preload("res://scripts/pond_fish.gd")
 const OWL_RESIDENT := preload("res://scripts/owl_resident.gd")
-const GARDEN_LIFECYCLE := preload("res://scripts/garden_lifecycle.gd")
 const FLOWER_STEWARDSHIP := preload("res://scripts/flower_stewardship.gd")
 const RESIDENT_TRACE_LEDGER := preload("res://scripts/resident_trace_ledger.gd")
 const CONVERSATION_TOPIC_RESOLVER := preload("res://scripts/conversation_topics.gd")
@@ -237,7 +234,6 @@ const FROG_GLOW_MINUTES := 90
 var prey_stock: Dictionary = PREY_MAX.duplicate()
 var prey_regrow_at: Dictionary = {}
 var forage_ecology: ForageEcology = FORAGE_ECOLOGY.new()
-var garden_lifecycle: GardenLifecycle = GARDEN_LIFECYCLE.new()
 var flower_stewardship: FlowerStewardship = FLOWER_STEWARDSHIP.new()
 var resident_trace_ledger: ResidentTraceLedger = RESIDENT_TRACE_LEDGER.new()
 var conversation_topic_resolver: ConversationTopics = CONVERSATION_TOPIC_RESOLVER.new()
@@ -276,24 +272,12 @@ var visitor_acorn_position: Vector2:
 var visitor_tree_rustle: Dictionary = {}
 var visitor_note_sequence := 0
 var visitor_acorn_move_sequence := 0
-var garden := 0
-var garden_plot_growth: Array[int] = [0, 0, 0]
 # Each homestead has its own small garden (the villagers tend them); see homestead_gardens.gd.
 var homestead_gardens = HOMESTEAD_GARDENS.new()
 # Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
 var goal_ledger = GOAL_LEDGER.new()
 var goal_progress := {"residents": {}, "last_done": {}, "dormant": []}
 var _goal_done_today := {}  # resident id -> {"day": int, "counts": {goal id: int}}
-var carrot_growth: int:
-	get:
-		var highest_growth := 0
-		for plot_growth: int in garden_plot_growth:
-			highest_growth = maxi(highest_growth, plot_growth)
-		return highest_growth
-	set(value):
-		var normalized_growth := clampi(value, 0, CARROT_TENDINGS)
-		garden_plot_growth = [normalized_growth, normalized_growth, normalized_growth]
-		garden_lifecycle.sync_growth_stages(garden_plot_growth)
 var minute := START
 var wanderlust_seed := 0
 var manual_sun_angle_active := false
@@ -456,7 +440,6 @@ func _catch_up(saved_at: float) -> String:
 	if catch_up_minutes == 0:
 		return ""
 	var notes_read_before := _read_note_count()
-	var garden_before := garden
 	var seed_sorts_before := _world_history_kind_count("garden_seed_sorting")
 	var mine_work_before := _world_history_kind_count("mine_work")
 	var social_before := last_social
@@ -481,14 +464,9 @@ func _catch_up(saved_at: float) -> String:
 		highlights.append("Residents ate %s, %s, and %s." % [meal_kinds[0], meal_kinds[1], meal_kinds[2]])
 	var newly_read := _read_note_count() - notes_read_before
 	if newly_read == 1:
-		highlights.append("Himp read a note.")
+		highlights.append("A note was read.")
 	elif newly_read > 1:
-		highlights.append("Himp read %d notes." % newly_read)
-	var garden_tendings := garden - garden_before
-	if garden_tendings == 1:
-		highlights.append("Himp tended the garden.")
-	elif garden_tendings > 1:
-		highlights.append("Himp tended the garden %d times." % garden_tendings)
+		highlights.append("%d notes were read." % newly_read)
 	var seed_sorts := _world_history_kind_count("garden_seed_sorting") - seed_sorts_before
 	if seed_sorts == 1:
 		highlights.append("Seeds were sorted for a garden bed.")
@@ -728,11 +706,11 @@ func _regrow_prey() -> void:
 # The garden key ("ashbark", ...) of a villager's household, or "" for anyone without one.
 func _garden_ready_for(actor: GladeResident) -> int:
 	var key := _garden_key(actor)
-	return homestead_gardens.ready_count(key) if not key.is_empty() else garden_ready_count()
+	return homestead_gardens.ready_count(key) if not key.is_empty() else 0
 
 func _garden_has_empty_bed_for(actor: GladeResident) -> bool:
 	var key := _garden_key(actor)
-	return homestead_gardens.has_empty_bed(key) if not key.is_empty() else garden_plot_growth.count(0) > 0
+	return homestead_gardens.has_empty_bed(key) if not key.is_empty() else false
 
 func _garden_key(actor: GladeResident) -> String:
 	if not VillagerCast.has(actor.id):
@@ -1072,10 +1050,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			and actor.trail.is_empty() and actor.spot.distance_to(homestead_gardens.tend_spot(seed_key)) <= 48.0 \
 			and homestead_gardens.lifecycle(seed_key).next_empty_bed() >= 0
 	if action == "sort_seeds":
-		var hour := minute % DAY / 60.0
-		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
-			and actor.trail.is_empty() and actor.spot.distance_to(LANDMARKS.garden) <= 48.0 \
-			and garden_lifecycle.next_empty_bed() >= 0
+		return false
 	if action == "mine_work":
 		var hour := posmod(minute, DAY) / 60.0
 		var day := int(minute / DAY)
@@ -1105,12 +1080,10 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return item != null and actor.id == "pip" and actor.hunger >= 45.0 \
 			and inventory_count(actor.id, item.item_id) > 0
 	match action:
-		"rest", "garden":
-			return actor.id == "himp"
-		"harvest":
-			return actor.id == "himp" and actor.hunger >= 45.0 and garden_ready_count() > 0
+		"rest", "garden", "harvest":
+			return false  # Villagers tend and harvest through their homestead garden branch above.
 		"den":
-			return actor.id != "himp"
+			return true
 		"read":
 			return actor.species == "gnome" and _unread_note(actor.id) >= 0 \
 				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
@@ -1494,40 +1467,10 @@ func _arrive(actor: GladeResident) -> void:
 			actor.last_item_action = "graze"
 			record("Pip ate a saved clover sprig.")
 			request_character_sound(&"clover_nibble", to_global(actor.spot))
-		"garden":
-			garden += 1
-			var plot_index := _next_garden_plot()
-			if plot_index >= 0:
-				var bed_id: String = GardenLifecycle.BED_IDS[plot_index]
-				var first_crop_id := GardenLifecycle.crop_for_season(current_season())
-				if garden_lifecycle.tend_existing_crop(bed_id, first_crop_id):
-					trace_action = action
-					garden_plot_growth = garden_lifecycle.growth_stages()
-			actor.last_item_action = action
-			record("Himp tended the carrot patch.")
 		"sort_seeds":
 			if _sort_garden_seeds(actor) < 0:
 				actor.until = minute + 4
 				actor.last_action_result = "Seed sorting was unavailable on arrival."
-		"harvest":
-			var ripe_plot := _first_ripe_garden_plot()
-			if _can_do(actor, action) and ripe_plot >= 0:
-				var bed_id: String = GardenLifecycle.BED_IDS[ripe_plot]
-				var bed: Dictionary = garden_lifecycle.beds.get(bed_id, {})
-				var crop_id := str(bed.get("crop_id", "carrot"))
-				if not GardenLifecycle.CROP_IDS.has(crop_id):
-					crop_id = "carrot"
-				garden_lifecycle.transition(bed_id, "harvest")
-				garden_plot_growth = garden_lifecycle.growth_stages()
-				trace_action = action
-				_eat_relief(actor)
-				meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
-				var recollection_action := "turnip_harvest" if crop_id == "turnip" else action
-				actor.last_item_action = recollection_action
-				record("Himp harvested and ate a turnip." if crop_id == "turnip" else "Himp harvested and ate a carrot.")
-				request_character_sound(&"meal", to_global(actor.spot))
-			else:
-				actor.until = minute + 4
 		"read":
 			var index := _unread_note(actor.id)
 			if index >= 0:
@@ -1633,7 +1576,7 @@ func _sort_garden_seeds(actor: GladeResident) -> int:
 	if not _can_do(actor, "sort_seeds"):
 		return -1
 	var garden_key := _garden_key(actor)
-	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(garden_key) if not garden_key.is_empty() else garden_lifecycle
+	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(garden_key)
 	var bed_index := lifecycle.next_empty_bed()
 	if bed_index < 0:
 		return -1
@@ -2204,7 +2147,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			}
 		if actions.has("sort_seeds"):
 			var seed_key := _garden_key(actor)
-			var seed_lifecycle: GardenLifecycle = homestead_gardens.lifecycle(seed_key) if not seed_key.is_empty() else garden_lifecycle
+			var seed_lifecycle: GardenLifecycle = homestead_gardens.lifecycle(seed_key)
 			var seed_bed_index := seed_lifecycle.next_empty_bed()
 			if seed_bed_index >= 0:
 				context["garden_seed_sorting"] = {
@@ -2352,7 +2295,6 @@ func _register_default_awareness_sources() -> void:
 	register_awareness_source(&"water", _awareness_water)
 	register_awareness_source(&"wildlife", _awareness_wildlife)
 	register_awareness_source(&"food", _awareness_food)
-	register_awareness_source(&"garden", _awareness_garden)
 	register_awareness_source(&"homestead_gardens", _awareness_homestead_gardens)
 	register_awareness_source(&"neighbours", _awareness_neighbours)
 	register_awareness_source(&"recent_signs", _awareness_recent_signs)
@@ -2448,24 +2390,6 @@ func _awareness_food() -> Array[Dictionary]:
 			sightings.append({"kind": &"food", "pos": LANDMARKS[food_id],
 				"name": str(THOUGHT_LANDMARK_NAMES.get(food_id, food_id)),
 				"state": "%d %s" % [stock, RIPE_FOOD_WORDS.get(food_id, "ready")]})
-	return sightings
-
-# Ripe crops in the garden beds, one sighting at the garden: "garden (2 carrot ripe)".
-func _awareness_garden() -> Array[Dictionary]:
-	var ripe := {}
-	for bed_id: String in GardenLifecycle.BED_IDS:
-		var bed: Dictionary = garden_lifecycle.beds.get(bed_id, {})
-		if int(bed.get("growth_stage", 0)) >= GardenLifecycle.MAX_GROWTH_STAGE:
-			var crop := str(bed.get("crop_id", "carrot"))
-			ripe[crop] = int(ripe.get(crop, 0)) + 1
-	var sightings: Array[Dictionary] = []
-	if ripe.is_empty():
-		return sightings
-	var parts: Array[String] = []
-	for crop: String in ripe:
-		parts.append("%d %s" % [ripe[crop], crop])
-	sightings.append({"kind": &"garden", "pos": LANDMARKS.garden,
-		"name": str(THOUGHT_LANDMARK_NAMES.garden), "state": "%s ripe" % " and ".join(parts)})
 	return sightings
 
 # Ripe crops in each homestead garden, one sighting at its tend spot.
@@ -2859,13 +2783,9 @@ func persist() -> bool:
 			actors[actor.id].merge(actor.capture_pond_state())
 		elif actor is OWL_RESIDENT:
 			actors[actor.id]["nest"] = [actor.nest.x, actor.nest.y]
-	if garden_lifecycle.growth_stages() != garden_plot_growth:
-		garden_lifecycle.sync_growth_stages(garden_plot_growth)
 	var resident_traces := resident_trace_ledger.capture_state(minute)
 	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
-		"events": events, "foods": foods, "garden": garden, "garden_plots": garden_plot_growth,
-		"carrot_growth": carrot_growth, "last_social": last_social,
-		"garden_lifecycle": garden_lifecycle.capture_state(),
+		"events": events, "foods": foods, "last_social": last_social,
 		"flower_stewardship": flower_stewardship.capture_state(),
 		"weather_memories": weather_memory_facts.duplicate(true),
 		"weather_seen": weather_seen, "weather_changed": weather_changed.duplicate(),
@@ -2903,9 +2823,7 @@ func _restore(saved: Dictionary) -> void:
 			trace_residents.append(actor.id)
 	resident_trace_ledger.restore_state(saved.get("resident_traces", []), trace_residents, minute)
 	visits = int(saved.get("visits", 0))
-	garden = int(saved.get("garden", 0))
-	garden_plot_growth = garden_lifecycle.restore_state(saved.get("garden_lifecycle", null),
-		saved.get("garden_plots", null), saved.get("carrot_growth", 0))
+	# Older saves kept Himp's own garden ("garden", "garden_plots", "carrot_growth", "garden_lifecycle"); it is dropped.
 	last_social = int(saved.get("last_social", -120))
 	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
@@ -3232,7 +3150,6 @@ func _refresh_decor() -> void:
 	terrain.update_movable_items(movable_world_items)
 	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid,
 		has_visitor_acorn, visitor_acorn_position)
-	terrain.update_garden_plots(garden_plot_growth, garden_lifecycle.beds)
 	terrain.update_homestead_gardens(homestead_gardens)
 	terrain.update_flower_stewardship(flower_stewardship.stage, cast,
 		has_visitor_acorn, visitor_acorn_position)
@@ -3262,26 +3179,3 @@ func resume_natural_sun_angle() -> void:
 	manual_sun_angle_active = false
 	_refresh_decor()
 	changed.emit()
-
-func garden_ready_count() -> int:
-	var ready := 0
-	for plot_growth: int in garden_plot_growth:
-		if plot_growth >= CARROT_TENDINGS:
-			ready += 1
-	return ready
-
-func garden_growth_total() -> int:
-	var total := 0
-	for plot_growth: int in garden_plot_growth:
-		total += plot_growth
-	return total
-
-func _next_garden_plot() -> int:
-	if garden_lifecycle.growth_stages() != garden_plot_growth:
-		garden_lifecycle.sync_growth_stages(garden_plot_growth)
-	return garden_lifecycle.next_bed_to_tend(garden)
-
-func _first_ripe_garden_plot() -> int:
-	if garden_lifecycle.growth_stages() != garden_plot_growth:
-		garden_lifecycle.sync_growth_stages(garden_plot_growth)
-	return garden_lifecycle.first_ripe_bed()

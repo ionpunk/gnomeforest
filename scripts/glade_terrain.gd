@@ -1036,33 +1036,7 @@ func _clear_seasonal_accent_at(world_position: Vector2) -> void:
 		floor_details.erase_cell(cell)
 	seasonal_accent_cells.erase(cell)
 
-func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) -> void:
-	for plot_index in GARDEN_PLOT_CELLS.size():
-		var stage := clampi(plot_growth[plot_index] if plot_index < plot_growth.size() else 0, 0, 3)
-		var cell: Vector2i = GARDEN_PLOT_CELLS[plot_index]
-		if stage == 0:
-			var bed: Dictionary = crop_beds.get("bed_%d" % plot_index, {})
-			if str(bed.get("state", "")) == "seed_sorted":
-				state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
-			else:
-				state_tiles.erase_cell(cell)
-			_unregister_daylight_cast("garden:%d" % plot_index)
-		elif str(crop_beds.get("bed_%d" % plot_index, {}).get("crop_id", "carrot")) == "turnip":
-			var atlas_column := plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
-			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 11))
-		elif stage == 3:
-			_set_state_tile(cell, plot_index, true)
-		else:
-			var atlas_column := 6 + plot_index + (stage - 1) * GARDEN_PLOT_CELLS.size()
-			state_tiles.set_cell(cell, 0, Vector2i(atlas_column, 10))
-		if stage > 0:
-			var atlas_source := state_tiles.tile_set.get_source(state_tiles.get_cell_source_id(cell)) as TileSetAtlasSource
-			_register_daylight_cast(atlas_source.texture,
-				Rect2(Vector2(state_tiles.get_cell_atlas_coords(cell) * TILE_SIZE), Vector2.ONE * TILE_SIZE),
-				Vector2(cell * TILE_SIZE) + Vector2(16, 28), Vector2(-16, -25),
-				"garden:%d" % plot_index)
-
-# The homestead gardens: placeholder tilled-soil rectangles under the same crop tiles Himp's garden uses.
+# The homestead gardens: placeholder tilled-soil rectangles under the shared crop tiles.
 # Intended reskin: proper self-contained garden-plot art per homestead (see TODO.md).
 var homestead_soil: Node2D
 
