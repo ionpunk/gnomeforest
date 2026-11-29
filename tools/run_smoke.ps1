@@ -12,7 +12,8 @@ function Invoke-Godot($argList, $log) {
     if (Test-Path "$log.err") { Get-Content "$log.err" | Add-Content $log; Remove-Item "$log.err" }
     return $p.ExitCode
 }
-$env:APPDATA = (New-Item -ItemType Directory -Force "$env:TEMP\gnome-test").FullName
+# One scratch APPDATA per checkout, so parallel worktree runs do not collide.
+$env:APPDATA = (New-Item -ItemType Directory -Force "$env:TEMP\gnome-test-$(Split-Path -Leaf $root)").FullName
 $logDir = (New-Item -ItemType Directory -Force "$root\.development\smoke-logs").FullName
 $null = Invoke-Godot @("--headless","--path",".","--import") "$logDir\_import.log"
 $failed = @(); $passed = 0
