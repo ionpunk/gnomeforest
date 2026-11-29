@@ -10,7 +10,7 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
-- [ ] **Needs and Big Five traits.** Add thirst, fatigue, wanderlust and social need beside hunger, and Big Five fractions per resident. Surface both in the resident panel and the model context.
+- [ ] **Needs and Big Five traits.** Add thirst, fatigue, wanderlust and social need beside hunger, and Big Five traits (integers out of 5) per resident. Surface both in the resident panel and the model context. Propose decay rates and a trait-to-goal bias table for Kevin to tune and review.
 - [ ] **Goal ledger.** Goals defined as data (eligible actions, items, places, effects), validated by the world. Offer the model the ledger instead of a flat action list.
 - [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
 - [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior.
@@ -23,7 +23,8 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.
 - [ ] **Reskin the logs pile** (#221). Original natural-looking logs sprite. Keep placement, footprint, collision and sorting.
 - [ ] **Connect the upper river through the pond and reskin its shoreline** (#137). A continuous watercourse from the upper edge (wider, faster rapids) into the pond, leaving as a calm one-tile channel to the map edge. New pond art with soft grass-to-shore blending. Keep the water mask, fish habitat, minimap and saves working.
-  - **Needs your decision (#218):** four spritegen batches produced scenes or islands, not a pond that fits the mask. Choose one path: (1) supply an isolated pond illustration; (2) allow removal-only edits to generated pixels; (3) approve a procedural or hand-authored shoreline.
+  - Waiting on the seamless large-scene tiles brainstorm below (#218: four spritegen batches gave scenes or islands, not a pond that fits the mask).
+- [ ] **Brainstorm seamless tiles for large scenes** (Kevin 2026-11-28). Find a good way to generate seamless tiles or tile sets for large features such as the pond and river shoreline, so they fit a mask and blend into grass. Compare options (procedural blending from the mask, tile sets via spritegen, removal-only edits, others) and bring a recommendation to Kevin.
 
 - [ ] **Lanternfold sprites and wiring** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md), [layout notes](docs/knowledge/village-layout.md)). Placeholders are in game. Open: the village-art session generates `art/village/<id>.png` (picks in `art/village/PICKS.md`); then foreground fade for tall buildings; routes and goal-ledger entries once the gnome residents and new animal species exist; check glade enrichment spots against the garden rebuild; connect the village brook to the pond (#137).
 
