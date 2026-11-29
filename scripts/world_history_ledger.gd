@@ -10,7 +10,8 @@ const ALLOWED_KINDS := ["rain_memory", "shared_path_stage", "shared_path_complet
 	"flower_stewardship_stage", "resident_milestone", "garden_harvest", "stump_meeting",
 	"garden_seed_sorting", "mine_work", "seasonal_change", "visitor_note_submission",
 	"visitor_acorn_placed", "visitor_acorn_moved"]
-const KNOWN_RESIDENTS := ["himp", "pip", "bramble", "moss", "ripple", "owl", "scratchy", "wolfy", "rowan"]
+const KNOWN_RESIDENTS := ["himp", "pip", "bramble", "moss", "ripple", "owl", "scratchy", "wolfy", "rowan",
+	"grum", "alder", "tobias", "marigold", "wren", "hazel", "pebble", "fen", "posy", "juni"]
 
 var records: Array[Dictionary] = []
 

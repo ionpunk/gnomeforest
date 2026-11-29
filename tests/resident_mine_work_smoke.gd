@@ -56,10 +56,10 @@ func _check_mine_discovery_and_route() -> void:
 	_check(not home_path.is_empty() and home_path[home_path.size() - 1] == WORLD.LANDMARKS.mine,
 		"a resident can reach the mine from the glade over dry trails")
 
-	var himp: GladeResident = world.cast[0]
+	var himp: GladeResident = world._conversation_resident("grum")
 	himp.spot = WORLD.LANDMARKS.mine + Vector2(0, 32)
 	himp.position = himp.spot
-	var near_context := _resident_context(world, "himp")
+	var near_context := _resident_context(world, "grum")
 	var clues: Array = near_context.get("ground_clues", [])
 	var mine_clues := clues.filter(func(clue: Dictionary) -> bool:
 		return clue.get("id") == "rocky_ridge_mine" and clue.get("fact") == WORLD.MINE_FACT)
@@ -72,8 +72,8 @@ func _check_mine_discovery_and_route() -> void:
 func _check_inference_work_and_inventory_coordination() -> void:
 	var directory := _directory("mine-work-inventory")
 	var world := _open_world(directory)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
+	var himp: GladeResident = world._conversation_resident("grum")
+	var pip: GladeResident = world._conversation_resident("pebble")
 	world.minute = 10 * 60
 	himp.hunger = 20.0
 	himp.spot = WORLD.LANDMARKS.mine + Vector2(0, 32)
@@ -81,12 +81,16 @@ func _check_inference_work_and_inventory_coordination() -> void:
 	himp.intent = "brook"
 	himp.trail.clear()
 
-	_check(not _resident_context(world, "himp").get("offered_actions", []).has("mine_work"),
-		"mine work is not offered before Himp has a familiar neighbor bond")
+	# Grum starts bonded with his son; clear that to test the no-bond case.
+	for peer: GladeResident in world.cast:
+		himp.relationships.erase(peer.id)
+		peer.relationships.erase(himp.id)
+	_check(not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
+		"mine work is not offered before Grum has a familiar neighbor bond")
 
 	himp.relationships[pip.id] = 1
 	pip.relationships[himp.id] = 1
-	var context := _resident_context(world, "himp")
+	var context := _resident_context(world, "grum")
 	var offered: Array = context.get("offered_actions", [])
 	_check(offered.has("mine_work")
 		and context.get("offered_goals", []).has({"activity": "mine_work", "target": "mine"})
@@ -101,14 +105,14 @@ func _check_inference_work_and_inventory_coordination() -> void:
 	_check(prompt_world.get("mine_work", {}).get("resource", "") == "ridge_stone",
 		"the inference prompt carries the validated mine work context")
 
-	world.apply_thoughts({"himp": {
+	world.apply_thoughts({"grum": {
 		"thought": "I can quarry a ridge stone for our forest path.",
 		"goal": {"activity": "mine_work", "target": "mine"}
-	}}, {"himp": offered}, {"himp": context})
+	}}, {"grum": offered}, {"grum": context})
 	_check(himp.intent == "mine_work" and himp.goal_target == "mine"
 		and not himp.trail.is_empty()
-		and world.inventory_count("himp", "ridge_stone") == 0,
-		"an inference-proposed mine_work goal routes Himp to the mine without awarding the stone early")
+		and world.inventory_count("grum", "ridge_stone") == 0,
+		"an inference-proposed mine_work goal routes Grum to the mine without awarding the stone early")
 
 	world.set_inference_available(false)
 	var steps := 0
@@ -117,30 +121,30 @@ func _check_inference_work_and_inventory_coordination() -> void:
 		steps += 1
 	world.set_inference_available(true)
 	_check(himp.spot == WORLD.LANDMARKS.mine
-		and world.inventory_count("himp", "ridge_stone") == 1
-		and world.inventory_slot_count("himp") == 1
+		and world.inventory_count("grum", "ridge_stone") == 1
+		and world.inventory_slot_count("grum") == 1
 		and world.last_mine_work_day == 0
-		and _has_event(world, "Himp quarried a ridge stone at the Rocky Ridge mine."),
+		and _has_event(world, "Grum quarried a ridge stone at the Rocky Ridge mine."),
 		"arrival at the mine validates work and awards one ridge stone in the two-slot inventory")
 
-	_check(not _resident_context(world, "himp").get("offered_actions", []).has("mine_work"),
+	_check(not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
 		"occasional mine work is offered at most once per day")
 
 	world.minute = WORLD.DAY + 10 * 60
 	himp.hunger = 20.0
-	world.try_remove_inventory_item("himp", "ridge_stone")
-	world.try_add_inventory_item("himp", "packed_berry")
-	world.try_add_inventory_item("himp", "clover_sprig")
-	_check(world.inventory_slot_count("himp") == WORLD.INVENTORY_SLOT_LIMIT
-		and not world.can_add_inventory_item("himp", "ridge_stone")
-		and not _resident_context(world, "himp").get("offered_actions", []).has("mine_work"),
+	world.try_remove_inventory_item("grum", "ridge_stone")
+	world.try_add_inventory_item("grum", "packed_berry")
+	world.try_add_inventory_item("grum", "clover_sprig")
+	_check(world.inventory_slot_count("grum") == WORLD.INVENTORY_SLOT_LIMIT
+		and not world.can_add_inventory_item("grum", "ridge_stone")
+		and not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
 		"full two-slot inventory with two distinct items prevents offering or awarding a ridge stone")
 
-	world.try_remove_inventory_item("himp", "clover_sprig")
-	world.try_add_inventory_item("himp", "ridge_stone", 2)
-	_check(world.inventory_count("himp", "ridge_stone") == 2
-		and not world.can_add_inventory_item("himp", "ridge_stone")
-		and not _resident_context(world, "himp").get("offered_actions", []).has("mine_work"),
+	world.try_remove_inventory_item("grum", "clover_sprig")
+	world.try_add_inventory_item("grum", "ridge_stone", 2)
+	_check(world.inventory_count("grum", "ridge_stone") == 2
+		and not world.can_add_inventory_item("grum", "ridge_stone")
+		and not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
 		"reaching the ridge stone stack limit of 2 prevents offering additional mine work")
 	world.free()
 	await _cleanup(directory)
@@ -148,8 +152,8 @@ func _check_inference_work_and_inventory_coordination() -> void:
 func _check_downstream_use_shared_path() -> void:
 	var directory := _directory("mine-downstream-use")
 	var world := _open_world(directory)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
+	var himp: GladeResident = world._conversation_resident("grum")
+	var pip: GladeResident = world._conversation_resident("pebble")
 	world.minute = WORLD.DAY + 11 * 60
 	himp.hunger = 20.0
 	himp.relationships[pip.id] = 1
@@ -158,36 +162,36 @@ func _check_downstream_use_shared_path() -> void:
 	himp.position = himp.spot
 	himp.intent = "brook"
 	himp.trail.clear()
-	world.try_add_inventory_item("himp", "ridge_stone", 1)
+	world.try_add_inventory_item("grum", "ridge_stone", 1)
 
-	var context := _resident_context(world, "himp")
+	var context := _resident_context(world, "grum")
 	var offered: Array = context.get("offered_actions", [])
 	var inv_items: Array = context.get("inventory", {}).get("items", [])
 	_check(offered.has("lay_ridge_stone")
 		and context.get("offered_goals", []).has({"activity": "lay_ridge_stone", "target": "stump"})
 		and not inv_items.is_empty() and inv_items[0].get("id") == "ridge_stone"
 		and inv_items[0].get("use_action") == "lay_ridge_stone"
-		and world.inventory_display("himp").contains("Ridge stone   ×1 / 2"),
+		and world.inventory_display("grum").contains("Ridge stone   ×1 / 2"),
 		"carrying a ridge stone with an eligible partner offers lay_ridge_stone and shows it in inventory details")
 
-	world.apply_thoughts({"himp": {
+	world.apply_thoughts({"grum": {
 		"thought": "I will lay this ridge stone along the forest path.",
 		"action": "lay_ridge_stone"
-	}}, {"himp": offered}, {"himp": context})
+	}}, {"grum": offered}, {"grum": context})
 	_check(himp.intent == "lay_ridge_stone" and not himp.trail.is_empty(),
-		"an inference-selected lay_ridge_stone proposal routes Himp to the forest path meeting stump")
+		"an inference-selected lay_ridge_stone proposal routes Grum to the forest path meeting stump")
 
 	while not himp.trail.is_empty():
 		world.advance()
-	_check(world.inventory_count("himp", "ridge_stone") == 0
+	_check(world.inventory_count("grum", "ridge_stone") == 0
 		and world.shared_path_project.get("stage", 0) == 1
-		and world.shared_path_project.get("pair", []) == ["himp", "pip"]
+		and world.shared_path_project.get("pair", []) == ["grum", "pebble"]
 		and world.terrain.shared_path_project_stage == 1
 		and world._bond_score(himp, pip) == 2
-		and _has_event(world, "Himp laid a ridge stone along the forest path (stage 1)."),
+		and _has_event(world, "Grum laid a ridge stone along the forest path (stage 1)."),
 		"arrival consumes one ridge stone, advances the Shared Path Project stage and visuals, and strengthens the partner bond")
 
-	world.try_add_inventory_item("himp", "ridge_stone", 1)
+	world.try_add_inventory_item("grum", "ridge_stone", 1)
 	_check(not world._can_do(himp, "lay_ridge_stone"),
 		"the Shared Path Project cannot advance twice on the same glade day")
 	world.free()
@@ -196,17 +200,17 @@ func _check_downstream_use_shared_path() -> void:
 func _check_validation_and_offline_rule() -> void:
 	var directory := _directory("mine-validation-offline")
 	var world := _open_world(directory)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
+	var himp: GladeResident = world._conversation_resident("grum")
+	var pip: GladeResident = world._conversation_resident("pebble")
 	himp.relationships[pip.id] = 1
 	pip.relationships[himp.id] = 1
 	world.minute = 11 * 60
 	himp.hunger = 55.0
 	_check(not world._can_do(himp, "mine_work"),
-		"mine work is withheld when Himp is hungry")
+		"mine work is withheld when Grum is hungry")
 	himp.hunger = 20.0
 	_check(not world._can_do(pip, "mine_work") and not world._can_do(pip, "lay_ridge_stone"),
-		"only Himp can perform gnome mine work or lay ridge stone")
+		"only Grum can perform gnome mine work or lay ridge stone")
 	world.minute = 20 * 60
 	_check(not world._can_do(himp, "mine_work"),
 		"mine work closes outside the daytime work window")
@@ -218,7 +222,7 @@ func _check_validation_and_offline_rule() -> void:
 		if himp.intent in ["mine_work", "lay_ridge_stone"]:
 			break
 	_check(himp.intent not in ["mine_work", "lay_ridge_stone"]
-				and world.inventory_count("himp", "ridge_stone") == 0,
+				and world.inventory_count("grum", "ridge_stone") == 0,
 		"unavailable inference never invents offline mine work or stone laying")
 	world.free()
 	await _cleanup(directory)
@@ -226,8 +230,8 @@ func _check_validation_and_offline_rule() -> void:
 func _check_catch_up_and_save_idempotency() -> void:
 	var directory := _directory("mine-catchup-save")
 	var world := _open_world(directory)
-	var himp: GladeResident = world.cast[0]
-	var pip: GladeResident = world.cast[1]
+	var himp: GladeResident = world._conversation_resident("grum")
+	var pip: GladeResident = world._conversation_resident("pebble")
 	world.minute = 11 * 60
 	himp.hunger = 15.0
 	himp.relationships[pip.id] = 1
@@ -240,14 +244,14 @@ func _check_catch_up_and_save_idempotency() -> void:
 		if actor != himp:
 			actor.until = world.minute + 10000
 
-	var context := _resident_context(world, "himp")
+	var context := _resident_context(world, "grum")
 	var offered: Array = context.get("offered_actions", [])
-	world.apply_thoughts({"himp": {
+	world.apply_thoughts({"grum": {
 		"thought": "I will quarry one stone before heading back.",
 		"action": "mine_work"
-	}}, {"himp": offered}, {"himp": context})
+	}}, {"grum": offered}, {"grum": context})
 	_check(himp.intent == "mine_work" and not himp.trail.is_empty()
-		and world.inventory_count("himp", "ridge_stone") == 0,
+		and world.inventory_count("grum", "ridge_stone") == 0,
 		"pending mine work route is active before saving for catch-up")
 	_check(world.persist(), "save pending mine work before absence")
 	var saved: Dictionary = world.journal.read("world")
@@ -257,19 +261,19 @@ func _check_catch_up_and_save_idempotency() -> void:
 	await process_frame
 
 	var returned := _open_world(directory)
-	var returned_himp: GladeResident = returned.cast[0]
+	var returned_himp: GladeResident = returned._conversation_resident("grum")
 	var mine_records := _mine_records(returned)
-	_check(returned.inventory_count("himp", "ridge_stone") == 1
+	_check(returned.inventory_count("grum", "ridge_stone") == 1
 		and returned.last_mine_work_day == 0
 		and mine_records.size() == 1
-		and str(returned.events.front().get("text", "")).contains("Himp quarried a ridge stone at the mine."),
+		and str(returned.events.front().get("text", "")).contains("Grum quarried a ridge stone at the mine."),
 		"catch-up completes pending mine work and awards the ridge stone and history record exactly once")
 
 	returned_himp.spot = WORLD.LANDMARKS.mine
 	returned_himp.position = returned_himp.spot
 	returned_himp.intent = "mine_work"
 	returned._arrive(returned_himp)
-	_check(returned.inventory_count("himp", "ridge_stone") == 1
+	_check(returned.inventory_count("grum", "ridge_stone") == 1
 		and _mine_records(returned).size() == 1,
 		"arrival revalidation prevents duplicate resource awards on the same day")
 
@@ -281,7 +285,7 @@ func _check_catch_up_and_save_idempotency() -> void:
 	await process_frame
 
 	var reopened := _open_world(directory)
-	_check(reopened.inventory_count("himp", "ridge_stone") == 1
+	_check(reopened.inventory_count("grum", "ridge_stone") == 1
 		and reopened.last_mine_work_day == 0
 		and _mine_records(reopened).size() == 1,
 		"reopening and catching up again preserves the single ridge stone award without duplication")

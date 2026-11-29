@@ -16,6 +16,14 @@ Kevin decided 2026-11-28 that Himp, his hut and his garden leave the game and th
 4. **Migrate the tests** off `himp` and `cast[0]` to the first villager (or ids), in batches by area.
 5. **Remove Himp**: resident, hut, garden, interior art, home visit, letter-post dependency, and backstory ties in `characters.md` (rewrite ties that lean on Himp onto other villagers). Keep legacy saves loading: ignore the `himp` actor and old garden keys.
 
+## Decision (Kevin, 2026-11-29): who inherits Himp's mechanics
+
+- Mine work and laying ridge stone on the shared path: **Grum** (the ridge miner).
+- Seed sorting (and the garden): **Marigold** (herbalist and gardener); every homestead has its own garden already.
+- Reading the letter post: any gnome addressed; **Alder** (post-keeper) also keeps the post.
+- Flute: **dropped**. Berry sharing from his pocket and the "Visit Himp's home" view: **removed**. Visitor acorn noticing goes with the acorn code.
+- Tests migrate onto these villagers (Grum for mining and path tests, Marigold for seed sorting, Hazel or Alder for generic ones).
+
 ## Notes for whoever starts stage 1
 
 - Smoke runs take about nine minutes; run the full suite once per stage, filtered runs while iterating.

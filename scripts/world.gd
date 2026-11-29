@@ -109,6 +109,8 @@ const THOUGHT_LANDMARK_NAMES := {
 }
 # The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
+# Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
+const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"]}
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", 85],
@@ -134,7 +136,6 @@ const ACTIONS := {
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", 70],
 	"pond_play": ["pond_shore", "Playing by the pond", 20],
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", 20],
-	"flute": ["stump", "Playing a little flute tune", 14],
 	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", 24],
 	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", 18],
 	"push_acorn_north": ["visitor_acorn", "Pushing the visitor acorn north", 8],
@@ -311,7 +312,6 @@ var manual_sun_angle_active := false
 var manual_sun_angle_degrees := 0.0
 var visits := 0
 var last_social := -120
-var last_flute_day := -1
 var last_mine_work_day := -1
 var last_western_visit_day := -1
 var last_lookout_visit_day := -1
@@ -505,14 +505,14 @@ func _catch_up(saved_at: float) -> String:
 		highlights.append("Himp tended the garden %d times." % garden_tendings)
 	var seed_sorts := _world_history_kind_count("garden_seed_sorting") - seed_sorts_before
 	if seed_sorts == 1:
-		highlights.append("Himp sorted seeds for a garden bed.")
+		highlights.append("Seeds were sorted for a garden bed.")
 	elif seed_sorts > 1:
-		highlights.append("Himp sorted seeds for %d garden beds." % seed_sorts)
+		highlights.append("Seeds were sorted for %d garden beds." % seed_sorts)
 	var mine_work_count := _world_history_kind_count("mine_work") - mine_work_before
 	if mine_work_count == 1:
-		highlights.append("Himp quarried a ridge stone at the mine.")
+		highlights.append("Grum quarried a ridge stone at the mine.")
 	elif mine_work_count > 1:
-		highlights.append("Himp quarried ridge stone at the mine %d times." % mine_work_count)
+		highlights.append("Grum quarried ridge stone at the mine %d times." % mine_work_count)
 	if last_social != social_before:
 		highlights.append("Residents met at the stump.")
 	if last_western_visit_day != western_visit_before:
@@ -1044,7 +1044,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", habitat.food]:
 		return false
-	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS:
+	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS \
+			and action not in VILLAGER_EXTRA_ACTIONS.get(actor.id, []):
 		return false
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest"]:
 		return _can_tend_homestead_garden(actor, action)
@@ -1078,11 +1079,12 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 	if action == "pond_play":
 		var hour := minute % DAY / 60.0
 		return hour >= 10 and hour < 19 and actor.hunger < 45.0
-	if action == "flute":
-		var hour := minute % DAY / 60.0
-		var day := int(minute / DAY)
-		return actor.id == "himp" and hour >= 16 and hour < 17 and day % 3 == 1 \
-			and last_flute_day != day and actor.hunger < 40.0
+	if action == "sort_seeds" and actor.id == "marigold":
+		var seed_key := _garden_key(actor)
+		var seed_hour := posmod(minute, DAY) / 60.0
+		return not seed_key.is_empty() and actor.hunger < 45.0 and seed_hour >= 8.0 and seed_hour < 18.0 \
+			and actor.trail.is_empty() and actor.spot.distance_to(homestead_gardens.tend_spot(seed_key)) <= 48.0 \
+			and homestead_gardens.lifecycle(seed_key).next_empty_bed() >= 0
 	if action == "sort_seeds":
 		var hour := minute % DAY / 60.0
 		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
@@ -1091,7 +1093,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 	if action == "mine_work":
 		var hour := posmod(minute, DAY) / 60.0
 		var day := int(minute / DAY)
-		return actor.id == "himp" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
+		return actor.id == "grum" and actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 \
 			and last_mine_work_day != day and _has_familiar_bond(actor) \
 			and can_add_inventory_item(actor.id, "ridge_stone") \
 			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.mine)).is_empty()
@@ -1099,7 +1101,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		var hour := posmod(minute, DAY) / 60.0
 		var day := int(minute / DAY)
 		var item := _inventory_item_for_action(action)
-		return item != null and actor.id == "himp" and actor.hunger < 45.0 \
+		return item != null and actor.id == "grum" and actor.hunger < 45.0 \
 			and hour >= 8.0 and hour < 18.0 \
 			and inventory_count(actor.id, item.item_id) > 0 \
 			and _can_advance_shared_path_with_stone(actor, day) \
@@ -1615,10 +1617,6 @@ func _arrive(actor: GladeResident) -> void:
 			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
-		"flute":
-			last_flute_day = int(minute / DAY)
-			record("Himp played a little flute tune at the meeting stump.")
-			request_character_sound(&"flute", to_global(actor.spot))
 		"mine_work":
 			if _quarry_ridge_stone(actor):
 				actor.last_item_action = action
@@ -1664,18 +1662,20 @@ func _push_movable_world_item(actor: GladeResident, action: String) -> bool:
 func _sort_garden_seeds(actor: GladeResident) -> int:
 	if not _can_do(actor, "sort_seeds"):
 		return -1
-	var bed_index := garden_lifecycle.next_empty_bed()
+	var garden_key := _garden_key(actor)
+	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(garden_key) if not garden_key.is_empty() else garden_lifecycle
+	var bed_index := lifecycle.next_empty_bed()
 	if bed_index < 0:
 		return -1
-	var bed_id: String = GardenLifecycle.BED_IDS[bed_index]
+	var bed_id: String = lifecycle.bed_ids[bed_index]
 	var crop_id := GardenLifecycle.crop_for_season(current_season())
 	var day := int(minute / DAY)
 	var previous_history := world_history_ledger.capture_state()
 	var idempotency_key := "garden_seed_sort:%s:%d:%d" % [actor.id, minute, bed_index]
 	if not world_history_ledger.append_record(idempotency_key, "garden_seed_sorting",
-			day, ["himp"], terrain.region_name_at(actor.spot), crop_id, bed_index + 1):
+			day, [actor.id], terrain.region_name_at(actor.spot), crop_id, bed_index + 1):
 		return -1
-	if not garden_lifecycle.sort_seeds(bed_id, crop_id):
+	if not lifecycle.sort_seeds(bed_id, crop_id):
 		world_history_ledger.restore_state(previous_history)
 		return -1
 	record("%s sorted %s seeds for garden bed %d." % [actor.label, crop_id, bed_index + 1])
@@ -2272,10 +2272,12 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 				"minimum_distance_tiles": 20
 			}
 		if actions.has("sort_seeds"):
-			var seed_bed_index := garden_lifecycle.next_empty_bed()
+			var seed_key := _garden_key(actor)
+			var seed_lifecycle: GardenLifecycle = homestead_gardens.lifecycle(seed_key) if not seed_key.is_empty() else garden_lifecycle
+			var seed_bed_index := seed_lifecycle.next_empty_bed()
 			if seed_bed_index >= 0:
 				context["garden_seed_sorting"] = {
-					"bed": GardenLifecycle.BED_IDS[seed_bed_index],
+					"bed": seed_lifecycle.bed_ids[seed_bed_index],
 					"crop": GardenLifecycle.crop_for_season(current_season()),
 					"state": "empty; seeds unsorted",
 				}
@@ -2318,6 +2320,7 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 		if not _garden_key(actor).is_empty():
 			targets["garden"] = _habitat_target(actor, "garden")
 			targets["harvest"] = targets["garden"]
+			targets["sort_seeds"] = targets["garden"]
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
@@ -2331,7 +2334,7 @@ func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if VillagerCast.has(actor.id) and action == "den":
 		return VillagerCast.home(actor.id)
-	if VillagerCast.has(actor.id) and action in ["garden", "harvest"] and not _garden_key(actor).is_empty():
+	if VillagerCast.has(actor.id) and action in ["garden", "harvest", "sort_seeds"] and not _garden_key(actor).is_empty():
 		return "%s_garden" % _garden_key(actor)
 	if action == "den":
 		return habitat.get("home", "")
@@ -2942,7 +2945,6 @@ func persist() -> bool:
 		"resident_traces": resident_traces,
 		"chosen_conversation_topics": chosen_conversation_topics.duplicate(true),
 		"shared_path_project": shared_path_project.duplicate(true),
-		"last_flute_day": last_flute_day,
 		"last_mine_work_day": last_mine_work_day,
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
@@ -2982,7 +2984,6 @@ func _restore(saved: Dictionary) -> void:
 	garden_plot_growth = garden_lifecycle.restore_state(saved.get("garden_lifecycle", null),
 		saved.get("garden_plots", null), saved.get("carrot_growth", 0))
 	last_social = int(saved.get("last_social", -120))
-	last_flute_day = int(saved.get("last_flute_day", -1))
 	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
 	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
