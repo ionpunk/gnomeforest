@@ -177,8 +177,12 @@ func _check_legacy_and_panel(directory: String) -> void:
 	glade._refresh()
 	await process_frame
 	await process_frame
-	check(glade.need_bars.size() == 4 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
-		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per extra need")
+	check(glade.need_bars.size() == 5 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
+		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per need")
+	var bar_sizes := {}
+	for need: String in glade.need_bars:
+		bar_sizes[glade.need_bars[need].size] = true
+	check(bar_sizes.size() == 1, "every need bar is the same size")
 	check(glade.traits_label.is_visible_in_tree() and glade.traits_label.text.contains("neuroticism 2/5"),
 		"the Stats tab shows the traits line")
 	var panel: Rect2 = glade.resident_panel.get_global_rect()

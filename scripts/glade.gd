@@ -667,28 +667,28 @@ func _build_resident_ui(hud: Control) -> void:
 	stats.add_child(activity)
 	mood = _label("", 14, MUTED)
 	stats.add_child(mood)
-	hunger_label = _label("", 14, MUTED)
-	stats.add_child(hunger_label)
-	hunger_bar = ProgressBar.new()
-	hunger_bar.show_percentage = false
-	hunger_bar.custom_minimum_size.y = 12
-	stats.add_child(hunger_bar)
+	# Every need gets the same row: name on the left, an equal bar on the right.
 	var need_grid := GridContainer.new()
-	need_grid.name = "SecondaryNeeds"
-	need_grid.columns = 4
-	need_grid.add_theme_constant_override("h_separation", 6)
-	need_grid.add_theme_constant_override("v_separation", 2)
+	need_grid.name = "Needs"
+	need_grid.columns = 2
+	need_grid.add_theme_constant_override("h_separation", 8)
+	need_grid.add_theme_constant_override("v_separation", 3)
 	stats.add_child(need_grid)
-	for need: String in ["thirst", "fatigue", "wanderlust", "social"]:
-		need_grid.add_child(_label(need.capitalize(), 12, MUTED))
+	for need: String in ["hunger", "thirst", "fatigue", "wanderlust", "social"]:
+		var need_label := _label(need.capitalize(), 12, MUTED)
+		need_label.custom_minimum_size.x = 76
+		need_grid.add_child(need_label)
 		var need_bar := ProgressBar.new()
 		need_bar.name = "%sBar" % need.capitalize()
 		need_bar.show_percentage = false
-		need_bar.custom_minimum_size = Vector2(40, 8)
+		need_bar.custom_minimum_size = Vector2(40, 10)
 		need_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		need_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		need_grid.add_child(need_bar)
 		need_bars[need] = need_bar
+		if need == "hunger":
+			hunger_label = need_label
+			hunger_bar = need_bar
 	traits_label = _label("", 12, MUTED)
 	traits_label.name = "TraitsLine"
 	traits_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1447,14 +1447,11 @@ func _refresh() -> void:
 	activity.text = world.activity(resident)
 	schedule_hint.text = world.typical_schedule_hint(resident)
 	mood.text = "Mood: %s" % resident.mood_cue()
-	hunger_label.text = "Hunger: %s" % _hunger_cue(resident.hunger)
-	hunger_bar.value = resident.hunger
 	var need_values := world.need_values(resident)
 	for need: String in need_bars:
 		need_bars[need].value = float(need_values[need])
-		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(),
-			NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0
-			else "comfortable"]
+		var phrase := _hunger_cue(resident.hunger) if need == "hunger" 			else NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0 			else "comfortable"
+		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(), phrase]
 	traits_label.text = resident.traits_line()
 	inventory_item.text = world.inventory_display(resident.id)
 	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."

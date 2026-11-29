@@ -528,11 +528,11 @@ func _check_resident_portraits(parent_directory: String) -> void:
 	himp.hunger = 100.0
 	himp.intent = "forage"
 	glade.world.changed.emit()
-	check(glade.hunger_label.text == "Hunger: Very hungry" and is_equal_approx(glade.hunger_bar.value, 100.0)
+	check(glade.hunger_bar.tooltip_text == "Hunger: Very hungry" and is_equal_approx(glade.hunger_bar.value, 100.0)
 		and glade.mood.text == "Mood: Looking for a bite", "Stats reflects urgent hunger")
 	glade.world._arrive(himp)
 	glade.world.changed.emit()
-	check(glade.hunger_label.text == "Hunger: Peckish" and is_equal_approx(glade.hunger_bar.value, himp.hunger)
+	check(glade.hunger_bar.tooltip_text == "Hunger: Peckish" and is_equal_approx(glade.hunger_bar.value, himp.hunger)
 		and glade.mood.text == "Mood: Content", "a meal updates hunger and mood")
 	var bramble: GladeResident = glade.world.cast[2]
 	glade._open_resident(2)
