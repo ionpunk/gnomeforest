@@ -172,8 +172,31 @@ func recent_thoughts() -> Array[String]:
 	recent.reverse()
 	return recent
 
+# Every portrait uses the same canvas and framing: the sprite's visible pixels are centred
+# horizontally and rest on one ground line. Pixels are copied, never scaled.
+const PORTRAIT_CANVAS := Vector2i(32, 32)
+const PORTRAIT_GROUND_ROW := 30
+
+var _portrait_cache: Texture2D
+
 func portrait_texture() -> Texture2D:
-	return sprite_frames.get_frame_texture("idle_down", 0)
+	if _portrait_cache == null:
+		var frame := sprite_frames.get_frame_texture("idle_down", 0)
+		if frame == null:
+			return null
+		_portrait_cache = framed_portrait(frame.get_image())
+	return _portrait_cache
+
+static func framed_portrait(source: Image) -> Texture2D:
+	if source.get_format() != Image.FORMAT_RGBA8:
+		source.convert(Image.FORMAT_RGBA8)
+	var used := source.get_used_rect()
+	var canvas := Image.create_empty(PORTRAIT_CANVAS.x, PORTRAIT_CANVAS.y, false, Image.FORMAT_RGBA8)
+	if used.size.x > 0 and used.size.y > 0:
+		var target := Vector2i((PORTRAIT_CANVAS.x - used.size.x) / 2,
+			PORTRAIT_GROUND_ROW + 1 - used.size.y)
+		canvas.blit_rect(source, used, target)
+	return ImageTexture.create_from_image(canvas)
 
 func add_thought(value: String, show_bubble: bool) -> void:
 	if value.is_empty() or thought == value:

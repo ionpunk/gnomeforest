@@ -30,7 +30,9 @@ func movement_speed() -> float:
 	return 24.0
 
 func portrait_texture() -> Texture2D:
-	return sprite_frames.get_frame_texture("idle_right", 0)
+	if _portrait_cache == null:
+		_portrait_cache = GladeResident.framed_portrait(sprite_frames.get_frame_texture("idle_right", 0).get_image())
+	return _portrait_cache
 
 func ready_in_pond(minute: int) -> bool:
 	return intent.is_empty() or (spot == _destination() and minute >= until)

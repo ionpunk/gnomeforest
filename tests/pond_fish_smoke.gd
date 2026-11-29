@@ -157,7 +157,7 @@ func _check_roster() -> void:
 		check(glade.selected == index and glade.resident_panel.visible and portrait.button_pressed
 			and glade.resident_attributes["Species"].text == "Fish"
 			and glade.resident_attributes["Movement speed"].text == "Up to 24 px/s"
-			and portrait.icon == fish.sprite_frames.get_frame_texture("idle_right", 0)
+			and portrait.icon == fish.portrait_texture()
 			and glade.resident_portrait.texture == portrait.icon
 			and safe_area.encloses(glade.resident_panel.get_global_rect()),
 			"Ripple's roster button opens his swimming stats and side portrait at %s" % window)
