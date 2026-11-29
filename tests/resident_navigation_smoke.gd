@@ -379,6 +379,7 @@ func _check_save_and_catch_up(directory: String) -> void:
 	var pip: GladeResident = world.cast[1]
 	world._choose(pip, "lookout")
 	var saved_route := pip.trail.duplicate()
+	var saved_minute: int = world.minute
 	check(not saved_route.is_empty() and world.persist(),
 		"the moving resident's route and position are saved without visual-only fields")
 	var saved := world.journal.read("world")
@@ -392,8 +393,12 @@ func _check_save_and_catch_up(directory: String) -> void:
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
 	pip = reopened.cast[1]
-	check(pip.trail == saved_route and pip.spot == WORLD.LANDMARKS.clover,
-		"save/reopen preserves a current route and its resident position")
+	# Reopening catches up the real time elapsed since the save (one world minute per step), so the
+	# route may already be partly walked; with no catch-up it must be restored exactly.
+	var route_kept: bool = pip.trail == saved_route and pip.spot == WORLD.LANDMARKS.clover
+	if reopened.minute != saved_minute:
+		route_kept = pip.trail.size() <= saved_route.size() 			and (pip.trail.is_empty() or pip.trail.back() == saved_route.back())
+	check(route_kept, "save/reopen preserves a current route and its resident position")
 
 	# Simulate an older route saved through the hut before scenery blockers existed.
 	var legacy := reopened.journal.read("world")
