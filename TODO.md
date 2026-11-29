@@ -4,11 +4,13 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ## Open
 
-- [ ] **More context facts for thoughts.** Surroundings now give density words and close-by things ([docs](docs/knowledge/situational-awareness.md)). Still thin: events, weather changes, neighbours' activity, items. Add each as an awareness source or context field. Re-run the live cycle check after.
+
+- [ ] **Remove character schedules** (Kevin 2026-11-28). All action comes from the decision engine / LLM, validated by the world. Remove the authored schedules and the Schedule tab; keep travel/pathing deterministic. Update the schedule smoke tests (resident_schedule, owl_schedule) to the new behaviour.
+- [ ] **Inventory as two slots beside the name** (Kevin 2026-11-28). Remove the Inventory tab; show the two inventory slots as small squares next to the resident's name in the panel.
+- [ ] **Equal-sized moodlet bars** (Kevin 2026-11-28). On the Stats tab, hunger must not be a bigger bar than thirst, fatigue, wanderlust and social; all statuses the same size. Propose more themed moodlets/statuses for Kevin (ideas to evaluate: warmth/cold, damp/wet from rain, comfort, fear/safety at night, curiosity, homesickness, contentment from tending things, boredom).
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
-- [ ] **Needs and Big Five traits.** Add thirst, fatigue, wanderlust and social need beside hunger, and Big Five traits (integers out of 5) per resident. Surface both in the resident panel and the model context. Propose decay rates and a trait-to-goal bias table for Kevin to tune and review.
 - [ ] **Goal ledger.** Goals defined as data (eligible actions, items, places, effects), validated by the world. Offer the model the ledger instead of a flat action list.
 - [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
 - [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior.
@@ -40,6 +42,10 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Needs and Big Five (slice 1): thirst, fatigue, social beside hunger, wanderlust derived from the existing clock; decay table and villager trait proposals in [needs-and-traits.md](docs/knowledge/needs-and-traits.md) for Kevin to tune. Open questions there: drink action for thirst, extraversion scaling social, fatigue day length.
+- [x] 2026-11-28 More context facts: neighbours, recent signs, sky changes, ripe food and crops in `surroundings` ([situational-awareness.md](docs/knowledge/situational-awareness.md)); `context_facts_smoke`.
+- [x] 2026-11-28 #225 benchmark harness: `tools/decision_bench/` (262 captured prompts, 42 draft gold cases for Kevin to review, runner with 7 backends, dry-run passes). Needs llama.cpp built for CUDA arch 61 (download) before a real run.
+- [x] 2026-11-28 Village sprite regen: new picks for schoolroom stump, bakehouse, pickaxe rack, slab stack, stick fort, crate stack (several still weak, see `art/village/PICKS.md`); house_mossback kept, needs a different framing.
 - [x] 2026-11-28 Smoke-test triage finished: every failing test was stale against current behaviour (distance-paced travel, tweened minimap, foreground-sorted root nook, ready-to-decide gate, new residents), plus one real bug (seasonal accents on tall grass) and the resident card width. habitat_residents now uses a per-run save folder. Follow-up idea: a deterministic clock for reopen catch-up tests.
 - [x] 2026-11-28 Tree sprite chooser (#201): right-click a tree to pick between candidates in `art/trees/candidates/<kind>/` (kind = atlas slot), choice kept in `user://tree_art_choices.json`; "Reject look" moves the file to `rejected/` after confirming. No tree candidates exist yet. Kevin to decide: per-slot or per-tree folders, and whether an empty menu should show.
 - [x] 2026-11-28 Resident smoke tests fixed (suggestion, mailbox, inventory, schedule, trace ledger): tests updated for the ready-to-decide gate; resident card widened from 410 to 482 px so all six tabs are reachable (Kevin to confirm).
