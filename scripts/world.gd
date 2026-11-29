@@ -112,6 +112,7 @@ const ACTIONS := {
 	"notice_rustle": ["shaken_tree", "Taking a moment to notice a tree rustle", 8],
 	"inspect_cairn": ["ridge_cairn", "Inspecting the Rocky Ridge cairn", 12],
 	"forage_insects": ["marsh", "Catching insects in the reeds", 13],
+	"snap_prey": ["pond_shore", "Snapping at dragonflies, fireflies and worms by the pond", 14],
 	"marsh": ["marsh", "Exploring the fern marsh", 24],
 	"marsh_rest": ["marsh", "Resting beneath the marsh ferns", 70],
 	"pond_play": ["pond_shore", "Playing by the pond", 20],
@@ -182,6 +183,7 @@ const FORAGE_ECOLOGY := preload("res://scripts/forage_ecology.gd")
 const AMBIENT_WILDLIFE := preload("res://scripts/ambient_wildlife.gd")
 const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
 const FIREFLY_LIGHTS := preload("res://scripts/firefly_lights.gd")
+const DRAGONFLIES := preload("res://scripts/dragonflies.gd")
 const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
 const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
 const MOVABLE_ITEM := preload("res://scripts/glade_movable_item.gd")
@@ -208,6 +210,14 @@ var shared_path_project_system: GladeSharedPathProject = SHARED_PATH_PROJECT.new
 var ambient_wildlife: AMBIENT_WILDLIFE
 var surface_worms: SURFACE_WORMS
 var firefly_lights: FIREFLY_LIGHTS
+var dragonflies: DRAGONFLIES
+# Small prey the frog may take (the frog's own choice, validated here): how many are about, and when
+# the next one returns. Dragonflies fly by day, fireflies glow at night, worms surface in rain.
+const PREY_MAX := {"dragonfly": 8, "firefly": 12, "worm": 7}
+const PREY_REGROW_MINUTES := 120
+const FROG_GLOW_MINUTES := 90
+var prey_stock: Dictionary = PREY_MAX.duplicate()
+var prey_regrow_at: Dictionary = {}
 var forage_ecology: ForageEcology = FORAGE_ECOLOGY.new()
 var garden_lifecycle: GardenLifecycle = GARDEN_LIFECYCLE.new()
 var flower_stewardship: FlowerStewardship = FLOWER_STEWARDSHIP.new()
@@ -356,6 +366,9 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	firefly_lights = FIREFLY_LIGHTS.new()
 	firefly_lights.name = "FireflyLights"
 	add_child(firefly_lights)
+	dragonflies = DRAGONFLIES.new()
+	dragonflies.name = "Dragonflies"
+	add_child(dragonflies)
 	_build_grid()
 	_add_resident("himp", "Himp", "gnome", preload("res://art/himp.png"), LANDMARKS.home)
 	# The resident id stays "pip" so existing saves keep resolving the same rabbit.
@@ -683,6 +696,29 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 		today.counts[goal_id] = int(today.counts.get(goal_id, 0)) + 1
 		_goal_done_today[actor.id] = today
 
+# The prey the frog could take now, firefly first at night, then dragonfly by day, then a worm in rain.
+func _prey_choice() -> String:
+	if firefly_lights != null and firefly_lights.visible and int(prey_stock.firefly) > 0:
+		return "firefly"
+	if dragonflies != null and dragonflies.visible and int(prey_stock.dragonfly) > 0:
+		return "dragonfly"
+	if surface_worms != null and surface_worms.visible and int(prey_stock.worm) > 0:
+		return "worm"
+	return ""
+
+func _take_prey(kind: String) -> void:
+	prey_stock[kind] = maxi(0, int(prey_stock[kind]) - 1)
+	prey_regrow_at[kind] = minute + PREY_REGROW_MINUTES
+	dragonflies.set_present_count(int(prey_stock.dragonfly))
+
+func _regrow_prey() -> void:
+	for kind: String in PREY_MAX:
+		if int(prey_stock[kind]) < int(PREY_MAX[kind]) and minute >= int(prey_regrow_at.get(kind, 0)):
+			prey_stock[kind] = int(prey_stock[kind]) + 1
+			prey_regrow_at[kind] = minute + PREY_REGROW_MINUTES
+			if kind == "dragonfly":
+				dragonflies.set_present_count(int(prey_stock.dragonfly))
+
 func _eat_relief(actor: GladeResident) -> void:
 	actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
 	NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_EAT_GAIN)
@@ -851,6 +887,7 @@ func _process(delta: float) -> void:
 func advance() -> void:
 	minute += 1
 	resident_trace_ledger.prune(minute)
+	_regrow_prey()
 	forage_ecology.advance_to(minute, foods)
 	for actor in cast:
 		if actor is POND_FISH:
@@ -862,6 +899,9 @@ func advance() -> void:
 		NeedsTraits.advance_stored(actor.needs, actor.species,
 			bool(actor.get_meta("nocturnal_schedule", false)), posmod(minute, DAY),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
+		if actor.glow_until > 0 and minute >= actor.glow_until:
+			actor.glow_until = 0
+			actor.set_glow(false)
 		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
 		NeedsTraits.advance_felt(actor.needs, actor.spot.distance_to(_wanderlust_home_position(actor)),
@@ -990,6 +1030,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			and inventory_count(actor.id, item.item_id) > 0 \
 			and _can_advance_shared_path_with_stone(actor, day) \
 			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.stump)).is_empty()
+	if action == "snap_prey":
+		return actor.id == "moss" and not _prey_choice().is_empty()
 	if action == "forage_insects" and actor.id == "scratchy":
 		return actor.hunger >= 45.0
 	if action in ["forage_insects", "marsh", "marsh_rest"]:
@@ -1461,6 +1503,23 @@ func _arrive(actor: GladeResident) -> void:
 					and actor.spot.distance_to(LANDMARKS.flower_opening) <= 4.0 \
 					and flower_stewardship.advance_to_day(int(minute / DAY)):
 				record("Pip spread seeds in the Flower Opening.")
+		"snap_prey":
+			var prey := _prey_choice()
+			if prey.is_empty() or actor.spot.distance_to(LANDMARKS.pond_shore) > 48.0:
+				actor.until = minute + 4
+				return
+			_take_prey(prey)
+			_eat_relief(actor)
+			trace_action = "forage_insects"
+			match prey:
+				"firefly":
+					actor.glow_until = minute + FROG_GLOW_MINUTES
+					actor.set_glow(true)
+					record("%s ate a firefly and glowed softly for a while." % actor.label)
+				"dragonfly":
+					record("%s snapped a dragonfly out of the air." % actor.label)
+				_:
+					record("%s caught a worm at the water's edge." % actor.label)
 		"forage_insects":
 			_eat_relief(actor)
 			trace_action = action
@@ -2319,6 +2378,10 @@ func _awareness_wildlife() -> Array[Dictionary]:
 	if ambient_wildlife != null:
 		for insect: Variant in ambient_wildlife.insects:
 			sightings.append({"kind": &"insects", "pos": insect.spot})
+	if dragonflies != null and dragonflies.visible:
+		for fly: Variant in dragonflies.dragonflies:
+			if fly.present:
+				sightings.append({"kind": &"dragonflies", "pos": fly.spot})
 	if firefly_lights != null and firefly_lights.visible:
 		for firefly: Variant in firefly_lights.fireflies:
 			if firefly.light != null and firefly.light.energy > 0.0:
@@ -2721,6 +2784,7 @@ func persist() -> bool:
 			"wanderlust_stay_until": actor.wanderlust_stay_until,
 			"wanderlust_trips": actor.wanderlust_trips,
 			"needs": actor.needs.duplicate(),
+			"glow_until": actor.glow_until,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
 			actors[actor.id].merge(actor.capture_pond_state())
@@ -2746,6 +2810,7 @@ func persist() -> bool:
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
+		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
@@ -2796,6 +2861,20 @@ func _restore(saved: Dictionary) -> void:
 		saved.get("shared_path_project", {}), valid_project_residents)
 	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
 	goal_progress = goal_ledger.restore_progress(saved.get("goal_ledger", null))
+	var saved_prey: Variant = saved.get("prey_stock")
+	prey_stock = PREY_MAX.duplicate()
+	if saved_prey is Dictionary:
+		for kind: String in PREY_MAX:
+			var count: Variant = (saved_prey as Dictionary).get(kind)
+			if _is_exact_integer_variant(count):
+				prey_stock[kind] = clampi(int(count), 0, int(PREY_MAX[kind]))
+	var saved_regrow: Variant = saved.get("prey_regrow_at")
+	prey_regrow_at = {}
+	if saved_regrow is Dictionary:
+		for kind: String in PREY_MAX:
+			if _is_exact_integer_variant((saved_regrow as Dictionary).get(kind)):
+				prey_regrow_at[kind] = int(saved_regrow[kind])
+	dragonflies.set_present_count(int(prey_stock.dragonfly))
 	_restore_movable_world_items(saved.get("world_items", null), saved)
 	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
@@ -2831,6 +2910,9 @@ func _restore(saved: Dictionary) -> void:
 		actor.until = int(state.until)
 		actor.hunger = float(state.hunger)
 		actor.needs = NeedsTraits.restore_stored(state.get("needs"))
+		var saved_glow: Variant = state.get("glow_until")
+		actor.glow_until = int(saved_glow) if _is_exact_integer_variant(saved_glow) and int(saved_glow) > minute else 0
+		actor.set_glow(actor.glow_until > 0)
 		var saved_wanderlust_progress: Variant = state.get("wanderlust_progress", 0.0)
 		if _finite_number(saved_wanderlust_progress):
 			actor.wanderlust_progress = clampf(float(saved_wanderlust_progress), 0.0,
@@ -3066,6 +3148,8 @@ func _refresh_decor() -> void:
 	lantern_light.energy = (1.0 - sunlight) * 0.72
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	firefly_lights.set_world_minute(minute)
+	dragonflies.set_world_minute(minute)
+	dragonflies.set_present_count(int(prey_stock.dragonfly))
 	weather_cycle.set_world_minute(minute)
 	surface_worms.set_world_minute(minute, weather_cycle)
 	terrain.set_shared_path_stage(int(shared_path_project.get("stage", 0)))

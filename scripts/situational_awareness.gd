@@ -43,6 +43,7 @@ const KINDS := {
 	&"water": {"label": "water", "words": ["none", "a little", "some", "plenty"], "cuts": [1, 6, 20], "notable": true},
 	&"insects": {"label": "insects", "cuts": [1, 2, 4]},
 	&"fireflies": {"label": "fireflies", "cuts": [1, 3, 6]},
+	&"dragonflies": {"label": "dragonflies", "cuts": [1, 2, 4]},
 	&"food": {"label": "food", "notable": true, "density": false},
 	&"garden": {"label": "garden", "notable": true, "density": false},
 	&"neighbours": {"label": "neighbour", "notable": true, "density": false,

@@ -71,6 +71,9 @@ var relationships: Dictionary = {}
 var last_item_action := ""
 var visitor_disturbance_sequence := 0
 var wanderlust_progress := 0.0
+# The frog glows briefly after eating a firefly: world minute the glow ends (0 = not glowing).
+var glow_until := 0
+var _glow_light: PointLight2D
 var wanderlust_phase := ""
 var wanderlust_destination := Vector2.ZERO
 var wanderlust_stay_until := -1
@@ -185,6 +188,28 @@ const PORTRAIT_CANVAS := Vector2i(32, 32)
 const PORTRAIT_GROUND_ROW := 30
 
 var _portrait_cache: Texture2D
+
+func set_glow(on: bool) -> void:
+	if on and _glow_light == null:
+		_glow_light = PointLight2D.new()
+		_glow_light.name = "FireflyGlow"
+		_glow_light.color = Color("#c8ed77")
+		_glow_light.energy = 0.55
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(1.0, 0.5)
+		texture.width = 64
+		texture.height = 64
+		_glow_light.texture = texture
+		_glow_light.texture_scale = 0.9
+		_glow_light.position = Vector2(0, -8)
+		add_child(_glow_light)
+	if _glow_light != null:
+		_glow_light.visible = on
 
 func portrait_texture() -> Texture2D:
 	if _portrait_cache == null:
