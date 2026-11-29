@@ -35,7 +35,7 @@ func _initialize() -> void:
 			if not action in GladeWorld.VILLAGER_ACTIONS:
 				allowed = false
 		check(context.has("character") and context.character.has("home") and allowed
-			and not offered.has("garden") and not offered.has("harvest") and not offered.has("read"),
+			and not offered.has("rest") and not offered.has("read"),
 			"%s is offered only villager actions and a named home" % villager_id)
 	check(seen.size() >= 6, "villagers start at their own homesteads, not in one spot")
 	_extra_checks(world)

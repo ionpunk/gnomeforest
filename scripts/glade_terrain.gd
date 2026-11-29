@@ -1058,6 +1058,44 @@ func update_garden_plots(plot_growth: Array[int], crop_beds: Dictionary = {}) ->
 				Vector2(cell * TILE_SIZE) + Vector2(16, 28), Vector2(-16, -25),
 				"garden:%d" % plot_index)
 
+# The homestead gardens: placeholder tilled-soil rectangles under the same crop tiles Himp's garden uses.
+# Intended reskin: proper self-contained garden-plot art per homestead (see TODO.md).
+var homestead_soil: Node2D
+
+func update_homestead_gardens(homestead) -> void:
+	if homestead_soil == null:
+		homestead_soil = Node2D.new()
+		homestead_soil.name = "HomesteadSoil"
+		homestead_soil.z_index = -1
+		add_child(homestead_soil)
+		for key: String in homestead.keys():
+			for cell: Vector2i in homestead.bed_cells(key):
+				var soil := ColorRect.new()
+				soil.color = Color("#4b3a2a")
+				soil.position = Vector2(cell * TILE_SIZE) + Vector2(2, 8)
+				soil.size = Vector2(TILE_SIZE - 4, TILE_SIZE - 12)
+				soil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				homestead_soil.add_child(soil)
+	for key: String in homestead.keys():
+		var lifecycle: GardenLifecycle = homestead.lifecycle(key)
+		var cells: Array[Vector2i] = homestead.bed_cells(key)
+		for bed_index in cells.size():
+			var bed: Dictionary = lifecycle.beds.get(lifecycle.bed_ids[bed_index], {})
+			var stage := clampi(int(bed.get("growth_stage", 0)), 0, 3)
+			var cell: Vector2i = cells[bed_index]
+			var slot := bed_index % 3
+			if stage == 0:
+				if str(bed.get("state", "")) == "seed_sorted":
+					state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
+				else:
+					state_tiles.erase_cell(cell)
+			elif str(bed.get("crop_id", "carrot")) == "turnip":
+				state_tiles.set_cell(cell, 0, Vector2i(slot + (stage - 1) * 3, 11))
+			elif stage == 3:
+				_set_state_tile(cell, slot, true)
+			else:
+				state_tiles.set_cell(cell, 0, Vector2i(6 + slot + (stage - 1) * 3, 10))
+
 func update_flower_stewardship(stage: int, residents: Array, visitor_visible: bool,
 		visitor_position: Vector2) -> void:
 	flower_stewardship_layer.clear()

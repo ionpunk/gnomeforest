@@ -12,7 +12,7 @@ Kevin decided 2026-11-28 that Himp, his hut and his garden leave the game and th
 
 1. **Villagers as residents.** One `GladeResident` per villager (species `gnome`), home at its homestead landmark from the village manifest, traits from `VILLAGER_TRAITS`, voice and usual activities from the bios, sheets from `art/villagers/` (mirrored right rows are fine). The portrait row must scale to 19 residents (scroll or two rows). Saves add them as new actors; legacy saves spawn them fresh. Tests that hard-code cast sizes or the first three indexes move to lookups by id.
 2. **Decouple Himp-only mechanics.** Make garden, mail and notes actor-neutral (any gnome with a garden at its homestead), or remove them where Kevin's list says so (visitor acorn and keepsake go with "Remove direct interactions"). Replace `actor.id == "himp"` checks with data.
-3. **Per-homestead gardens**, sized to the family (Hazel alone smallest; Grum and Pebble; Alder and Fen; Marigold and Posy; Wren and Juni; Tobias alone). Needs garden-plot art per homestead: placeholders first, reskin noted in TODO.
+3. **Per-homestead gardens** (done 2026-11-29, placeholder soil art; `homestead_gardens.gd`), sized to the family (Hazel alone smallest; Grum and Pebble; Alder and Fen; Marigold and Posy; Wren and Juni; Tobias alone). Needs garden-plot art per homestead: placeholders first, reskin noted in TODO.
 4. **Migrate the tests** off `himp` and `cast[0]` to the first villager (or ids), in batches by area.
 5. **Remove Himp**: resident, hut, garden, interior art, home visit, letter-post dependency, and backstory ties in `characters.md` (rewrite ties that lean on Himp onto other villagers). Keep legacy saves loading: ignore the `himp` actor and old garden keys.
 

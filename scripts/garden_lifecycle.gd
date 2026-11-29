@@ -7,13 +7,18 @@ const ACTIONS := ["weed", "till", "plant", "water", "grow", "harvest"]
 const CROP_IDS: Array[String] = ["carrot", "turnip"]
 
 var beds: Dictionary = {}
+var bed_ids: Array[String] = []
 
-func _init() -> void:
+# A garden has `bed_count` beds named bed_0, bed_1, ... (Himp's garden has three; homestead gardens are
+# sized to the household).
+func _init(bed_count := 3) -> void:
+	for bed_index in bed_count:
+		bed_ids.append("bed_%d" % bed_index)
 	reset()
 
 func reset() -> void:
 	beds.clear()
-	for bed_id: String in BED_IDS:
+	for bed_id: String in bed_ids:
 		beds[bed_id] = _empty_bed()
 
 func capture_state() -> Dictionary:
@@ -22,10 +27,10 @@ func capture_state() -> Dictionary:
 func sync_growth_stages(growth_stages: Array[int]) -> void:
 	var previous_beds := beds.duplicate(true)
 	beds.clear()
-	for bed_index in BED_IDS.size():
+	for bed_index in bed_ids.size():
 		var stage := clampi(growth_stages[bed_index] if bed_index < growth_stages.size() else 0,
 			0, MAX_GROWTH_STAGE)
-		var previous: Dictionary = previous_beds.get(BED_IDS[bed_index], {})
+		var previous: Dictionary = previous_beds.get(bed_ids[bed_index], {})
 		var crop_id := str(previous.get("crop_id", ""))
 		var state := "empty"
 		if stage > 0 and not CROP_IDS.has(crop_id):
@@ -36,34 +41,34 @@ func sync_growth_stages(growth_stages: Array[int]) -> void:
 			else:
 				crop_id = ""
 		if state == "seed_sorted":
-			beds[BED_IDS[bed_index]] = {"state": state, "growth_stage": 0, "crop_id": crop_id}
+			beds[bed_ids[bed_index]] = {"state": state, "growth_stage": 0, "crop_id": crop_id}
 		else:
-			beds[BED_IDS[bed_index]] = _bed_from_growth(stage, crop_id)
+			beds[bed_ids[bed_index]] = _bed_from_growth(stage, crop_id)
 
 func growth_stages() -> Array[int]:
 	var result: Array[int] = []
-	for bed_id: String in BED_IDS:
+	for bed_id: String in bed_ids:
 		var bed: Dictionary = beds.get(bed_id, _empty_bed())
 		result.append(clampi(int(bed.get("growth_stage", 0)), 0, MAX_GROWTH_STAGE))
 	return result
 
 func next_bed_to_tend(start_index: int) -> int:
 	var stages := growth_stages()
-	for offset in BED_IDS.size():
-		var bed_index := posmod(start_index + offset, BED_IDS.size())
+	for offset in bed_ids.size():
+		var bed_index := posmod(start_index + offset, bed_ids.size())
 		if stages[bed_index] < MAX_GROWTH_STAGE:
 			return bed_index
 	return -1
 
 func next_empty_bed() -> int:
-	for bed_index in BED_IDS.size():
-		var bed: Dictionary = beds.get(BED_IDS[bed_index], _empty_bed())
+	for bed_index in bed_ids.size():
+		var bed: Dictionary = beds.get(bed_ids[bed_index], _empty_bed())
 		if str(bed.get("state", "")) == "empty" and int(bed.get("growth_stage", 0)) == 0:
 			return bed_index
 	return -1
 
 func sort_seeds(bed_id: String, crop_id: String) -> bool:
-	if not BED_IDS.has(bed_id) or not CROP_IDS.has(crop_id):
+	if not bed_ids.has(bed_id) or not CROP_IDS.has(crop_id):
 		return false
 	var bed: Dictionary = beds.get(bed_id, _empty_bed()).duplicate(true)
 	if str(bed.get("state", "")) != "empty" or int(bed.get("growth_stage", -1)) != 0:
@@ -84,7 +89,7 @@ static func crop_for_season(season: String) -> String:
 	return "turnip" if season == "Autumn" else "carrot"
 
 func tend_existing_crop(bed_id: String, new_crop_id: String = "carrot") -> bool:
-	if not BED_IDS.has(bed_id):
+	if not bed_ids.has(bed_id):
 		return false
 	var bed: Dictionary = beds.get(bed_id, _empty_bed()).duplicate(true)
 	var stage := int(bed.get("growth_stage", 0))
@@ -114,7 +119,7 @@ func restore_state(saved_state: Variant, legacy_plots: Variant = null,
 	return growth_stages()
 
 func can_transition(bed_id: String, action: String) -> bool:
-	if not BED_IDS.has(bed_id) or not ACTIONS.has(action):
+	if not bed_ids.has(bed_id) or not ACTIONS.has(action):
 		return false
 	var bed: Dictionary = beds.get(bed_id, _empty_bed())
 	var state: String = str(bed.get("state", "empty"))
@@ -148,7 +153,7 @@ func transition(bed_id: String, action: String) -> bool:
 
 func _restore_beds(saved_beds: Dictionary) -> void:
 	reset()
-	for bed_id: String in BED_IDS:
+	for bed_id: String in bed_ids:
 		var raw: Variant = saved_beds.get(bed_id, null)
 		if not raw is Dictionary:
 			continue
@@ -164,8 +169,8 @@ func _restore_beds(saved_beds: Dictionary) -> void:
 
 func _restore_growth_array(values: Array) -> void:
 	reset()
-	for bed_index in mini(values.size(), BED_IDS.size()):
-		beds[BED_IDS[bed_index]] = _bed_from_growth(clampi(int(values[bed_index]), 0, MAX_GROWTH_STAGE))
+	for bed_index in mini(values.size(), bed_ids.size()):
+		beds[bed_ids[bed_index]] = _bed_from_growth(clampi(int(values[bed_index]), 0, MAX_GROWTH_STAGE))
 
 func _valid_state_for_stage(state: String, stage: int) -> bool:
 	match state:

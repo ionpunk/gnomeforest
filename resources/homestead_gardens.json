@@ -1,0 +1,100 @@
+{
+ "ashbark": {
+  "door": "ashbark_door",
+  "beds": [
+   [
+    16,
+    -7
+   ],
+   [
+    15,
+    -7
+   ]
+  ],
+  "tend": [
+   17,
+   -7
+  ]
+ },
+ "quill": {
+  "door": "quill_door",
+  "beds": [
+   [
+    46,
+    -7
+   ],
+   [
+    46,
+    -8
+   ]
+  ],
+  "tend": [
+   47,
+   -7
+  ]
+ },
+ "mossback": {
+  "door": "mossback_door",
+  "beds": [
+   [
+    36,
+    3
+   ]
+  ],
+  "tend": [
+   37,
+   3
+  ]
+ },
+ "cobblestitch": {
+  "door": "cobblestitch_door",
+  "beds": [
+   [
+    50,
+    15
+   ],
+   [
+    49,
+    15
+   ]
+  ],
+  "tend": [
+   51,
+   15
+  ]
+ },
+ "underhill": {
+  "door": "underhill_door",
+  "beds": [
+   [
+    46,
+    24
+   ]
+  ],
+  "tend": [
+   47,
+   24
+  ]
+ },
+ "burrowes": {
+  "door": "burrowes_door",
+  "beds": [
+   [
+    -10,
+    26
+   ],
+   [
+    -11,
+    26
+   ],
+   [
+    -8,
+    26
+   ]
+  ],
+  "tend": [
+   -9,
+   26
+  ]
+ }
+}

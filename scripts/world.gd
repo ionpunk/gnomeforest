@@ -76,7 +76,13 @@ const LANDMARKS := {
 	"underhill_door": Vector2(1488, 720),
 	"mossback_door": Vector2(1200, 80),
 	"burrowes_door": Vector2(-400, 848),
-	"cobblestitch_door": Vector2(1616, 432)
+	"cobblestitch_door": Vector2(1616, 432),
+	"ashbark_garden": Vector2(560, -208),
+	"quill_garden": Vector2(1520, -208),
+	"mossback_garden": Vector2(1200, 112),
+	"cobblestitch_garden": Vector2(1648, 496),
+	"underhill_garden": Vector2(1520, 784),
+	"burrowes_garden": Vector2(-272, 848)
 }
 const THOUGHT_LANDMARK_NAMES := {
 	"home": "mushroom hut", "garden": "garden", "berries": "berry patch",
@@ -93,11 +99,17 @@ const THOUGHT_LANDMARK_NAMES := {
 	"underhill_door": "Underhill house",
 	"mossback_door": "Mossback house on the brook",
 	"burrowes_door": "Burrowes house by Dewmeadow",
-	"cobblestitch_door": "Cobblestitch tailor house"
+	"cobblestitch_door": "Cobblestitch tailor house",
+	"ashbark_garden": "Ashbark garden",
+	"quill_garden": "Quill garden",
+	"mossback_garden": "Mossback garden",
+	"cobblestitch_garden": "Cobblestitch garden",
+	"underhill_garden": "Underhill garden",
+	"burrowes_garden": "Burrowes garden"
 }
 # The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
-const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read"]
+const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
 const ACTIONS := {
 	"rest": ["home", "Resting at the hut", 85],
 	"garden": ["garden", "Tending the garden", 23],
@@ -189,6 +201,7 @@ const AMBIENT_WILDLIFE := preload("res://scripts/ambient_wildlife.gd")
 const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
 const FIREFLY_LIGHTS := preload("res://scripts/firefly_lights.gd")
 const DRAGONFLIES := preload("res://scripts/dragonflies.gd")
+const HOMESTEAD_GARDENS := preload("res://scripts/homestead_gardens.gd")
 const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
 const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
 const MOVABLE_ITEM := preload("res://scripts/glade_movable_item.gd")
@@ -276,6 +289,8 @@ var visitor_note_sequence := 0
 var visitor_acorn_move_sequence := 0
 var garden := 0
 var garden_plot_growth: Array[int] = [0, 0, 0]
+# Each homestead has its own small garden (the villagers tend them); see homestead_gardens.gd.
+var homestead_gardens = HOMESTEAD_GARDENS.new()
 # Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
 var goal_ledger = GOAL_LEDGER.new()
 var goal_progress := {"residents": {}, "last_done": {}, "dormant": []}
@@ -635,7 +650,7 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 		"inventory_slots": INVENTORY_SLOT_LIMIT, "places": LANDMARKS.keys(), "minute": minute,
 		"weather": weather,
 		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
-			"garden.ready_count": garden_ready_count(), "garden.empty_bed": garden_plot_growth.count(0) > 0,
+			"garden.ready_count": _garden_ready_for(actor), "garden.empty_bed": _garden_has_empty_bed_for(actor),
 			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
@@ -723,6 +738,58 @@ func _regrow_prey() -> void:
 			prey_regrow_at[kind] = minute + PREY_REGROW_MINUTES
 			if kind == "dragonfly":
 				dragonflies.set_present_count(int(prey_stock.dragonfly))
+
+# The garden key ("ashbark", ...) of a villager's household, or "" for anyone without one.
+func _garden_ready_for(actor: GladeResident) -> int:
+	var key := _garden_key(actor)
+	return homestead_gardens.ready_count(key) if not key.is_empty() else garden_ready_count()
+
+func _garden_has_empty_bed_for(actor: GladeResident) -> bool:
+	var key := _garden_key(actor)
+	return homestead_gardens.has_empty_bed(key) if not key.is_empty() else garden_plot_growth.count(0) > 0
+
+func _garden_key(actor: GladeResident) -> String:
+	if not VillagerCast.has(actor.id):
+		return ""
+	return homestead_gardens.key_for_door(VillagerCast.home(actor.id))
+
+func _can_tend_homestead_garden(actor: GladeResident, action: String) -> bool:
+	var key := _garden_key(actor)
+	if key.is_empty():
+		return false
+	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(key)
+	if action == "harvest":
+		return actor.hunger >= 45.0 and lifecycle.first_ripe_bed() >= 0
+	return lifecycle.next_bed_to_tend(int(homestead_gardens.gardens[key].tendings)) >= 0
+
+# Tends or harvests the villager's own garden on arrival; returns the trace action ("" if nothing happened).
+func _arrive_homestead_garden(actor: GladeResident, action: String) -> String:
+	var key := _garden_key(actor)
+	if key.is_empty() or actor.spot.distance_to(homestead_gardens.tend_spot(key)) > 48.0 \
+			or not _can_tend_homestead_garden(actor, action):
+		actor.until = minute + 4
+		return ""
+	var entry: Dictionary = homestead_gardens.gardens[key]
+	var lifecycle: GardenLifecycle = entry.lifecycle
+	if action == "harvest":
+		var ripe := lifecycle.first_ripe_bed()
+		var bed: Dictionary = lifecycle.beds.get(lifecycle.bed_ids[ripe], {})
+		var crop_id := str(bed.get("crop_id", "carrot"))
+		if not GardenLifecycle.CROP_IDS.has(crop_id):
+			crop_id = "carrot"
+		lifecycle.transition(lifecycle.bed_ids[ripe], "harvest")
+		_eat_relief(actor)
+		meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
+		record("%s harvested and ate a %s from the %s garden." % [actor.label, crop_id, key.capitalize()])
+		request_character_sound(&"meal", to_global(actor.spot))
+		return "harvest"
+	entry.tendings = int(entry.tendings) + 1
+	var bed_index := lifecycle.next_bed_to_tend(int(entry.tendings))
+	if bed_index >= 0 and lifecycle.tend_existing_crop(lifecycle.bed_ids[bed_index],
+			GardenLifecycle.crop_for_season(current_season())):
+		record("%s tended the %s garden." % [actor.label, key.capitalize()])
+		return "garden"
+	return ""
 
 func _eat_relief(actor: GladeResident) -> void:
 	actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
@@ -979,6 +1046,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return false
 	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS:
 		return false
+	if VillagerCast.has(actor.id) and action in ["garden", "harvest"]:
+		return _can_tend_homestead_garden(actor, action)
 	if action == "survey_habitat":
 		return not habitat.is_empty()
 	if MOVABLE_ITEM_PUSHES.has(action):
@@ -1406,6 +1475,9 @@ func _arrive(actor: GladeResident) -> void:
 	actor.last_action_result = "Reached %s." % str(THOUGHT_LANDMARK_NAMES.get(habitat_target,
 		actor.goal_target))
 	var trace_action := ""
+	if VillagerCast.has(actor.id) and action in ["garden", "harvest"]:
+		trace_action = _arrive_homestead_garden(actor, action)
+		action = "homestead_garden"  # handled here; Himp's own garden arms below do not apply
 	match action:
 		"forage", "graze":
 			var food: String = FOOD[action]
@@ -2243,6 +2315,9 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	targets["explore"] = "distant woodland"
 	if VillagerCast.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
+		if not _garden_key(actor).is_empty():
+			targets["garden"] = _habitat_target(actor, "garden")
+			targets["harvest"] = targets["garden"]
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
@@ -2256,6 +2331,8 @@ func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if VillagerCast.has(actor.id) and action == "den":
 		return VillagerCast.home(actor.id)
+	if VillagerCast.has(actor.id) and action in ["garden", "harvest"] and not _garden_key(actor).is_empty():
+		return "%s_garden" % _garden_key(actor)
 	if action == "den":
 		return habitat.get("home", "")
 	if action == "survey_habitat":
@@ -2342,6 +2419,7 @@ func _register_default_awareness_sources() -> void:
 	register_awareness_source(&"wildlife", _awareness_wildlife)
 	register_awareness_source(&"food", _awareness_food)
 	register_awareness_source(&"garden", _awareness_garden)
+	register_awareness_source(&"homestead_gardens", _awareness_homestead_gardens)
 	register_awareness_source(&"neighbours", _awareness_neighbours)
 	register_awareness_source(&"recent_signs", _awareness_recent_signs)
 
@@ -2454,6 +2532,25 @@ func _awareness_garden() -> Array[Dictionary]:
 		parts.append("%d %s" % [ripe[crop], crop])
 	sightings.append({"kind": &"garden", "pos": LANDMARKS.garden,
 		"name": str(THOUGHT_LANDMARK_NAMES.garden), "state": "%s ripe" % " and ".join(parts)})
+	return sightings
+
+# Ripe crops in each homestead garden, one sighting at its tend spot.
+func _awareness_homestead_gardens() -> Array[Dictionary]:
+	var sightings: Array[Dictionary] = []
+	for key: String in homestead_gardens.keys():
+		var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(key)
+		var ripe := {}
+		for bed_id: String in lifecycle.bed_ids:
+			var bed: Dictionary = lifecycle.beds.get(bed_id, {})
+			if int(bed.get("growth_stage", 0)) >= GardenLifecycle.MAX_GROWTH_STAGE:
+				ripe[str(bed.get("crop_id", "carrot"))] = int(ripe.get(str(bed.get("crop_id", "carrot")), 0)) + 1
+		if ripe.is_empty():
+			continue
+		var parts: Array[String] = []
+		for crop: String in ripe:
+			parts.append("%d %s" % [ripe[crop], crop])
+		sightings.append({"kind": &"garden", "pos": homestead_gardens.tend_spot(key),
+			"name": str(THOUGHT_LANDMARK_NAMES["%s_garden" % key]), "state": "%s ripe" % " and ".join(parts)})
 	return sightings
 
 # Other residents in sight and what each is doing; the resident itself is dropped by "id".
@@ -2850,6 +2947,7 @@ func persist() -> bool:
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
+		"homestead_gardens": homestead_gardens.capture_state(),
 		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
@@ -2901,6 +2999,7 @@ func _restore(saved: Dictionary) -> void:
 		saved.get("shared_path_project", {}), valid_project_residents)
 	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
 	goal_progress = goal_ledger.restore_progress(saved.get("goal_ledger", null))
+	homestead_gardens.restore_state(saved.get("homestead_gardens", null))
 	var saved_prey: Variant = saved.get("prey_stock")
 	prey_stock = PREY_MAX.duplicate()
 	if saved_prey is Dictionary:
@@ -3199,6 +3298,7 @@ func _refresh_decor() -> void:
 	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid,
 		has_visitor_acorn, visitor_acorn_position)
 	terrain.update_garden_plots(garden_plot_growth, garden_lifecycle.beds)
+	terrain.update_homestead_gardens(homestead_gardens)
 	terrain.update_flower_stewardship(flower_stewardship.stage, cast,
 		has_visitor_acorn, visitor_acorn_position)
 
