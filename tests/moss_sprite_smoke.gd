@@ -53,11 +53,14 @@ func _check_moss() -> bool:
 				unique_poses.append(image.get_data())
 		check(grounded_and_centered and unique_poses.size() == 3,
 			"%s has three distinct poses with a shared ground and center" % direction)
-		moss.spot = moss.position + motions[row] * 8.0
-		moss.step_visual(0.05)
+		# Non-fish residents walk their trail; the walk presentation comes from the path, not spot changes.
+		moss.trail.assign([moss.spot + motions[row] * 8.0])
+		moss.advance_trail(0.05)
 		check(moss.animation == StringName(walk), "Moss visibly chooses the %s walking animation" % direction)
-		moss.position = moss.spot
-		moss.step_visual(0.05)
+		moss.trail.clear()
+		moss.spot = moss.position
+		moss.reset_visual_position()
+		moss.step_visual(0.05, 0.0)
 		check(moss.animation == StringName("idle_" + direction), "Moss returns to the matching %s idle" % direction)
 	moss.hunger = 60.0
 	check(world._can_do(moss, "forage_insects"), "redrawn Moss can forage for insects")

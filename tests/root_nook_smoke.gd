@@ -15,8 +15,10 @@ func _run() -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 
-	var nook := world.terrain.get_node("SharedRootNook") as Sprite2D
-	_check(nook != null and nook.position == Vector2(88, 128)
+	# The prop feedback layer lifts the nook into the world's y-sorted foreground, moving its
+	# origin to the foot line and offsetting the sprite so it still draws at (88, 128).
+	var nook := world.get_node("SharedRootNook") as Sprite2D
+	_check(nook != null and nook.position + nook.offset == Vector2(88, 128)
 		and nook.texture.get_size() == Vector2(64, 64),
 		"the native-scale root nook is a visual-only sprite above the den stand")
 

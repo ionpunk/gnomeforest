@@ -102,6 +102,10 @@ func _run() -> void:
 	click.pressed = true
 	click.position = far_map_point
 	glade.minimap._gui_input(click)
+	# Minimap focus is an animated view transition; let it settle before reading the camera.
+	await create_timer(0.4).timeout
+	await process_frame
+	await process_frame
 	_check(camera.position.x > 40.0 * TERRAIN.TILE_SIZE and camera.zoom == original_zoom,
 		"minimap navigation pans to the expanded east edge and preserves zoom")
 
@@ -111,7 +115,7 @@ func _run() -> void:
 	resident.intent = "brook"
 	resident.trail.assign(Array(path).slice(1))
 	var steps := 0
-	while not resident.trail.is_empty() and steps <= path.size():
+	while not resident.trail.is_empty() and steps <= path.size() * 4:
 		world.advance()
 		steps += 1
 	_check(resident.spot.is_equal_approx(destination), "an offline resident walks the connected route into Fernlight Grove")

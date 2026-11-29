@@ -84,9 +84,14 @@ func _check_save_and_catchup() -> void:
 	world.free()
 	var reopened := _open_world_at(directory)
 	var restored := reopened.get_node("Sable") as OwlResident
-	check(reopened.minute == saved_minute and restored.intent == "den"
-		and restored.spot == saved_spot and restored.trail == saved_trail
-		and restored.nest == WORLD.OWL_NEST,
+	# Opening a world catches up the real seconds spent between persist and reopen (one world minute
+	# per STEP), so the clock may advance a few minutes and Sable may have walked part of her trail.
+	var reopen_minutes: int = reopened.minute - saved_minute
+	var trail_remaining_ok: bool = restored.trail.size() <= saved_trail.size() 		and (restored.trail.is_empty() or restored.trail.back() == saved_trail.back())
+	if reopen_minutes == 0:
+		trail_remaining_ok = restored.spot == saved_spot and restored.trail == saved_trail
+	check(reopen_minutes >= 0 and reopen_minutes <= 20 and restored.intent == "den"
+		and trail_remaining_ok and restored.nest == WORLD.OWL_NEST,
 		"save and reopen preserves Sable's nest route and world clock")
 	var path_to_nest: PackedVector2Array = reopened.map_grid.get_point_path(
 		reopened._cell(restored.spot), reopened._cell(restored.nest))
@@ -102,7 +107,8 @@ func _check_save_and_catchup() -> void:
 	reopened.free()
 	var final_world := _open_world_at(directory)
 	var final_owl := final_world.get_node("Sable") as OwlResident
-	check(final_world.minute == before_catchup + WORLD.DAY and final_owl.nest == WORLD.OWL_NEST,
+	var final_minutes: int = final_world.minute - before_catchup - WORLD.DAY
+	check(final_minutes >= 0 and final_minutes <= 20 and final_owl.nest == WORLD.OWL_NEST,
 		"bounded catch-up state survives another save and reopen")
 	final_world.free()
 	await process_frame

@@ -67,8 +67,11 @@ func _check_pond() -> bool:
 	var resident := world.cast[0]
 	resident.trail.assign(Array(old_path).slice(1))
 	resident.intent = "rest"
-	for step in resident.trail.size():
+	# Travel pace is distance based, so diagonal steps take more than one advance.
+	var advances := 0
+	while not resident.trail.is_empty() and advances < resident.trail.size() * 4 + 200:
 		world.advance()
+		advances += 1
 	check(resident.spot == old_shore and resident.trail.is_empty(), "a resident reaches the old shore during offline simulation")
 	check(world.persist(), "save the resident at the original shore")
 	world.free()
