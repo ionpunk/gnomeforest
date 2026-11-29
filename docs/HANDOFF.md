@@ -1,3 +1,20 @@
+# Session handoff (2026-11-28, late)
+
+Read this first, then TODO.md. Local `main` is at the commit that adds this note; nothing pushed.
+
+## Done this session
+- Full smoke suite: 95 passed, 0 failed (after the needs/context/benchmark merges plus the equal-bars change). The "not verified" note below is resolved.
+- Equal-sized need bars on the Stats tab (hunger is now one row like the rest; level words in each bar's tooltip). `hunger_label`/`hunger_bar` still exist, pointing at the hunger row.
+- Kevin's decisions recorded in TODO: remove Himp (and hut and garden; gardens per homestead sized to family), no central village (root-fall becomes a lantern-lit commons with terrace, seating, rain shelter and huge mossy root art), cast names and concept art approved, villagers in any order (phase for testing), all seven moodlets approved, Wolfy as the menace (fox and owl stay friends), "About the characters" carousel button, mailbox recipient choice.
+- Cast contact sheet for review: `.development/cast-review/cast_sheet.png` (ignored folder).
+
+## Next
+- 2026-11-29: focused session with Kevin on the water / large-scene art approach.
+- Moodlets slice: extend `scripts/needs_traits.gd` (data-driven: NEEDS, STORED_NEEDS, rates, START_VALUES, NEED_WORDS), feed signals from `world.gd` tick (~line 759), add rows to the Stats grid in `glade.gd` (the loop list near the "Needs" grid), extend `needs_traits_smoke.gd`. Easiest first: damp (rain), warmth (night/season/shelter); then safety (needs Wolfy proximity), homesickness, boredom, curiosity, contentment.
+- Removing Himp touches many tests that use `world.cast[0]` / `"himp"` replies; plan that migration.
+
+---
+
 # Session handoff (2026-11-28, end of the parallel-agents session)
 
 Read this first in the next session, then TODO.md. Everything below is committed on local `main`; nothing is pushed.
