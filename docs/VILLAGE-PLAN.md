@@ -214,3 +214,7 @@ About 150 prop sprites across A-F, I and J, plus 11 animal sheets (G) and 10 gno
 ## Revision 2026-11-28: dispersed homesteads
 
 Kevin wanted dispersed homesteads, not one solid village block. The map sections above describe the first block layout; the current layout is in `tools/build_village_manifest.py` (`docs/knowledge/village-layout.md` explains it). Each family has its own forest clearing with its workplace attached; the bakehouse sits with Burrowes, the school and playground with Underhill, the post office with Quill, the market stalls and tailor with Cobblestitch. A small crossing green (well, notice board, trough) is the only shared spot. Ashbark and Quill sit north of the old east trail, Mossback on the brook, the rest on the two banks. Sprite list and sizes are unchanged.
+
+## Revision 2026-11-28 (second pass): spread across the map
+
+The dispersed layout still read as one village in the east corner, so Kevin asked for the homesteads to be spread across the whole map. Ashbark is now north between the Birch grove and Rocky Ridge, Quill stays in Fernlight Grove, Underhill is south-east beyond the Moonlit Clearing, Burrowes south-west by Dewmeadow, and only Mossback and Cobblestitch share the brook with the crossing green. Details in [village-layout.md](knowledge/village-layout.md).

@@ -43,15 +43,29 @@ func _run() -> void:
 
 	# Open areas match the named regions.
 	var region_rects: Array[Rect2i] = [TERRAIN.LANTERNFOLD_BOUNDS, TERRAIN.DEWMEADOW_BOUNDS]
-	# The Ashbark and Quill yards sit north of the east trail, in the ridge and Fernlight regions.
+	# Homesteads are spread across the map: the forest ones lie outside the Lanternfold brook region.
+	var forest_homesteads: Array = data.get("forest_homesteads", [])
+	_check(forest_homesteads.size() >= 4, "homesteads are spread out into the forest")
+	var forest_rects: Array[Rect2i] = []
 	for area_id: String in data.open_areas:
 		var raw: Array = data.open_areas[area_id]
 		var area := Rect2i(int(raw[0]), int(raw[1]), int(raw[2]), int(raw[3]))
-		var inside := area_id in ["ashbark_yard", "quill_yard"]
+		var inside := area_id in forest_homesteads
+		if inside:
+			forest_rects.append(area)
+			_check(not area.intersects(TERRAIN.LANTERNFOLD_BOUNDS), "%s is apart from the brook hamlet" % area_id)
+		else:
+			for other_id: String in forest_homesteads:
+				var o: Array = data.open_areas.get(other_id, [0, 0, 0, 0])
+				var other := Rect2i(int(o[0]), int(o[1]), int(o[2]), int(o[3])).grow(3)
+				_check(not other.intersects(area), "%s keeps forest between it and %s" % [area_id, other_id])
 		for region: Rect2i in region_rects:
 			inside = inside or region.encloses(area)
 		_check(inside, "open area %s lies inside a terrain region" % area_id)
 	_check(VILLAGE.open_areas().size() >= 8, "Lanternfold is several separate homestead clearings")
+	for i in forest_rects.size():
+		for j in range(i + 1, forest_rects.size()):
+			_check(not forest_rects[i].grow(3).intersects(forest_rects[j]), "forest homesteads are at least 3 tiles apart")
 
 	# Placements: known sprites, inside the world, no overlaps, solid props off lanes and landmarks.
 	var occupied: Dictionary = {}
@@ -95,7 +109,10 @@ func _run() -> void:
 	for key: String in positions:
 		var cell: Vector2i = door_cells[key]
 		var expected_region := "Dewmeadow" if key in ["dewmeadow", "deer_lieup"] else "Lanternfold"
-		if key in ["ashbark_door", "stone_yard", "quill_door", "post_office_counter"]:
+		var in_forest := false
+		for rect: Rect2i in forest_rects:
+			in_forest = in_forest or rect.has_point(cell)
+		if in_forest:
 			_check(terrain.region_name_at(positions[key]) != "Lanternfold", "%s lies in the surrounding forest" % key)
 		else:
 			_check(terrain.region_name_at(positions[key]) == expected_region, "%s is in %s" % [key, expected_region])

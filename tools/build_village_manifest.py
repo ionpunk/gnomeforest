@@ -17,14 +17,19 @@ GROUP_COLORS = {
     "scenery": "#7f8c8d", "ground": "#3b82c4",
 }
 # Open, walkable, tree-free ground (tile rects x, y, w, h). Must match the terrain regions.
-# Lanternfold is dispersed homesteads: each family has its own clearing in the forest, joined by
-# lanes and the brook meadow. Everything outside the clearings is ordinary forest.
+# Homesteads are spread across the whole map (Kevin, 2026-11-28): each family has its own clearing
+# in the forest with real forest between them, joined to the existing trails by lanes. Only Mossback
+# (north bank) and Cobblestitch (south bank) share the brook, with the small crossing green between.
+# Ashbark sits north between the Birch grove and Rocky Ridge, Quill in Fernlight Grove, Underhill
+# south-east beyond the Moonlit Clearing, Burrowes south-west by Dewmeadow.
 OPEN_AREAS = {
-    "ashbark_yard": [34, -12, 8, 6], "quill_yard": [45, -12, 9, 6], "mossback_yard": [34, -1, 8, 7],
-    "underhill_yard": [46, 1, 9, 6], "brook_meadow": [33, 6, 23, 5], "burrowes_yard": [34, 10, 8, 6],
-    "crossing_green": [42, 10, 5, 6], "cobblestitch_yard": [47, 10, 9, 6],
+    "ashbark_yard": [14, -12, 8, 6], "quill_yard": [45, -12, 9, 6], "mossback_yard": [34, -1, 8, 11],
+    "crossing_green": [46, 1, 5, 6], "cobblestitch_yard": [47, 10, 9, 6],
+    "underhill_yard": [44, 19, 9, 6], "burrowes_yard": [-15, 23, 8, 6],
     "dewmeadow": [-4, 17, 22, 11],
 }
+# Homesteads outside the Lanternfold brook region (the smoke test expects them in the forest).
+FOREST_HOMESTEADS = ["ashbark_yard", "quill_yard", "underhill_yard", "burrowes_yard"]
 REGIONS = {"lanternfold": [33, -1, 23, 17], "dewmeadow": [-4, 17, 22, 11]}
 
 CATALOG = {}
@@ -201,15 +206,18 @@ LANES = [
     line(29, 4, 33, 4),                                                           # glade link
     line(32, 4, 32, -4),                                                          # ridge track
     line(32, 4, 32, 12) + line(32, 12, 33, 12)[1:],                               # trunk south
-    line(37, -6, 37, -8), line(47, -5, 47, -8),                                   # doors to the east trail
-    line(52, -4, 52, 6),                                                          # east trail to Underhill
+    line(21, -6, 21, -4), line(22, -6, 26, -6),                                   # Ashbark to trail and mine
+    line(47, -5, 47, -8),                                                         # Quill door to the east trail
+    line(52, -4, 52, 6),                                                          # east trail to the brook
     line(32, 2, 38, 2) + line(38, 2, 38, 8)[1:],                                  # Mossback and dock
     line(38, 6, 52, 6),                                                           # north bank path
-    line(48, 4, 48, 6),                                                           # Underhill door
+    line(48, 4, 48, 6),                                                           # crossing green
     line(43, 6, 43, 13),                                                          # bridge and green
     line(33, 13, 54, 13),                                                         # south path
     line(33, 12, 33, 16) + line(33, 16, 28, 16)[1:] + line(28, 16, 28, 17)[1:],   # moonlit trail
+    line(44, 14, 44, 18),                                                         # Underhill, south-east
     line(10, 15, 10, 18),                                                         # Dewmeadow trail
+    line(-7, 26, -4, 26),                                                         # Burrowes to Dewmeadow
 ]
 WATER = [[x, 8] for x in range(33, 56)]
 
@@ -290,6 +298,18 @@ SCENERY = (
     ("wildflower_patch_1", 6, 19), ("wildflower_patch_2", 9, 26), ("fallen_log_1", 0, 21),
     ("boulder_mossy_1", 14, 19), ("fern_patch_1", 1, 25), ("reed_cluster_1", 29, 2),
 )
+
+
+def shifted(table, dx, dy):
+    """The yard tables keep their original relative layout; whole homesteads move as a block."""
+    return tuple((sprite_id, x + dx, y + dy) for sprite_id, x, y in table)
+
+
+ASHBARK = shifted(ASHBARK, -20, 0)
+UNDERHILL = shifted(UNDERHILL, -2, 18)
+BURROWES = shifted(BURROWES, -49, 13)
+CROSSING = shifted(CROSSING, 4, -9)
+
 for table in (ASHBARK, QUILL, MOSSBACK, UNDERHILL, BURROWES, CROSSING, COBBLESTITCH, PATHS,
               GLADE, HABITATS, SCENERY):
     for entry in table:
@@ -297,12 +317,12 @@ for table in (ASHBARK, QUILL, MOSSBACK, UNDERHILL, BURROWES, CROSSING, COBBLESTI
 
 # Door and gathering cells on lanes or open ground (smoke tests and later goals use them).
 LANDMARKS = {
-    "ashbark_door": [37, -8], "stone_yard": [39, -8], "quill_door": [47, -8],
-    "post_office_counter": [50, -7], "underhill_door": [48, 4], "story_ring": [53, 1],
-    "mossback_door": [37, 2], "ferry_landing": [38, 8], "burrowes_door": [36, 13],
-    "physic_garden": [37, 13], "bakehouse_door": [40, 13], "village_green": [44, 13],
-    "well": [43, 12], "school_door": [51, 3], "tailor_shop": [48, 13],
-    "cobblestitch_door": [50, 13], "dye_yard": [53, 13], "playground": [46, 3],
+    "ashbark_door": [17, -8], "stone_yard": [19, -8], "quill_door": [47, -8],
+    "post_office_counter": [50, -7], "underhill_door": [46, 22], "story_ring": [51, 19],
+    "mossback_door": [37, 2], "ferry_landing": [38, 8], "burrowes_door": [-13, 26],
+    "physic_garden": [-12, 26], "bakehouse_door": [-9, 26], "village_green": [47, 5],
+    "well": [47, 4], "school_door": [49, 21], "tailor_shop": [48, 13],
+    "cobblestitch_door": [50, 13], "dye_yard": [53, 13], "playground": [44, 21],
     "bridge_north": [43, 6], "bridge_south": [43, 10], "village_west_gate": [33, 4],
     "village_south_gate": [33, 13], "dewmeadow": [8, 21], "deer_lieup": [5, 22],
 }
@@ -351,6 +371,7 @@ if __name__ == "__main__":
         "note": "Generated by tools/build_village_manifest.py. See docs/VILLAGE-PLAN.md.",
         "group_colors": GROUP_COLORS,
         "open_areas": OPEN_AREAS,
+        "forest_homesteads": FOREST_HOMESTEADS,
         "regions": REGIONS,
         "lanes": LANES,
         "water": WATER,

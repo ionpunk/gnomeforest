@@ -45,6 +45,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Homesteads spread across the map: Ashbark north, Quill in Fernlight, Underhill south-east, Burrowes south-west, only Mossback and Cobblestitch on the brook; each clearing has forest between it and the next. `village_layout_smoke` checks the spacing. (`resident_navigation_smoke` save/reopen check already failed before this.)
 - [x] 2026-11-28 Biped sheet adoption closed: the Wild Deep cast sheets in `art/villagers/` cover the gnomes; the method stays in `tools/biped_sheets/` for new ones.
 - [x] 2026-11-28 Plan decisions: keep two inventory slots, Big Five as integers out of 5, needs hunger/thirst/fatigue/wanderlust/social, goal ledger starts with six goals but is designed for a very large ledger.
 - [x] 2026-11-28 Build revision label (#230): small `build <hash>` in the bottom-left corner, read live from `.git`, else the `build_revision.txt` stamp that `play.ps1` writes at launch, else `build unknown`. `build_revision_smoke` checks it.
