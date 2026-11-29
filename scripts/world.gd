@@ -52,6 +52,11 @@ const HABITAT_RESIDENTS := {
 		"stump_offset": Vector2(0, -8)},
 }
 const HABITAT_FAMILIAR_PAIRS := [["scratchy", "rowan"], ["wolfy", "rowan"]]
+# Villagers who already know each other well at the start: parents and children, sisters, grandmother
+# and granddaughters, Hazel and Tobias (oldest friends), and the three children who trade stones.
+const VILLAGER_BOND_PAIRS := [["grum", "pebble"], ["alder", "fen"], ["marigold", "posy"], ["wren", "juni"],
+	["marigold", "wren"], ["hazel", "marigold"], ["hazel", "wren"], ["hazel", "posy"], ["hazel", "juni"],
+	["hazel", "tobias"], ["pebble", "fen"], ["pebble", "posy"]]
 const CARROT_TENDINGS := 3
 const GARDEN_PLOT_COUNT := 3
 const LANDMARKS := {
@@ -564,7 +569,7 @@ func _add_habitat_resident(id: String, art: Texture2D) -> void:
 	_add_resident(id, habitat.name, habitat.species, art, LANDMARKS[habitat.home], habitat.nocturnal)
 
 func _seed_new_habitat_bonds(saved_actors: Dictionary) -> void:
-	for pair: Array in HABITAT_FAMILIAR_PAIRS:
+	for pair: Array in HABITAT_FAMILIAR_PAIRS + VILLAGER_BOND_PAIRS:
 		if saved_actors.has(pair[0]) and saved_actors.has(pair[1]):
 			continue
 		var first := _conversation_resident(pair[0])
@@ -2112,11 +2117,32 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 				peer.label, SHARED_PATH_PROJECT_LOCATION, completion_day + 1]
 	return ""
 
+# One inference request covers at most MAX_INFERENCE_BATCH waiting residents, so the prompt stays small
+# for a local model however large the cast grows. Waiting residents take turns: the next request
+# starts with whoever follows the last one asked.
+const MAX_INFERENCE_BATCH := 10
+var inference_batch_limit := MAX_INFERENCE_BATCH  # Tests that need the whole cast in one request raise it.
+var _inference_cursor := 0
+
+func _inference_batch_ids() -> Dictionary:
+	var ready: Array[GladeResident] = []
+	for offset in cast.size():
+		var actor: GladeResident = cast[(_inference_cursor + offset) % cast.size()]
+		if ready_for_decision(actor):
+			ready.append(actor)
+	var ids := {}
+	for actor in ready.slice(0, inference_batch_limit):
+		ids[actor.id] = true
+	if ready.size() > inference_batch_limit:
+		_inference_cursor = (cast.find(ready[inference_batch_limit - 1]) + 1) % cast.size()
+	return ids
+
 func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
 	var sightings := _awareness_sightings()  # Scanned once per request, shared by every resident.
+	var chosen_for_batch := _inference_batch_ids() if ready_only else {}
 	for actor in cast:
-		if ready_only and not ready_for_decision(actor):
+		if ready_only and not chosen_for_batch.has(actor.id):
 			continue
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []

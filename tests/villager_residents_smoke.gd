@@ -38,6 +38,7 @@ func _initialize() -> void:
 			and not offered.has("garden") and not offered.has("harvest") and not offered.has("read"),
 			"%s is offered only villager actions and a named home" % villager_id)
 	check(seen.size() >= 6, "villagers start at their own homesteads, not in one spot")
+	_extra_checks(world)
 	# Saves keep them, and a legacy save without them spawns them fresh.
 	var grum: GladeResident = world._conversation_resident("grum")
 	grum.hunger = 61.0
@@ -75,3 +76,34 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+# Appended checks, run from _initialize through _extra_checks().
+func _extra_checks(world: GladeWorld) -> void:
+	var grum: GladeResident = world._conversation_resident("grum")
+	var pebble: GladeResident = world._conversation_resident("pebble")
+	var juni: GladeResident = world._conversation_resident("juni")
+	check(world._bond_score(grum, pebble) > 0 and world._bond_score(pebble, grum) > 0,
+		"a parent and child start out bonded")
+	check(world._bond_score(grum, juni) == 0, "villagers from unrelated households start without a bond")
+	# One inference request covers at most MAX_INFERENCE_BATCH waiting residents, taking turns.
+	for actor in world.cast:
+		actor.trail.clear()
+		actor.until = -1
+	var first := world.perception(false, true)
+	var second := world.perception(false, true)
+	var first_ids := first.map(func(entry: Dictionary) -> String: return entry.id)
+	var second_ids := second.map(func(entry: Dictionary) -> String: return entry.id)
+	check(first.size() == GladeWorld.MAX_INFERENCE_BATCH and second.size() == GladeWorld.MAX_INFERENCE_BATCH,
+		"a request is capped at the batch limit even with every resident waiting")
+	var overlap := 0
+	for resident_id: String in second_ids:
+		if first_ids.has(resident_id):
+			overlap += 1
+	check(overlap <= 1 and second_ids.size() > 0, "the next request starts with the residents not yet asked")
+	var covered := {}
+	for resident_id: String in first_ids + second_ids:
+		covered[resident_id] = true
+	var third := world.perception(false, true)
+	for entry: Dictionary in third:
+		covered[entry.id] = true
+	check(covered.size() == world.cast.size(), "every resident gets a turn within a few requests")

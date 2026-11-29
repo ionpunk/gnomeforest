@@ -13,6 +13,7 @@ func _run() -> void:
 	var glade := GLADE.instantiate()
 	glade.settings_file.directory = directory
 	root.add_child(glade)
+	glade.world.inference_batch_limit = 99  # this test is about one request carrying the whole cast
 	glade.world.set_process(false)
 	await process_frame
 	await _check_configured_batch(glade)

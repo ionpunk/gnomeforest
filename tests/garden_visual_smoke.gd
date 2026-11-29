@@ -88,6 +88,10 @@ func _run() -> void:
 	_set_bed_crop(world, 2, "turnip", 3)
 	world._refresh_decor()
 	_check(world.persist(), "save mixed crop identities and visible garden stages")
+	# Reopening catches up real elapsed seconds; pin the save time so a slow, busy machine cannot move the clock.
+	var pinned: Dictionary = world.journal.read("world")
+	pinned["saved_at"] = Time.get_unix_time_from_system() + 3600.0
+	_check(world.journal.write("world", pinned), "pin the save time so reopening adds no catch-up")
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)

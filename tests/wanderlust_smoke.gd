@@ -19,6 +19,7 @@ func _run() -> void:
 	var world: GladeWorld = WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
+	world.inference_batch_limit = 99  # these checks follow one resident through repeated requests
 	_check_rates_and_rain(world)
 	_check_model_gate(world)
 	await _check_ui(world, directory)

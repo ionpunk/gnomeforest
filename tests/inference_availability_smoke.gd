@@ -12,6 +12,7 @@ func _run() -> void:
 	var glade := GLADE.instantiate()
 	glade.settings_file.directory = directory
 	root.add_child(glade)
+	glade.world.inference_batch_limit = 99
 	glade.world.set_process(false)
 	await process_frame
 	check(glade.brain_source_indicator.text == "Inference: Unavailable"

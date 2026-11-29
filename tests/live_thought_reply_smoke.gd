@@ -24,6 +24,7 @@ func _check_live_reply() -> bool:
 	glade.settings_file.directory = absolute_directory
 	root.add_child(glade)
 	var world: GladeWorld = glade.world
+	world.inference_batch_limit = 99
 	world.set_process(false)
 	world.minute = 500
 	var himp := world.cast[0] as GladeResident
