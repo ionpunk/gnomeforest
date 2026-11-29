@@ -11,7 +11,8 @@ const TRACE_PATH := "user://inference-traces/latest.txt"
 const DEFAULTS := {
 	"mode": 0, "url": "http://127.0.0.1:11434/v1/chat/completions",
 	"model": "", "fallback": {"mode": 0, "url": "", "model": ""},
-	"interval": 30, "share_note": false
+	"interval": 30, "share_note": false,
+	"thinking_style": 0  # 0 one resident per request in quick succession, 1 many residents in one request
 }
 const SYSTEM := """Decide the next activity for each waiting resident of a cozy forest. First choose one action ID from offered_actions, then write a short first-person thought consistent with that choice. The simulation handles travel and interaction. Use last_action_result to continue what the resident was doing.
 Keep each entry's stable character canon separate from its dynamic world-context snapshot. Let the

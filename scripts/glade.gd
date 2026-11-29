@@ -147,11 +147,12 @@ func _ready() -> void:
 	var session_key := settings_panel.load_cloud_key() if has_cloud_source else ""
 	brain.configure(config, session_key)
 	world.set_inference_available(brain.available)
+	_apply_thinking_style()
 	brain_status = "Unavailable"
 	if not settings_panel.credential_feedback.is_empty():
 		brain_status = settings_panel.credential_feedback
 	add_child(thought_timer)
-	thought_timer.timeout.connect(_request_thoughts)
+	thought_timer.timeout.connect(_on_thought_timer)
 	_reset_thought_timer()
 	world.changed.connect(_refresh)
 	world.open_world(settings_file.directory)
@@ -1715,6 +1716,7 @@ func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
 	ambience_volume = float(audio_settings.ambience_volume)
 	sfx_volume = float(audio_settings.sfx_volume)
 	world.set_inference_available(false)
+	_apply_thinking_style()
 	_set_brook_ambience(brook_ambience_enabled)
 	_apply_bus_volume(&"Ambience", ambience_volume)
 	_apply_bus_volume(&"SFX", sfx_volume)
@@ -1723,6 +1725,20 @@ func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
 	if cloud_enabled and not credential_feedback.is_empty():
 		brain_status = credential_feedback
 	_refresh()
+
+# Sequential style asks for one resident at a time and moves straight on to the next, at most once
+# per resident each timer tick. Parallel style puts a batch of residents in one request.
+var _thinking_chain := 0
+
+func _on_thought_timer() -> void:
+	_thinking_chain = 0
+	_request_thoughts()
+
+func _thinking_sequential() -> bool:
+	return int(brain.settings.get("thinking_style", 0)) == 0
+
+func _apply_thinking_style() -> void:
+	world.inference_batch_limit = 1 if _thinking_sequential() else GladeWorld.MAX_INFERENCE_BATCH
 
 func _request_thoughts() -> void:
 	if is_paused or brain.in_flight:
@@ -1791,6 +1807,9 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 		world.set_inference_available(brain.available)
 		return
 	brain_status = outcome
+	if outcome == "Model connected" and _thinking_sequential() and _thinking_chain < world.cast.size() - 1:
+		_thinking_chain += 1
+		_request_thoughts.call_deferred()
 	var resident_outcomes: Array[Dictionary] = []
 	if outcome == "Model connected":
 		world.apply_thoughts(result, {}, requests, resident_outcomes)

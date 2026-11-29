@@ -32,6 +32,7 @@ var key_label: Label
 var remember_key_field: CheckBox
 var interval_field: SpinBox
 var share_field: CheckBox
+var thinking_style_field: OptionButton
 var brook_ambience_field: CheckBox
 var ambience_volume_field: HSlider
 var sfx_volume_field: HSlider
@@ -65,6 +66,7 @@ func build() -> void:
 	host.add_child(inference_test_http)
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = 490
+	body.add_theme_constant_override("separation", 1)
 	dialog.add_child(body)
 	mode_field = OptionButton.new()
 	for name_text in ["Unavailable", "Local model", "Cloud API"]:
@@ -110,6 +112,11 @@ func build() -> void:
 	interval_field.max_value = 3600
 	interval_field.suffix = "sec"
 	_setting(body, "Time between thought batches", interval_field)
+	thinking_style_field = OptionButton.new()
+	thinking_style_field.name = "ThinkingStyleField"
+	for style_text in ["One at a time (best for local models)", "All together (best for strong cloud models)"]:
+		thinking_style_field.add_item(style_text)
+	_setting(body, "How residents think", thinking_style_field)
 	share_field = CheckBox.new()
 	share_field.text = "Allow the model to see Himp’s latest read note"
 	body.add_child(share_field)
@@ -144,6 +151,7 @@ func open() -> void:
 	remember_key_field.button_pressed = remember_cloud_key
 	interval_field.value = float(values.interval)
 	share_field.button_pressed = bool(values.share_note)
+	thinking_style_field.select(clampi(int(values.get("thinking_style", 0)), 0, 1))
 	brook_ambience_field.button_pressed = brook_ambience_enabled
 	ambience_volume_field.value = ambience_volume
 	sfx_volume_field.value = sfx_volume
@@ -213,6 +221,7 @@ func _update_mode_fields() -> void:
 	remember_key_field.disabled = not credential_store.is_supported()
 	interval_field.editable = enabled
 	share_field.disabled = not enabled
+	thinking_style_field.disabled = not enabled
 
 func _submit_settings() -> void:
 	if mode_field.selected != 0:
@@ -230,7 +239,8 @@ func _submit_settings() -> void:
 	var values := {"mode": mode_field.selected, "url": endpoint_field.text.strip_edges(),
 		"model": model_id, "fallback": fallback,
 		"interval": int(brain.settings.interval) if mode_field.selected == 0 else roundi(interval_field.value),
-		"share_note": share_field.button_pressed}
+		"share_note": share_field.button_pressed,
+		"thinking_style": thinking_style_field.selected}
 	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
 		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
 		return
