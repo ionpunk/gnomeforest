@@ -157,6 +157,8 @@ const MAX_EVENTS := 36
 const MAX_BOND_SCORE := 5
 const GLADE_TERRAIN := preload("res://scripts/glade_terrain.gd")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
+const GOAL_LEDGER := preload("res://scripts/goal_ledger.gd")
+const GOAL_PACK_DIRECTORY := "res://resources/goals"
 const WEATHER_MEMORIES := preload("res://scripts/weather_memories.gd")
 const REGION_SIGHTINGS := preload("res://scripts/region_sightings.gd")
 const SHARED_PATH_PROJECT := preload("res://scripts/shared_path_project.gd")
@@ -244,6 +246,10 @@ var visitor_note_sequence := 0
 var visitor_acorn_move_sequence := 0
 var garden := 0
 var garden_plot_growth: Array[int] = [0, 0, 0]
+# Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
+var goal_ledger = GOAL_LEDGER.new()
+var goal_progress := {"residents": {}, "last_done": {}, "dormant": []}
+var _goal_done_today := {}  # resident id -> {"day": int, "counts": {goal id: int}}
 var carrot_growth: int:
 	get:
 		var highest_growth := 0
@@ -277,6 +283,7 @@ var _interactive := true
 var _catching_up := false
 
 func open_world(save_directory := "user://", interactive := true) -> void:
+	_load_goal_ledger()
 	journal.directory = save_directory
 	_interactive = interactive
 	foods = forage_ecology.reset(minute)
@@ -551,6 +558,110 @@ func trait_ratings(actor: GladeResident) -> Dictionary:
 func wanderlust_multiplier(actor: GladeResident) -> float:
 	# Unlisted species use a neutral 1.0× baseline derived from stable species identity.
 	return float(WANDERLUST_SPECIES_MULTIPLIERS.get(actor.species, 1.0))
+
+func _load_goal_ledger() -> void:
+	var places: Array = LANDMARKS.keys()
+	var items: Array = INVENTORY_ITEMS.keys()
+	goal_ledger.load_directory(GOAL_PACK_DIRECTORY, {"known_places": places, "known_items": items})
+	for problem: String in goal_ledger.errors:
+		push_warning("Goal ledger: %s" % problem)
+
+# The plain-data context the goal ledger reads (see goal-ledger.md, Integration point).
+func _goal_context(actor: GladeResident) -> Dictionary:
+	var inventory := {}
+	var limits := {}
+	for item_id: String in INVENTORY_ITEM_ORDER:
+		var count := inventory_count(actor.id, item_id)
+		if count > 0:
+			inventory[item_id] = count
+		var item := _inventory_item(item_id)
+		if item != null:
+			limits[item_id] = item.max_stack
+	var weather := "clear"
+	var current_weather: int = weather_cycle.weather_type if weather_cycle.manual_override \
+		else WEATHER_CYCLE.weather_for_day(int(minute / DAY))
+	if current_weather == WEATHER_CYCLE.WeatherType.DRIZZLE:
+		weather = "drizzle"
+	elif current_weather == WEATHER_CYCLE.WeatherType.MIST:
+		weather = "mist"
+	var familiar := false
+	for peer in cast:
+		if peer != actor and not peer is POND_FISH and _bond_score(actor, peer) > 0:
+			familiar = true
+	var day := int(minute / DAY)
+	var today: Dictionary = _goal_done_today.get(actor.id, {})
+	var progress: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
+	return {
+		"resident_id": actor.id, "species": actor.species, "traits": trait_ratings(actor),
+		"needs": need_values(actor), "inventory": inventory, "item_limits": limits,
+		"inventory_slots": INVENTORY_SLOT_LIMIT, "places": LANDMARKS.keys(), "minute": minute,
+		"weather": weather,
+		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
+			"garden.ready_count": garden_ready_count(), "garden.empty_bed": garden_plot_growth.count(0) > 0,
+			"mailbox.unread": _unread_note_count() > 0, "bond.familiar_neighbor": familiar},
+		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
+		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
+		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}
+
+# A model reply may name a ledger goal (and optionally one of its steps). The ledger validates it
+# against the live world; a rejection is final for the tick and is recorded, never replaced.
+# Returns the legacy action to run, or "" when the reply is not a ledger proposal or was rejected.
+func _ledger_action_for(actor: GladeResident, entry: Dictionary, outcome: Dictionary) -> String:
+	var raw: Variant = entry.get("goal")
+	if raw is Dictionary:
+		raw = (raw as Dictionary).get("id")
+	if not (raw is String and goal_ledger.goals.has(raw)):
+		raw = entry.get("action")
+	if not raw is String or not goal_ledger.goals.has(raw):
+		return ""
+	var ctx := _goal_context(actor)
+	var proposal := {"goal": raw, "step": entry.get("step", "")}
+	if ctx.current_goal == raw:
+		proposal["done"] = ctx.done
+	var verdict: Dictionary = goal_ledger.validate_proposal(ctx, proposal)
+	outcome["ledger"] = verdict
+	if not bool(verdict.ok):
+		actor.last_action_result = "Goal %s rejected (%s): %s" % [raw, verdict.code, verdict.reason]
+		return ""
+	var step_id: String = str(verdict.step)
+	if step_id.is_empty() and not (verdict.next_steps as Array).is_empty():
+		step_id = str(verdict.next_steps[0])
+	var legacy := str(goal_ledger.actions.get(step_id, {}).get("legacy_action", ""))
+	if legacy.is_empty():
+		actor.last_action_result = "Goal %s has no way to run step %s yet" % [raw, step_id]
+		return ""
+	outcome["ledger_step"] = step_id
+	return legacy
+
+# Records the accepted step as progress; completing the last required step closes the goal.
+func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
+	var verdict: Dictionary = outcome.get("ledger", {})
+	var step_id := str(outcome.get("ledger_step", ""))
+	var goal_id := str(verdict.get("goal", ""))
+	if goal_id.is_empty() or step_id.is_empty():
+		return
+	var residents: Dictionary = goal_progress.residents
+	var state: Dictionary = residents.get(actor.id, {})
+	if str(state.get("goal", "")) != goal_id:
+		state = {"goal": goal_id, "done": [], "started": minute}
+	(state.done as Array).append(step_id)
+	residents[actor.id] = state
+	var pending: Array = []
+	var goal: Dictionary = goal_ledger.goals[goal_id]
+	for step: Dictionary in goal.steps:
+		if not bool(step.get("optional", false)) and (state.done as Array).count(step.action) < int(step.get("repeat", 1)):
+			pending.append(step.action)
+	if pending.is_empty():
+		residents.erase(actor.id)
+		var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
+		last[goal_id] = minute
+		goal_progress.last_done[actor.id] = last
+		var day := int(minute / DAY)
+		var today: Dictionary = _goal_done_today.get(actor.id, {})
+		if int(today.get("day", -1)) != day:
+			today = {"day": day, "counts": {}}
+		today.counts[goal_id] = int(today.counts.get(goal_id, 0)) + 1
+		_goal_done_today[actor.id] = today
 
 func _eat_relief(actor: GladeResident) -> void:
 	actor.hunger = maxf(0.0, actor.hunger - NeedsTraits.EAT_RELIEF)
@@ -1953,6 +2064,8 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 			surroundings["sky_change"] = sky_change
 		context["surroundings"] = surroundings
 		if not actor is POND_FISH:
+			context["goal_ledger"] = goal_ledger.shortlist(_goal_context(actor))
+		if not actor is POND_FISH:
 			var home_target := _wanderlust_home_target(actor)
 			context["wanderlust"] = {
 				"status": "ready" if actions.has("explore") else "building",
@@ -2400,7 +2513,9 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				_choose(actor, proposed)
 				outcome["action"] = proposed
 			continue
-		var action := RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
+		var ledger_action := _ledger_action_for(actor, entry, outcome)
+		var action := ledger_action if not ledger_action.is_empty() \
+			else RESIDENT_SUGGESTION.action_for(entry, allowed, ACTIONS, _goal_target_overrides(actor))
 		if action.is_empty() and goal is String and goal in allowed:
 			action = goal
 		if action == "notice_rustle" and not request.is_empty() and request.get("visitor_disturbance", {}).get("sequence") != visitor_tree_rustle.get("sequence"):
@@ -2410,7 +2525,10 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				action, ACTIONS, _goal_target_overrides(actor))
 			if entry.get("goal", {}) != expected_goal:
 				continue
-		if action in allowed and _can_do(actor, action) and _has_action_route(actor, action):
+		if (action in allowed or action == ledger_action) and _can_do(actor, action) \
+				and _has_action_route(actor, action):
+			if action == ledger_action:
+				_ledger_record_step(actor, outcome)
 			actor.preferred_companion_id = _social_preference_for_suggestion(actor, entry, action, allowed) if action == "social" else ""
 			_choose(actor, action)
 			outcome["action"] = action
@@ -2597,6 +2715,7 @@ func persist() -> bool:
 		"last_mine_work_day": last_mine_work_day,
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
+		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
 		"world_items": _capture_movable_world_items(),
 		"has_pocket_berry": has_pocket_berry, "has_pocket_clover_sprig": has_pocket_clover_sprig,
 		"has_visitor_acorn": has_visitor_acorn,
@@ -2646,6 +2765,7 @@ func _restore(saved: Dictionary) -> void:
 	shared_path_project = shared_path_project_system.restore_state(
 		saved.get("shared_path_project", {}), valid_project_residents)
 	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
+	goal_progress = goal_ledger.restore_progress(saved.get("goal_ledger", null))
 	_restore_movable_world_items(saved.get("world_items", null), saved)
 	himp_noticed_visitor_acorn = bool(saved.get("himp_noticed_visitor_acorn", false))
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))

@@ -1,6 +1,6 @@
 # Goal ledger
 
-Design note and first implementation of the goal ledger from [PLAN.md](../PLAN.md) (Goal chains, Messages become goals). Status: the loader, validator, shortlist filter and six starting goals exist and are tested (`tests/goal_ledger_smoke.gd`). The ledger is **not wired into the live prompt or the world yet**; the flat `ACTIONS` table in `scripts/world.gd` still drives residents.
+Design note and first implementation of the goal ledger from [PLAN.md](../PLAN.md) (Goal chains, Messages become goals). Status: the loader, validator, shortlist filter and six starting goals exist and are tested (`tests/goal_ledger_smoke.gd`). **Wired into the world 2026-11-29** (`tests/goal_ledger_world_smoke.gd`): `GladeWorld` loads `resources/goals/`, builds `_goal_context(actor)`, adds a `goal_ledger` shortlist (max 8) to each resident's perception and prompt, accepts a ledger goal id in the reply's `action` (or `goal`) field through `validate_proposal()` (a rejection is final, recorded in `last_action_result`, nothing substituted), maps the step's `legacy_action` into the existing `_choose()`, tracks progress, cooldowns and daily counts, and saves/restores progress under `goal_ledger`. The flat `ACTIONS` list is still offered beside it for the transition; dropping it is part of the System 1 model slice. Only steps with a `legacy_action` can run. Not yet live-tested with a real model.
 
 The ledger must hold hundreds of goals and actions, written by people editing data files rather than code. Everything below follows from that.
 

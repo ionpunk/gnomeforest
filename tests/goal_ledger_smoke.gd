@@ -277,8 +277,8 @@ func _check_legacy_save() -> void:
 	world.open_world(directory, false)
 	world.persist()
 	var saved: Dictionary = world.journal.read("world")
-	check(not saved.is_empty() and not saved.has("goal_ledger"),
-		"the current world save carries no goal ledger key; the ledger is not wired in yet")
+	check(not saved.is_empty() and saved.has("goal_ledger") and saved.goal_ledger.get("schema", 0) == 1,
+		"the world save carries the goal ledger progress key")
 	world.free()
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)

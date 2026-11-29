@@ -12,7 +12,6 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
-- [ ] **Goal ledger.** Goals defined as data (eligible actions, items, places, effects), validated by the world. Offer the model the ledger instead of a flat action list.
 - [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
 - [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior.
 - [ ] **Remove direct interactions.** Remove item moving and visitor acorn or keepsake placement. Keep camera, pause, observation, settings and debug-only dev tools.
@@ -48,6 +47,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 Goal ledger wired in: shortlist offered in each resident's context and prompt, ledger goal ids accepted through the validator and run via legacy actions, progress saved. The flat action list stays beside it until the System 1 model slice; not yet tried against a live model. `goal_ledger_world_smoke`. Also fixed: Wolfy's note now reaches the prompt.
 - [x] 2026-11-29 Wolfy as the forest's menace: every non-friend gets a "Wolfy frightens you" context note and unease when near him; Rowan and the owl are told he is a friend. Context only, no scripted fleeing. `wolfy_menace_smoke`.
 - [x] 2026-11-29 "About" button on the HUD opens a carousel of the cast: residents in the grove first (activity, mood, needs, latest thought), then the ten villagers with concept art (shown at most 300x400, scaled down only) and bio from `resources/cast_bios.json` (generated from characters.md; regenerate if bios change). Not yet viewed in the running game, only smoke-tested: Kevin to check layout.
 - [x] 2026-11-29 Character schedules removed: no Schedule tab, no typical-schedule hints, and no time-of-day gating of model actions (the world still validates actions and routes). `resident_schedule_smoke` replaced by `no_schedule_smoke`; owl and suggestion tests rewritten. Fatigue still follows each species' active window.
