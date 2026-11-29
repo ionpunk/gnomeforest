@@ -31,6 +31,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Situational awareness](situational-awareness.md): the compact surroundings summary residents' thoughts receive, and how to add new kinds.
 - [Local animation experiments](animation-experiments.md): which local generation routes produced walk sheets, with settings and results.
 - [Biped walk-sheet method](biped-sheet-method.md): the adopted local route for gnome and person walk sheets, with the tool in `tools/biped_sheets/`.
+- [Tree art candidates](tree-art-candidates.md): right-click tree chooser, candidate folders per atlas slot, persistence, recoverable rejection, what stays fixed.
 - [Cast art method](cast-art-method.md): concept art plus walk sheets for the ten proposed villagers, prompt pitfalls and the Hazel retry.
 - [Animal walk-sheet research](animal-sheet-research.md): web research on routes for quadruped and creature walk sheets, ranked, with a first test.
 - [Thought freshness](thought-freshness.md): fresh, repeated, partial and failed outcomes per resident per inference cycle.

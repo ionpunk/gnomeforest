@@ -115,6 +115,7 @@ var ambience_volume := 0.7
 var sfx_volume := 0.224
 var ambience_profile := ""
 var ambience_eq: AudioEffectEQ6
+var tree_art: GladeTreeArt
 
 func _ready() -> void:
 	theme = _theme()
@@ -155,6 +156,7 @@ func _ready() -> void:
 	_reset_thought_timer()
 	world.changed.connect(_refresh)
 	world.open_world(settings_file.directory)
+	_setup_tree_art()
 	if world.home_visit_open:
 		_open_home_visit(true)
 	_record_camera_sighting(camera.position)
@@ -198,10 +200,19 @@ func _setup_ambience_eq() -> void:
 	ambience_eq.resource_name = "Region and time ambience"
 	AudioServer.add_bus_effect(bus_index, ambience_eq)
 
+func _setup_tree_art() -> void:
+	tree_art = GladeTreeArt.new()
+	add_child(tree_art)
+	tree_art.setup(world)
+
 func _handle_map_pointer(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT 			and world.terrain != null and world.terrain.village != null:
 		var screen_point := Vector2i(get_viewport().get_mouse_position())
 		if world.terrain.village.open_chooser(world.get_global_mouse_position(), screen_point):
+			camera.suppress_pending_click()
+			return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and tree_art != null:
+		if tree_art.open_chooser(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
 			camera.suppress_pending_click()
 			return
 	if world.terrain != null and world.terrain.prop_feedback.handle_pointer(event):
