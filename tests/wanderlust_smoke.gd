@@ -228,7 +228,7 @@ func _check_trip_return_and_blocked_route(world: GladeWorld) -> void:
 		var interruption_action := ""
 		for action: String in interruption_actions:
 			if action != "explore" and world._can_do(himp, action) \
-					and world._model_schedule_allows(himp, action) and world._has_action_route(himp, action):
+					and world._has_action_route(himp, action):
 				interruption_action = action
 				break
 		var accepted := false

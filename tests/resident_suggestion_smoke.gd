@@ -127,22 +127,16 @@ func _check_companion_preference() -> void:
 func _check_schedule_policy_and_boundaries() -> void:
 	var world := _open_world("schedule-policy")
 	var owl: GladeResident = world.get_node("Sable")
-	var expected_night: Array[String] = ["forage", "fern", "brook", "social"]
+	# No authored schedule: offers depend on the world, never on the clock.
 	world.minute = 5 * 60 + 59
-	check(_same_actions(_offered_actions(world, "owl"), expected_night),
-		"nocturnal offers remain open through 05:59")
-	world.minute = 6 * 60
-	check(_offered_actions(world, "owl") == ["den"],
-		"daytime offer closes exactly at 06:00 to nest rest")
-	world.minute = 18 * 60 - 1
-	check(_offered_actions(world, "owl") == ["den"],
-		"daytime nest rest remains offered through 17:59")
-	world.minute = 18 * 60
-	check(_same_actions(_offered_actions(world, "owl"), expected_night),
-		"nocturnal travel and social offers open exactly at 18:00")
-	world.minute = 22 * 60
-	check(_same_actions(_offered_actions(world, "owl"), expected_night),
-		"Sable receives allowed nighttime suggestions at 22:00")
+	var early_offers := _offered_actions(world, "owl")
+	for hour in [6, 12, 18, 22]:
+		world.minute = hour * 60
+		var hour_offers := _offered_actions(world, "owl")
+		check(hour_offers.has("den") and hour_offers.has("forage"),
+			"Sable is offered rest and foraging at %02d:00: the clock does not gate offers" % hour)
+	check(early_offers.has("den") and early_offers.has("forage") and early_offers.has("social"),
+		"Sable is offered rest, foraging and social actions at any hour")
 	world.minute = 12 * 60
 	var himp: GladeResident = world.cast[0]
 	var expected_diurnal: Array[String] = []
@@ -151,10 +145,6 @@ func _check_schedule_policy_and_boundaries() -> void:
 			expected_diurnal.append(action)
 	check(_offered_actions(world, "himp") == expected_diurnal,
 		"diurnal offers remain exactly the existing eligible action set")
-	check(_offered_actions(world, "owl").has("den")
-		and not _offered_actions(world, "owl").has("forage")
-		and not _offered_actions(world, "owl").has("social"),
-		"daytime nest rest is compatible while conflicting night actions are withheld")
 	world.free()
 	await process_frame
 
@@ -179,22 +169,23 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 	owl.goal_target = "fern"
 	owl.trail.clear()
 	world.minute = 12 * 60
-	world.apply_thoughts({"owl": {"thought": "Maybe the berry patch.", "action": "social"}},
+	world.apply_thoughts({"owl": {"thought": "Maybe the stump.", "action": "social"}},
 		{"owl": night_offers})
-	check(owl.intent == "fern" and owl.goal_target == "fern" and owl.trail.is_empty(),
-		"a stale nighttime offer cannot start social activity during daytime")
+	check(owl.intent == "social" and not owl.trail.is_empty(),
+		"a model-chosen social action starts in daytime too: only the world validates it")
 	var day_offers: Array = _offered_actions(world, "owl")
 	owl.intent = ""
 	owl.goal_target = ""
 	owl.trail.clear()
 	var owl_context: Dictionary = world.perception(false).filter(
 		func(context: Dictionary) -> bool: return context.id == "owl")[0]
-	check(owl_context.offered_goals == [{"activity": "den", "target": "deep_forest_nest"}],
+	var nest_goal := {"activity": "den", "target": "deep_forest_nest"}
+	check(owl_context.offered_goals.has(nest_goal),
 		"daytime owl perception offers the actual nest target")
 	world.apply_thoughts({"owl": {"thought": "Time for a rest.", "goal": {"activity": "den", "target": "den"}}},
 		{"owl": day_offers})
 	check(owl.intent.is_empty(), "the ordinary den target never redirects Sable")
-	world.apply_thoughts({"owl": {"thought": "Time for a quiet rest.", "goal": owl_context.offered_goals[0]}},
+	world.apply_thoughts({"owl": {"thought": "Time for a quiet rest.", "goal": nest_goal}},
 		{"owl": day_offers})
 	check(owl.intent == "den" and owl.goal_target == "deep_forest_nest" and not owl.trail.is_empty()
 		and world.map_grid.get_point_path(world._cell(owl.spot), world._cell(owl.nest)).size() > 1,
@@ -202,11 +193,7 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 	owl.intent = "fern"
 	owl.goal_target = "fern"
 	owl.trail.clear()
-	world.apply_thoughts({"owl": {"thought": "An outing?", "action": "forage"}},
-		{"owl": ["forage"]})
-	check(owl.intent == "fern" and owl.trail.is_empty(),
-		"a forged daytime offer cannot authorize forbidden owl foraging")
-	check(not day_offers.has("forage"), "the actual daytime offer list excludes forbidden foraging")
+	check(day_offers.has("forage"), "foraging stays offered by day: no schedule forbids it")
 	world.apply_thoughts({"owl": {"thought": "Malformed goal.", "action": ["social"],
 		"goal": {"activity": ["social"], "target": "stump"}}}, {"owl": day_offers})
 	check(owl.intent == "fern" and owl.trail.is_empty(),
@@ -234,8 +221,8 @@ func _check_revalidation_and_diurnal_compatibility() -> void:
 	himp.trail.clear()
 	world.apply_thoughts({"himp": {"thought": "A late garden visit.", "action": "garden"}},
 		{"himp": ["garden"]})
-	check(himp.intent == "fern" and himp.trail.is_empty(),
-		"ordinary diurnal model actions remain blocked outside their allowed window")
+	check(himp.intent == "garden" and not himp.trail.is_empty(),
+		"a diurnal resident's model action is accepted at night when the world can do it")
 	world.free()
 	await process_frame
 

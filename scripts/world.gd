@@ -149,61 +149,6 @@ const ITEM_RECOLLECTIONS := {
 	"mine_work": "I remember splitting a clean ridge stone at the mine.",
 	"lay_ridge_stone": "I remember fitting a ridge stone along the forest path."
 }
-const USUAL_SCHEDULES := {
-	"himp": [
-		{"start": 360, "end": 600, "activity": "Himp tends the garden"},
-		{"start": 600, "end": 840, "activity": "Himp may visit the meeting stump"},
-		{"start": 840, "end": 1020, "activity": "Himp usually listens by the brook or explores"},
-		{"start": 1020, "end": 1260, "activity": "Himp returns to the garden or brook"},
-		{"start": 1260, "end": 1800, "activity": "Himp rests at the hut"},
-	],
-	"pip": [
-		{"start": 360, "end": 840, "activity": "Pip browses clover and woodland trails"},
-		{"start": 840, "end": 1140, "activity": "Pip may visit the far-bank lookout"},
-		{"start": 1140, "end": 1260, "activity": "Pip explores the woods"},
-		{"start": 1260, "end": 1800, "activity": "Pip rests in a den"},
-	],
-	"bramble": [
-		{"start": 360, "end": 960, "activity": "Bramble roams the forest trails"},
-		{"start": 960, "end": 1140, "activity": "Bramble may visit the western pines"},
-		{"start": 1140, "end": 1260, "activity": "Bramble explores the woods"},
-		{"start": 1260, "end": 1800, "activity": "Bramble rests in a den"},
-	],
-	"moss": [
-		{"start": 360, "end": 600, "activity": "Moss explores the fern marsh"},
-		{"start": 600, "end": 1140, "activity": "Moss plays by the pond or explores the marsh"},
-		{"start": 1140, "end": 1260, "activity": "Moss explores the fern marsh"},
-		{"start": 1260, "end": 1800, "activity": "Moss rests beneath the marsh ferns"},
-	],
-	"ripple": [
-		{"start": 360, "end": 1260, "activity": "Ripple swims among the pond shallows"},
-		{"start": 1260, "end": 1800, "activity": "Ripple shelters in the quiet pool"},
-	],
-}
-const NOCTURNAL_USUAL_SCHEDULE := [
-	{"start": 360, "end": 1080, "activity": "rests in a den through daylight"},
-	{"start": 1080, "end": 1800, "activity": "explores after dusk"},
-]
-const OWL_USUAL_SCHEDULE := [
-	{"start": 360, "end": 1080, "activity": "rests in the deep forest nest through daylight"},
-	{"start": 1080, "end": 1800, "activity": "forages or explores after dusk"},
-]
-const MODEL_SCHEDULE_POLICY := {
-	"diurnal": [
-		{"start": 0, "end": 360, "actions": ["rest", "den", "marsh_rest"]},
-		{"start": 1260, "end": 1440, "actions": ["rest", "den", "marsh_rest"]},
-		{"start": 360, "end": 1260, "allow_offered": true},
-	],
-	"nocturnal": [
-		{"start": 360, "end": 1080, "actions": ["den"]},
-		{"start": 1080, "end": 1440, "actions": ["forage", "fern", "brook", "social", "explore",
-			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
-			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
-		{"start": 0, "end": 360, "actions": ["forage", "fern", "brook", "social", "explore",
-			"push_acorn_north", "push_acorn_south", "push_acorn_east", "push_acorn_west",
-			"push_pebble_north", "push_pebble_south", "push_pebble_east", "push_pebble_west"]},
-	],
-}
 const VISITOR_ACORN_MEMORY := "I remember the small acorn you left beside my letter post."
 const MOVED_VISITOR_ACORN_MEMORY := "I remember the small acorn you left nearby."
 const SHARED_PATH_PROJECT_LOCATION := "the forest path"
@@ -1050,25 +995,6 @@ func _set_inventory_count(actor_id: String, item_id: String, quantity: int) -> v
 	updated_items[item_id] = quantity
 	resident_inventory[actor_id] = updated_items
 
-func _model_schedule_allows(actor: GladeResident, action: String) -> bool:
-	if action == "read" and _unread_note() >= 0:
-		return _can_do(actor, action)
-	var schedule_kind := "nocturnal" if bool(actor.get_meta("nocturnal_schedule", false)) else "diurnal"
-	var windows: Array = MODEL_SCHEDULE_POLICY[schedule_kind]
-	var minute_of_day: int = posmod(minute, DAY)
-	if HABITAT_RESIDENTS.has(actor.id):
-		var awake := minute_of_day < 360 or minute_of_day >= 1080 if schedule_kind == "nocturnal" \
-			else minute_of_day >= 360 and minute_of_day < 1260
-		return awake or action == "den"
-	for window: Dictionary in windows:
-		if minute_of_day < int(window.start) or minute_of_day >= int(window.end):
-			continue
-		if bool(window.get("allow_offered", false)):
-			return true
-		var permitted_actions: Variant = window.get("actions", [])
-		return permitted_actions is Array and permitted_actions.has(action)
-	return false
-
 func _known_social_peer(actor: GladeResident, peer_id: String) -> GladeResident:
 	if peer_id.is_empty() or peer_id == actor.id:
 		return null
@@ -1091,7 +1017,7 @@ func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 	var peer_id: String = str(requested).strip_edges()
 	var peer := _known_social_peer(actor, peer_id)
 	if peer == null or _bond_score(actor, peer) <= 0 or not _can_do(peer, "social") \
-			or not _model_schedule_allows(peer, "social") or not _has_action_route(peer, "social"):
+			or not _has_action_route(peer, "social"):
 		return ""
 	return peer.id
 
@@ -1934,31 +1860,6 @@ func activity(actor: GladeResident) -> String:
 		return "Resting in the deep forest nest"
 	return ACTIONS[actor.intent][1]
 
-func typical_schedule_hint(actor: GladeResident) -> String:
-	if HABITAT_RESIDENTS.has(actor.id):
-		var habitat: Dictionary = HABITAT_RESIDENTS[actor.id]
-		return "Usually watches the %s %s and rests at the %s." % [
-			THOUGHT_LANDMARK_NAMES[habitat.patrol],
-			"after dusk" if habitat.nocturnal else "in daylight",
-			THOUGHT_LANDMARK_NAMES[habitat.home]]
-	var schedule: Array = []
-	if actor is OWL_RESIDENT and bool(actor.get_meta("nocturnal_schedule", false)):
-		schedule = OWL_USUAL_SCHEDULE
-	elif bool(actor.get_meta("nocturnal_schedule", false)):
-		schedule = NOCTURNAL_USUAL_SCHEDULE
-	else:
-		schedule = USUAL_SCHEDULES.get(actor.id, [])
-	if schedule.is_empty():
-		return "Usually follows a local routine with no fixed activity window."
-	var minute_of_day: int = posmod(minute, DAY)
-	var comparison_minute: int = minute_of_day + DAY if minute_of_day < 360 else minute_of_day
-	for slot: Dictionary in schedule:
-		var start_minute: int = int(slot.start)
-		var end_minute: int = int(slot.end)
-		if comparison_minute >= start_minute and comparison_minute < end_minute:
-			return "Usually %s–%s: %s." % [clock_text(start_minute), clock_text(end_minute), str(slot.activity)]
-	return "Usually follows a local routine with no fixed activity window."
-
 func recent_memories(actor: GladeResident) -> Array[String]:
 	var memories: Array[String] = []
 	var companion := _remembered_companion(actor)
@@ -2002,7 +1903,7 @@ func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
 		for action in ACTIONS:
-			if _can_do(actor, action) and _model_schedule_allows(actor, action) \
+			if _can_do(actor, action) \
 					and _has_action_route(actor, action):
 				actions.append(action)
 				offered_goals.append(RESIDENT_SUGGESTION.goal_for(action, ACTIONS, target_overrides))
@@ -2495,7 +2396,7 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				action, ACTIONS, _goal_target_overrides(actor))
 			if entry.get("goal", {}) != expected_goal:
 				continue
-		if action in allowed and _can_do(actor, action) and _model_schedule_allows(actor, action) and _has_action_route(actor, action):
+		if action in allowed and _can_do(actor, action) and _has_action_route(actor, action):
 			actor.preferred_companion_id = _social_preference_for_suggestion(actor, entry, action, allowed) if action == "social" else ""
 			_choose(actor, action)
 			outcome["action"] = action

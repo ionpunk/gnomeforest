@@ -20,11 +20,10 @@ func _check_schedule_and_paths() -> void:
 	check(owl != null and bool(owl.get_meta("nocturnal_schedule", false)),
 		"Sable uses the existing nocturnal schedule flag")
 	world.minute = 5 * 60 + 59
-	check(world._model_schedule_allows(owl, "fern")
-		and world.typical_schedule_hint(owl).contains("after dusk"),
+	check(world._can_do(owl, "fern"),
 		"Sable keeps nighttime activity through 05:59")
 	world.minute = 6 * 60
-	check(world._can_do(owl, "den") and world.typical_schedule_hint(owl).contains("deep forest nest"),
+	check(world._can_do(owl, "den"),
 		"Sable rests at her nest starting at 06:00")
 	check(world._can_do(himp, "garden"), "Himp can tend his garden in the morning")
 	world._choose(owl, "den")
@@ -41,11 +40,10 @@ func _check_schedule_and_paths() -> void:
 		"arrived daytime rest is described as nest rest")
 	world.minute = 18 * 60 - 1
 	check(world._can_do(owl, "den"), "Sable continues daytime rest through 17:59")
-	check(world.typical_schedule_hint(owl).contains("deep forest nest"), "Sable's daytime schedule hint remains accurate")
 	world.minute = 18 * 60
 	var first_night_action := "fern"
 	check(first_night_action in ["fern", "brook", "social"]
-		and world._model_schedule_allows(owl, first_night_action),
+		and world._can_do(owl, first_night_action),
 		"night exploration becomes available at the 18:00 boundary")
 	world._choose(owl, first_night_action)
 	var night_target: Vector2 = WORLD.LANDMARKS[WORLD.ACTIONS[first_night_action][0]]
@@ -66,7 +64,7 @@ func _check_schedule_and_paths() -> void:
 		and world.map_grid.get_point_path(world._cell(owl.spot), world._cell(WORLD.LANDMARKS.berries)).size() > 1,
 		"night foraging routes Sable to the reachable berry thicket")
 	world.foods.berries = 0
-	check(world._model_schedule_allows(owl, "fern"),
+	check(world._can_do(owl, "fern"),
 		"empty berry stock leaves travel available")
 	world.free()
 	await process_frame

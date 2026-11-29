@@ -61,9 +61,6 @@ var resident_name: Label
 var resident_portrait: TextureRect
 var resident_attributes: Dictionary[String, Label] = {}
 var resident_tabs: TabContainer
-var schedule_scroll: ScrollContainer
-var schedule_hint: Label
-var schedule_caveat: Label
 var close_resident_button: Button
 var inventory_slots: Array[PanelContainer] = []
 var hunger_label: Label
@@ -782,26 +779,6 @@ func _build_resident_ui(hud: Control) -> void:
 	conversation_topic_list.add_theme_constant_override("separation", 4)
 	memory_content.add_child(conversation_topic_list)
 
-	schedule_scroll = ScrollContainer.new()
-	schedule_scroll.name = "Schedule"
-	schedule_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	schedule_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
-	resident_tabs.add_child(schedule_scroll)
-	var schedule_content := VBoxContainer.new()
-	schedule_content.name = "ScheduleContent"
-	schedule_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	schedule_content.add_theme_constant_override("separation", 8)
-	schedule_scroll.add_child(schedule_content)
-	schedule_content.add_child(_label("Typical offline rhythm", 15, GOLD))
-	schedule_hint = _label("", 16, CREAM)
-	schedule_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	schedule_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	schedule_content.add_child(schedule_hint)
-	schedule_caveat = _label("Needs, weather, routes, and suggestions can change this plan.", 13, MUTED)
-	schedule_caveat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	schedule_caveat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	schedule_content.add_child(schedule_caveat)
-
 	var map_actions := HBoxContainer.new()
 	details.add_child(map_actions)
 	show_on_map_button = _button("Show on map")
@@ -1445,7 +1422,6 @@ func _refresh() -> void:
 	for trait_name in GladeResident.PROFILE_TRAITS:
 		resident_attributes[trait_name].text = "%d / 5" % resident.profile_rating(trait_name)
 	activity.text = world.activity(resident)
-	schedule_hint.text = world.typical_schedule_hint(resident)
 	mood.text = "Mood: %s" % resident.mood_cue()
 	var need_values := world.need_values(resident)
 	for moodlet: String in NeedsTraits.MOODLETS:

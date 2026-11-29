@@ -68,8 +68,6 @@ func _check_resident(world: GladeWorld, id: String) -> void:
 		and alpha_bounds.end.x < 32 and alpha_bounds.end.y < 32,
 		"%s has a complete native sprite with clear margin" % resident.label)
 	world.minute = 720
-	check(world._model_schedule_allows(resident, "survey_habitat") == (id == "scratchy"),
-		"%s uses its authored daylight schedule" % resident.label)
 	world.minute = data[5]
 	var perception := world.perception(false)
 	var context: Dictionary = perception.filter(func(entry: Dictionary) -> bool:

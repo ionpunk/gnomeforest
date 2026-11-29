@@ -496,7 +496,7 @@ func _check_resident_portraits(parent_directory: String) -> void:
 				"clicking %s opens their details at %s" % [resident.label, size])
 			await process_frame
 			check(safe_area.encloses(glade.resident_panel.get_global_rect()), "resident details fit at %s" % size)
-			for tab in 5:
+			for tab in 4:
 				_click_control(viewport, tabs.global_position + tabs.get_tab_rect(tab).get_center())
 				check(tabs.current_tab == tab and glade.resident_tabs.get_current_tab_control().visible,
 					"mouse opens %s for %s at %s" % [tabs.get_tab_title(tab), resident.label, size])
@@ -512,11 +512,11 @@ func _check_resident_portraits(parent_directory: String) -> void:
 			check(glade.activity.text == glade.world.activity(resident)
 				and is_equal_approx(glade.hunger_bar.value, resident.hunger),
 				"Stats shows %s's activity and hunger" % resident.label)
-			for tab in [1, 2, 3, 4]:
+			for tab in [1, 2, 3]:
 				_press_key(viewport, KEY_RIGHT)
 				check(tabs.current_tab == tab and glade.resident_tabs.get_current_tab_control().visible,
 					"keyboard opens %s for %s at %s" % [tabs.get_tab_title(tab), resident.label, size])
-			for tab in 4:
+			for tab in 3:
 				_press_key(viewport, KEY_LEFT)
 			check(tabs.current_tab == 0 and glade.activity.is_visible_in_tree(), "keyboard returns to Stats")
 			_press_key(viewport, KEY_TAB, true)
@@ -1789,7 +1789,7 @@ func _check_thought_history(parent_directory: String) -> void:
 		and owl_context.location.place == "deep forest nest"
 		and owl_context.activity == "Resting in the deep forest nest"
 		and "deep forest nest" in owl_context.nearby.places
-		and owl_context.offered_goals == [{"activity": "den", "target": "deep_forest_nest"}],
+		and owl_context.offered_goals.has({"activity": "den", "target": "deep_forest_nest"}),
 		"owl canon, current location and offered target agree on the deep forest nest")
 	var thought_brain := GladeBrain.new()
 	var thought_entries: Array[Dictionary] = [context]
