@@ -43,7 +43,11 @@ func _check_moss() -> bool:
 		for column in 3:
 			var image := texture.get_region(Rect2i(column * 32, row * 32, 32, 32))
 			var bounds := image.get_used_rect()
-			grounded_and_centered = grounded_and_centered and bounds.end.y in [28, 29]
+			# Column 0 is the airborne hop pose (variant-k sheet); the others stand on the ground row.
+			if column == 0:
+				grounded_and_centered = grounded_and_centered and bounds.end.y <= 29
+			else:
+				grounded_and_centered = grounded_and_centered and bounds.end.y in [28, 29]
 			grounded_and_centered = grounded_and_centered and absi(bounds.get_center().x - 16) <= 2
 			if not (image.get_data() in unique_poses):
 				unique_poses.append(image.get_data())

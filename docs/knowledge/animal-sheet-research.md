@@ -174,3 +174,10 @@ Page: `.development/anim-experiments/report/c1_style_match.html` (humanoid rows 
 **Sizes (Kevin):** hedgehog size was right; rabbit, frog and owl targets cut to 24, 21 and 24 px and the frog's haunches and hind legs shrunk.
 
 **Adopted (2026-11-28):** Kevin chose variant k. The renderer and driver now live in `tools/animal_sheets/` (`render_animals.gd`, `animal_sheets.py`) with k as the default preset; `python tools/animal_sheets/animal_sheets.py` writes `.development/animal-sheets/sheets/k_<animal>.png` (96×128 game sheets, verified identical to the experiment's k output). Nothing is in `art/` yet; adopting a sheet there is still Kevin's art decision.
+
+## Imported into the game (2026-11-28)
+
+Kevin chose all seven k sheets. `python tools/animal_sheets/fit_to_game.py` writes them over `art/rabbit.png`, `hedgehog.png`, `frog.png`, `owl.png`, `scratchy.png` (cat), `wolfy.png` and `rowan.png` (fox). Two gotchas found on import:
+- The renderer puts feet on the frame's last pixel row; residents stand on a ground row 1 to 3 px higher (frog 29, rabbit/owl/cat/fox 30, hedgehog/wolf 31). Feet on row 32 sink below the shadow and break the habitat "clear margin" check, so the fit step moves each frame up (no scaling).
+- The game uses column 1 as the idle pose. The renderer's hoppers (frog, rabbit) have their airborne frame in column 1, which would float idle residents, so the fit step reorders them to airborne, crouch, land.
+Scratchy, Wolfy and Rowan were single 32 × 32 poses; `GladeResident.configure` detects the 96 × 128 sheet and animates them now.

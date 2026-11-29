@@ -18,7 +18,6 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 - [ ] **More gnomes.** Kevin decided 2026-11-28: all ten Wild Deep villagers become inference-driven residents (see Far future cast item for the list). Still open: order of arrival and per-character personalities.
 
 ### Art and level design
-- [ ] **Animals walk sheets (quadrupeds, owl, etc.).** Best route found 2026-11-28: Godot 3D line guide into SDXL + Pixel Art XL scribble ControlNet ([results](docs/knowledge/animal-sheet-research.md)). Candidate sets generated for all seven animals; Kevin chose C1 (Godot primitives) and an optimised round is on `.development/anim-experiments/report/c1_optimised.html`; Kevin adopted variant k as the C1 default; tool is `tools/animal_sheets/`. Kevin reviewing the seven k sheets before import (2026-11-28). Sheets are not yet imported into `art/`. Then move the renderer and scripts into `tools/` if adopted. Mirrored right rows are fine.
 - [ ] **Rebuild the garden clearing beside Himp's hut** (#219; replaces GnomeWorld's walkable soil terrain #195, which we dropped). Also redo the rain-fed garden moisture and radish work (GnomeWorld commit `eda928b`), which depended on that terrain. Move the garden to the left of the hut, using self-contained 32×32 garden-plot tiles. Remove the tree left of the hut and any plants in the footprint. Repair the paths right of the hut so they connect. Keep crop lifecycle, collision, navigation and saves working. Record any placeholder art and its intended reskin.
 - [ ] **Reskin Himp's hut** (#220). Static 32 px pixel-art sprite via spritegen. Keep footprint, collision, depth sorting, entry points and lighting. Do after or together with the garden rebuild.
 - [ ] **Reskin the logs pile** (#221). Original natural-looking logs sprite. Keep placement, footprint, collision and sorting.
@@ -44,6 +43,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-28 Variant-k animal walk sheets in game for all seven animals (rabbit, hedgehog, frog, owl, Scratchy, Wolfy, Rowan), fitted to the ground row by `tools/animal_sheets/fit_to_game.py`. Scratchy, Wolfy and Rowan now walk instead of sliding a single pose. Old art in git history and `.development/animal-art-backup-2026-11-28/`.
 - [x] 2026-11-28 Thought freshness (#231): each inference cycle marks residents fresh, repeated, partial or failed (portrait tooltip, gold name when fresh, a muted line under the thought, a tag in the trace). `thought_freshness_smoke` checks it. Kevin to confirm the gold-name marker and that a kept first answer shows as partial.
 - [x] 2026-11-28 Homesteads spread across the map: Ashbark north, Quill in Fernlight, Underhill south-east, Burrowes south-west, only Mossback and Cobblestitch on the brook; each clearing has forest between it and the next. `village_layout_smoke` checks the spacing. (`resident_navigation_smoke` save/reopen check already failed before this.)
 - [x] 2026-11-28 Biped sheet adoption closed: the Wild Deep cast sheets in `art/villagers/` cover the gnomes; the method stays in `tools/biped_sheets/` for new ones.
