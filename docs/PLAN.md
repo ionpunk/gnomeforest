@@ -12,6 +12,10 @@ An LLM writes character thoughts. A fast "System 1" decision model chooses chara
 - **Player role.** The player acts through the mailbox: leave a message for a character. The camera, pause, observation, settings and the debug-only dev tools stay. Direct world edits, such as moving items, are removed.
 - **Messages become goals.** The LLM reads a message and picks a goal from the goal ledger, or ignores it according to the character's personality. It never invents a goal outside the ledger.
 - **Goal chains.** A ledger of goals, each defined as data: its eligible actions, required items or places, and effects. The System 1 model picks every step. Nothing runs without a model. The simulation validates each step against the world. Travel and pathing between steps can be deterministic.
+- **Inventory (2026-11-28).** Keep the two slots with stack limits.
+- **Big Five scale (2026-11-28).** Integers out of 5 per trait, written like "neuroticism 3/5" in the model context.
+- **First needs (2026-11-28).** Hunger, thirst, fatigue, wanderlust and social need.
+- **Goal ledger scope (2026-11-28).** Start with tend garden, mine, forage, rest by pond, socialize and visit mailbox, but design the data format, validation and model offer for a very large ledger of goals and actions.
 - **Name.** The game is GnomeForest, set in the Wild Deep. GnomeWorld is its retired ancestor (see README).
 
 ## Characters
@@ -28,9 +32,7 @@ An LLM writes character thoughts. A fast "System 1" decision model chooses chara
 
 ## Open questions
 
-- Single-item inventory or keep two slots?
-- The exact Big Five scale, and which traits affect which goals.
-- Full need list and decay rates.
+- Which Big Five traits affect which goals.
+- Need decay rates.
 - System 1 model and tick rate. This depends on the #225 benchmark (Jeff 0.8B, Decider 2B, Qwen3 4B) on the GTX 1080, which sprite generation also uses.
 - How many gnomes, with what names and personalities, and the art for them.
-- The goal ledger's first set. A suggested start: tend garden, mine, forage, rest by pond, socialize, visit mailbox.
