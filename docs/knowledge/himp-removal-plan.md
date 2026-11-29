@@ -1,0 +1,23 @@
+# Removing Himp: staged plan
+
+Kevin decided 2026-11-28 that Himp, his hut and his garden leave the game and the ten Wild Deep villagers replace him. No design decision is open; the work is large and has to land in order so the suite stays green at every commit. Scope measured 2026-11-29: `himp` appears about 984 times in 44 test files and 62 times in `scripts/world.gd`; many tests use `world.cast[0]` as Himp.
+
+## Why it cannot be one change
+
+- The cast is indexed by position (`cast[0]` is Himp). The portrait row, resident tabs, saves and tests all assume it.
+- Himp owns whole mechanics: the garden and carrots (`garden`, `harvest`, `sort_seeds`), the letter post and notes (`read`, mailbox), the visitor acorn and keepsake interactions, the `rest` at the hut, `pocket berry` sharing, the home visit view. Each needs either removal or a new owner.
+- The replacement residents do not exist yet: the ten villagers have sheets (`art/villagers/`), traits (`NeedsTraits.VILLAGER_TRAITS`) and bios (`resources/cast_bios.json`), but no resident definition, home, voice, spawn or inference profile.
+
+## Stages (each ends green, with its own commit)
+
+1. **Villagers as residents.** One `GladeResident` per villager (species `gnome`), home at its homestead landmark from the village manifest, traits from `VILLAGER_TRAITS`, voice and usual activities from the bios, sheets from `art/villagers/` (mirrored right rows are fine). The portrait row must scale to 19 residents (scroll or two rows). Saves add them as new actors; legacy saves spawn them fresh. Tests that hard-code cast sizes or the first three indexes move to lookups by id.
+2. **Decouple Himp-only mechanics.** Make garden, mail and notes actor-neutral (any gnome with a garden at its homestead), or remove them where Kevin's list says so (visitor acorn and keepsake go with "Remove direct interactions"). Replace `actor.id == "himp"` checks with data.
+3. **Per-homestead gardens**, sized to the family (Hazel alone smallest; Grum and Pebble; Alder and Fen; Marigold and Posy; Wren and Juni; Tobias alone). Needs garden-plot art per homestead: placeholders first, reskin noted in TODO.
+4. **Migrate the tests** off `himp` and `cast[0]` to the first villager (or ids), in batches by area.
+5. **Remove Himp**: resident, hut, garden, interior art, home visit, letter-post dependency, and backstory ties in `characters.md` (rewrite ties that lean on Himp onto other villagers). Keep legacy saves loading: ignore the `himp` actor and old garden keys.
+
+## Notes for whoever starts stage 1
+
+- Smoke runs take about nine minutes; run the full suite once per stage, filtered runs while iterating.
+- The goal ledger already filters by species and resident id, so gnome goals can be added as data (`who: {"species": ["gnome"]}`).
+- Moodlets, needs, the carousel and the Wolfy note already work for any resident; the carousel hides a villager's bio entry once a resident with the same id exists.
