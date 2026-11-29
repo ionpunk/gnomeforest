@@ -7,6 +7,7 @@ const PATH_NODE_SPACING := 8.0
 const THOUGHT_HISTORY_LIMIT := 10
 const DAYLIGHT_SHADOW_OFFSET := Vector2(0, 5)
 const DAYLIGHT_SHADOW_ALPHA := 0.28
+const DAYLIGHT_SHADOW_FOOT_DROP := 0.0
 const PROFILE_TRAITS: Array[String] = ["Chattiness", "Openness", "Conscientiousness", "Extraversion",
 	"Agreeableness", "Neuroticism"]
 
@@ -64,6 +65,7 @@ var thought_history: Array[String] = []
 var thought_bubble: PanelContainer
 var thought_bubble_label: Label
 var directional_shadow: Sprite2D
+var _shadow_foot := Vector2(0, 5)
 var _thought_bubble_remaining := 0.0
 var last_companion_id := ""
 var preferred_companion_id := ""
@@ -130,14 +132,49 @@ func _build_directional_shadow() -> void:
 func _sync_directional_shadow() -> void:
 	if directional_shadow == null or sprite_frames == null or animation.is_empty():
 		return
-	directional_shadow.texture = sprite_frames.get_frame_texture(animation, frame)
+	var frame_texture := sprite_frames.get_frame_texture(animation, frame)
+	directional_shadow.texture = frame_texture
+	_ground_directional_shadow(frame_texture)
+
+# Anchors the cast to the lowest opaque pixel of the current frame, so it starts at the feet.
+func _ground_directional_shadow(frame_texture: Texture2D) -> void:
+	var foot_row := lowest_opaque_row(frame_texture)
+	var frame_height := frame_texture.get_height() if frame_texture != null else 32
+	directional_shadow.offset = Vector2(-frame_texture.get_width() / 2.0 if frame_texture != null else -16.0,
+		-float(foot_row + 1))
+	_shadow_foot = Vector2(0, float(foot_row + 1) - frame_height / 2.0 + DAYLIGHT_SHADOW_FOOT_DROP)
+	directional_shadow.position = _shadow_foot
+
+static var _foot_rows := {}
+
+static func lowest_opaque_row(frame_texture: Texture2D) -> int:
+	if frame_texture == null:
+		return 31
+	var key := frame_texture.get_instance_id()
+	if _foot_rows.has(key):
+		return _foot_rows[key]
+	var row := frame_texture.get_height() - 1
+	var image := frame_texture.get_image()
+	if image != null:
+		row = 0
+		for y in range(image.get_height() - 1, -1, -1):
+			var found := false
+			for x in image.get_width():
+				if image.get_pixel(x, y).a > 0.1:
+					found = true
+					break
+			if found:
+				row = y
+				break
+	_foot_rows[key] = row
+	return row
 
 func set_sun_angle(angle_degrees: float) -> void:
 	if directional_shadow == null:
 		return
 	var sweep := sin(deg_to_rad(angle_degrees))
 	directional_shadow.transform = Transform2D(Vector2.RIGHT,
-		Vector2(sweep * 0.92, 0.32), DAYLIGHT_SHADOW_OFFSET)
+		Vector2(sweep * 0.92, 0.32), _shadow_foot)
 
 func _ratings() -> Dictionary:
 	return PROFILE_RATINGS.get(id, NeedsTraits.VILLAGER_TRAITS.get(id, {}))

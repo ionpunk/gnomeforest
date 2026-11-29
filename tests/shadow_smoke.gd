@@ -62,8 +62,9 @@ func _check_shadow_grounding(world: GladeWorld) -> void:
 		check(false, "Bramble exists for the grounding check")
 		return
 	var shadow := actor.get_node("DirectionalShadow") as Sprite2D
-	check(shadow.position == GladeResident.DAYLIGHT_SHADOW_OFFSET,
-		"the resident cast origin sits under the resident's feet")
+	var foot_row := GladeResident.lowest_opaque_row(actor.sprite_frames.get_frame_texture(actor.animation, actor.frame))
+	check(is_equal_approx(shadow.position.y, float(foot_row + 1) - 16.0) and foot_row > 0,
+		"the resident cast origin sits at the lowest opaque pixel of the current frame")
 	var before := shadow.global_position
 	actor.position += Vector2(48, -32)
 	await process_frame
