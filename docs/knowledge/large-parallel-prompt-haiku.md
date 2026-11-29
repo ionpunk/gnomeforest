@@ -16,3 +16,7 @@
 - Haiku, same system text, same scenario: valid JSON, all 19 answered, 18 usable. One reply (Wolfy) named a goal id that was not in his list (`core.forage_berries`), which the world's validation would reject. The JSON form scored 19 of 19 on the single earlier trial. Time 21 s against 39 s.
 - Thoughts were in voice and on the supplied facts. The prototype drops fields the JSON form carries (action targets, `mine_work` details, inventory, movable items), so those scenarios are not tested yet.
 - Next: port the best variant to GDScript, widen the facts it keeps, and run several samples per form (and a local model) before making it the default. One sample each is not enough to claim either form is better.
+
+## Shipped as an option
+
+`ContextNarrator` (GDScript) builds the prose from the same character canon and `world_context` the structured prompt uses, so it keeps whatever that context holds (inventory, movable items, clues, memories). Settings: "How residents are described" (`prompt_form` 0 structured, 1 prose). Structured stays the default until a wider comparison on a local model supports changing it. The extras that need exact values (notice, visitor note, wanderlust, seed sorting, mine work, shared path stone) are still passed as structured fields beside the prose.

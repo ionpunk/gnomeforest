@@ -12,8 +12,10 @@ const DEFAULTS := {
 	"mode": 0, "url": "http://127.0.0.1:11434/v1/chat/completions",
 	"model": "", "fallback": {"mode": 0, "url": "", "model": ""},
 	"interval": 30, "share_note": false,
-	"thinking_style": 0  # 0 one resident per request in quick succession, 1 many residents in one request
+	"thinking_style": 0,  # 0 one resident per request in quick succession, 1 many residents in one request
+	"prompt_form": 0  # 0 structured JSON context, 1 each resident's situation written as short prose
 }
+const PROSE_NOTE := "\nIn this request each resident's character, needs, surroundings, memories and recent thoughts are written together as plain prose in the situation field. Read it as the world_context and character described above. offered_actions, offered_goals and goal_ledger are exact: use only their ids."
 const SYSTEM := """Decide the next activity for each waiting resident of a cozy forest. First choose one action ID from offered_actions, then write a short first-person thought consistent with that choice. The simulation handles travel and interaction. Use last_action_result to continue what the resident was doing.
 Keep each entry's stable character canon separate from its dynamic world-context snapshot. Let the
 resident's voice, personality, and usual activities shape the wording. A plain observation or
@@ -161,7 +163,7 @@ func _request_current_source() -> void:
 	var resident_ids := PackedStringArray()
 	for resident: Dictionary in _request_context:
 		resident_ids.append(str(resident.id))
-	var instruction := SYSTEM + "\nReturn one entry for every input resident in this order: %s." % ", ".join(resident_ids)
+	var instruction := SYSTEM + (PROSE_NOTE if int(settings.get("prompt_form", 0)) == 1 else "") + "\nReturn one entry for every input resident in this order: %s." % ", ".join(resident_ids)
 	var body := {
 		"model": source.model,
 		"messages": [
@@ -278,6 +280,11 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			character_canon["home"] = character.home
 		if character.has("wolfy"):
 			character_canon["wolfy"] = character.wolfy
+		if int(settings.get("prompt_form", 0)) == 1:
+			prompt.append(_prose_entry(resident, character_canon, world_context))
+			if resident.has("repeated_last_attempt"):
+				prompt.back()["repeated_last_attempt"] = resident.repeated_last_attempt
+			continue
 		prompt.append({
 			"id": resident.get("id", ""),
 			"character": character_canon,
@@ -289,6 +296,20 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 		if resident.has("repeated_last_attempt"):
 			prompt.back()["repeated_last_attempt"] = resident.repeated_last_attempt
 	return prompt
+
+# Prose form: the situation is written out; choices and a few exact-valued extras stay structured.
+func _prose_entry(resident: Dictionary, character_canon: Dictionary, world_context: Dictionary) -> Dictionary:
+	var entry := {
+		"id": resident.get("id", ""),
+		"situation": ContextNarrator.situation(character_canon, world_context),
+		"offered_actions": resident.get("offered_actions", []).duplicate(),
+		"offered_goals": resident.get("offered_goals", []).duplicate(true),
+		"goal_ledger": resident.get("goal_ledger", []).duplicate(true)
+	}
+	for key: String in ["notice_this_time", "visitor_note", "wanderlust", "garden_seed_sorting", "mine_work", "shared_path_stone"]:
+		if world_context.has(key):
+			entry[key] = world_context[key]
+	return entry
 
 # Picks one supplied fact for this thought to center on, so unchanged surroundings do not
 # produce the same sentence every cycle. It only repeats facts already in the context.
