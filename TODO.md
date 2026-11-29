@@ -37,7 +37,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ### Residents and UI
 - [ ] **Concept art for the animals in the character carousel** (Kevin 2026-11-29). The "About" carousel shows concept art for the ten villagers (`docs/concept/cast/`) but only the small framed sprite portrait for Fluffy (rabbit), Bramble (hedgehog), Moss (frog), Ripple (fish), Sable (owl), Scratchy (cat), Wolfy (wolf) and Rowan (fox). Make full concept art for each animal in the same style and size as the villagers (768 x 1024, shown at most 300 x 400, never enlarged), then show it in the carousel. Needs sprite generation (spritegen, see [FOREST-SPRITES.md](docs/FOREST-SPRITES.md)) and Kevin's pick of the results.
-- [ ] **Anchor the remaining shadows to the lowest pixel** (Kevin 2026-11-29). Residents are done (their cast now starts at each frame's lowest opaque pixel). Still to do: the veteran tree cast (fixed `SHADOW_PILOT_FOOT`) and any other prop or animal sprite that gets a cast, using the same `GladeResident.lowest_opaque_row` idea.
+- [ ] **Anchor any other sprite shadows to the lowest pixel** (Kevin 2026-11-29). Residents and the veteran tree cast are done. If props or animals later get a directional cast, use `GladeResident.lowest_opaque_row` the same way.
 - [ ] **Front-view portraits for Scratchy, Wolfy and Rowan** (#222, second half). BLOCKED on Kevin: the shared portrait framing is done, but these three animals only have side-view walk sheets, so a front view needs new sprite generation. Question: generate front-view idle frames with spritegen for these three (GPU needed, no enlarging), or accept the framed side view? No scaling above native pixels either way.
 
 ### Inference

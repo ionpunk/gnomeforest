@@ -338,6 +338,7 @@ static var _moonlit_clearing_ground_texture: ImageTexture
 static var _shadowless_tile_set: TileSet
 var state_tiles: TileMapLayer
 var daylight_shadow: Sprite2D
+var daylight_shadow_foot := SHADOW_PILOT_FOOT
 var daylight_cast_layer: GladeDaylightCastLayer
 var shadowless_tile_set: TileSet
 var forest_props_atlas: Texture2D
@@ -593,7 +594,10 @@ func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMap
 					silhouette.filter_clip = true
 					daylight_shadow.texture = silhouette
 					daylight_shadow.centered = false
-					daylight_shadow.offset = -SHADOW_PILOT_FOOT
+					# Ground the cast on the trunk base: the lowest opaque pixel of the stamped tree.
+					daylight_shadow_foot = Vector2(SHADOW_PILOT_FOOT.x,
+						float(GladeResident.lowest_opaque_row(silhouette) + 1))
+					daylight_shadow.offset = -daylight_shadow_foot
 			else:
 				_stamp(layer, cell, Vector2i(3 * (index % 2), 8), area.size)
 	for cell: Vector2i in NURSE_LOGS:
@@ -648,7 +652,7 @@ func set_daylight_shadow(sun_angle_degrees: float, sunlight: float) -> void:
 	# Project the upper silhouette behind the trunk and away from the sun.
 	var sweep := sin(deg_to_rad(sun_angle_degrees))
 	daylight_shadow.transform = Transform2D(Vector2.RIGHT, Vector2(sweep * 0.92, 0.32),
-		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + SHADOW_PILOT_FOOT)
+		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + daylight_shadow_foot)
 	daylight_cast_layer.set_sun(sun_angle_degrees, cast_alpha)
 
 func _register_daylight_cast(atlas: Texture2D, region: Rect2, origin: Vector2,
