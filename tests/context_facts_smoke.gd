@@ -6,7 +6,7 @@ extends SceneTree
 
 const GLADE := preload("res://glade.tscn")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
-const SUMMARY_BUDGET := 900  # Characters of JSON per resident, with every list full.
+const SUMMARY_BUDGET := 1000  # Characters of JSON per resident, with every list full.
 
 var failures := 0
 

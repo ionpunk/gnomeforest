@@ -26,7 +26,6 @@ var dev_tools: GladeDevTools
 var brain_source_indicator: Label
 var observation_hud_colors: Dictionary[Control, Color] = {}
 var is_paused := false
-var moving_visitor_acorn := false
 var info_panel: PanelContainer
 var center_button: Button
 var fullscreen_button: Button
@@ -100,8 +99,6 @@ var recent: Label
 var log_list: VBoxContainer
 var log_scroll: ScrollContainer
 var note_history_button: Button
-var keepsake_button: Button
-var move_acorn_button: Button
 var note_history: AcceptDialog
 var note_history_scroll: ScrollContainer
 var note_history_list: VBoxContainer
@@ -424,12 +421,6 @@ func _build_ui() -> void:
 	note_button.pressed.connect(_open_note)
 	note_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	post_actions.add_child(note_button)
-	keepsake_button = _button("Leave one acorn")
-	keepsake_button.pressed.connect(_leave_visitor_acorn)
-	chronicle.add_child(keepsake_button)
-	move_acorn_button = _button("Move acorn")
-	move_acorn_button.pressed.connect(_toggle_acorn_move_mode)
-	chronicle.add_child(move_acorn_button)
 	status = _label("", 13, MUTED)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.custom_minimum_size.y = 18
@@ -830,10 +821,6 @@ func _set_info_visible(is_open: bool) -> void:
 		center_button.grab_focus()
 
 func _set_journal_visible(is_open: bool) -> void:
-	if not is_open:
-		moving_visitor_acorn = false
-		if is_instance_valid(move_acorn_button):
-			move_acorn_button.text = "Move acorn"
 	journal_panel.visible = is_open
 	journal_button.set_pressed_no_signal(is_open)
 	if is_open:
@@ -1219,10 +1206,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			and journal_tabs.current_tab == 1 and _scrapbook_filters_active():
 		_reset_scrapbook_filters()
 		scrapbook_reset_filters.grab_focus()
-	elif moving_visitor_acorn and event.is_action_pressed("ui_cancel"):
-		moving_visitor_acorn = false
-		_refresh()
-		status.text = "Acorn move canceled."
 	elif event is InputEventKey and event.pressed and not event.echo and _is_resident_shortcut(event.keycode):
 		if _text_input_has_focus() or event.keycode - KEY_1 >= world.cast.size():
 			return
@@ -1300,14 +1283,6 @@ func _update_fullscreen_label() -> void:
 	fullscreen_button.text = "Exit fullscreen (F11)" if get_window().mode == Window.MODE_FULLSCREEN else "Fullscreen (F11)"
 
 func _pick_map_point(point: Vector2) -> void:
-	if moving_visitor_acorn:
-		if world.move_visitor_acorn(point):
-			moving_visitor_acorn = false
-			_refresh()
-			status.text = "Acorn moved to a nearby clear spot."
-		else:
-			status.text = "Choose a clear spot near the letter post. Drag to pan."
-		return
 	if point.distance_to(GladeWorld.LANDMARKS.home) <= 20.0:
 		_open_home_visit()
 		return
@@ -1318,24 +1293,6 @@ func _pick_map_point(point: Vector2) -> void:
 			return
 	if point.distance_to(Vector2(175, 211)) < 12:
 		_open_note_history()
-
-func _leave_visitor_acorn() -> void:
-	if world.leave_visitor_acorn():
-		status.text = "Your acorn is waiting beside the letter post."
-	elif world.has_visitor_acorn:
-		status.text = "You already left an acorn at the letter post."
-	else:
-		status.text = "The acorn could not be saved."
-
-func _toggle_acorn_move_mode() -> void:
-	if not world.has_visitor_acorn:
-		return
-	moving_visitor_acorn = not moving_visitor_acorn
-	map_surface.grab_focus()
-	_refresh()
-	if not moving_visitor_acorn:
-		status.text = "Acorn move canceled."
-
 
 func _select(index: int) -> void:
 	if selected != index:
@@ -1484,13 +1441,8 @@ func _refresh() -> void:
 	dev_tools.sync_weather()
 	dev_tools.sync_sun_angle()
 	visits.text = "Visit %d  ·  The Wild Deep" % world.visits
-	status.text = "Click a clear nearby tile to move the acorn. Drag to pan; Esc cancels." \
-		if moving_visitor_acorn else ("Paused · Simulation and new thoughts are stopped" if is_paused \
-		else (brain_status if world.save_ok else "The world could not be saved"))
-	keepsake_button.text = "Acorn placed" if world.has_visitor_acorn else "Leave one acorn"
-	keepsake_button.disabled = world.has_visitor_acorn
-	move_acorn_button.visible = world.has_visitor_acorn
-	move_acorn_button.text = "Cancel move" if moving_visitor_acorn else "Move acorn"
+	status.text = "Paused · Simulation and new thoughts are stopped" if is_paused \
+		else (brain_status if world.save_ok else "The world could not be saved")
 	if not world.notes.is_empty():
 		var latest: Dictionary = world.notes.back()
 		recent.text = "%s · %s" % ["Read by Himp" if latest.read else "At the letter post", latest.text]

@@ -51,6 +51,12 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/glade_smoke.gd
 ```
 
+To run the whole suite, use `tools/run_smoke.ps1`. It runs tests in parallel (`-Jobs`, default 4), kills any test that hangs (`-TimeoutSeconds`, default 240) and writes logs to `.development/smoke-logs`. Add `-Snapshot` to test a copy of the working tree, so you can keep editing while it runs; `-Filter <text>` runs only matching tests.
+
+```powershell
+powershell -File tools/run_smoke.ps1 -Snapshot -Jobs 6
+```
+
 Pass `-- <chat-completions-url> <model-id>` to the Godot smoke script to exercise a loopback model. The smoke script uses a disposable save directory.
 
 [Design brief](docs/BRIEF.md) · [TODO](TODO.md) · [Sprite generator](SpriteGenerator/README.md) · [Project knowledge](docs/knowledge/README.md)

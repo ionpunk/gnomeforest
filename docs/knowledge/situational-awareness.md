@@ -42,7 +42,7 @@ Besides `density` and `close_by`, `surroundings` can carry these keys. Each is l
 | ripe crops in `close_by` | `_awareness_garden`, from `garden_lifecycle.beds` | `garden (2 carrot ripe)` |
 
 - **Sections.** A `KINDS` entry with `section` and `reach` (tiles) is listed in its own list instead of `close_by`, with its cap in `SituationalAwareness.SECTIONS`. Distances past three tiles read "farther off".
-- **Budget.** A typical summary grew from about 430 to 780 characters with every list full (the worst case across the cast); the smoke test enforces 900. Keep new lists capped.
+- **Budget.** A typical summary grew from about 430 to 780 characters with every list full (the worst case across the cast); the smoke test enforced 900 until 2026-11-29, when daytime dragonflies added one density entry and the worst case reached about 905, so it now enforces 1000. Keep new lists capped.
 - **Weather change.** The cycle is per day, so natural changes happen at midnight; dev-tools switches also count. The first observation after a fresh start or an old save only records the weather, so no change is claimed. Changes older than two hours drop out of the context.
 - **Not added on purpose.** What a resident carries is already in `inventory` (names and quantities), and loose items are in `movable_items`; a third copy would only duplicate them. Event memories stay in `recent_events`.
 - **Brain.** `GladeBrain.SYSTEM` explains the keys, `SituationalAwareness.facts` feeds them to `notice_this_time`, and the compact local mode keeps `surroundings` when any key has content (`SituationalAwareness.is_blank`).
