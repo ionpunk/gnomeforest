@@ -27,3 +27,8 @@ Plan: [VILLAGE-PLAN.md](../VILLAGE-PLAN.md). Built 2026-11-28.
 - Layout from the art session: `art/village/candidates/<sprite_id>/<NN>.png` plus `art/village/candidates/index.json` (`{id: {pick, candidates[]}}`). `art/village/<id>.png` stays the default pick.
 - The choice is per sprite id (all placements of that id change) and is stored in `user://village_art_choices.json`, not in saves or the repo. Choosing the default clears it. When Kevin settles on favourites, copy them over `art/village/<id>.png`.
 - Test: `tests/village_chooser_smoke.gd` (uses a temp candidate dir via `GladeVillage.candidate_dir`).
+
+## Root-fall commons (2026-11-30)
+
+Kevin placed the commons at the old clearing by the meeting stump. `GladeTerrain._place_rootfall()` stands one generated root-fall (pool `art/props/rootfall/`, UniqueArt, right-click to switch) on `ROOTFALL_RECT` (tiles -1..4 by -2..1, the clearing's north edge, no trails or landmarks there), bottom-aligned; forest, floor and old-growth stamps touching the rect are cleared, the lower half is a navigation obstacle, the upper half is backdrop. The stump stays the gathering landmark in front of it. Commons props (terrace, seats, shelter, jar-lanterns) are still to come. Test: `tests/rootfall_commons_smoke.gd`.
+

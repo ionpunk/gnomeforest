@@ -24,6 +24,8 @@ def graph(prompt, seed, w=768, h=1024, lora=0.85, steps=20, cfg=6.5, neg_extra="
 
 
 def prompt_for(c):
+    if c.get("prompt"):  # a non-character subject (the fish) gives its whole prompt
+        return c["prompt"]
     view = c.get("view", "standing full body, front view")
     return (f"pixel art, a single character portrait illustration, one lone woodland character only, nothing else in the image, {c['sprite']}, {c['prop']}, "
             f"{view}, whole figure with feet visible and a clear margin on every side, "

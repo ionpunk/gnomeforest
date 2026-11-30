@@ -5,7 +5,8 @@
       "sprite": "one small freshwater fish with a teal back, a pale belly and orange fins",
       "prop": "swimming, seen from the side",
       "view": "full body side view of the fish",
-      "neg_extra": "person, human, character, girl, boy, face, clothes, objects, cups, sprite sheet, several fish, water, aquarium, bubbles"
+      "neg_extra": "person, human, character, girl, boy, face, clothes, objects, cups, sprite sheet, several fish, water, aquarium, bubbles",
+      "prompt": "pixel art, one single small freshwater fish seen from the side, teal back, pale belly, orange fins, the whole fish centered with a clear margin, flat uniform solid pale grey background, crisp pixel clusters, soft muted earthy storybook woodland palette, dark outline, no water, no cast shadow"
     }
   }
 }

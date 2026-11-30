@@ -1436,6 +1436,10 @@ func open_unique_art_chooser(world_point: Vector2, screen_point: Vector2i) -> bo
 			for item: Array in water.bank:
 				siblings.append([item[3], item[4]])
 	if target.is_empty():
+		target = world.terrain.rootfall_target_at(world_point)
+		if not target.is_empty():
+			siblings.append([target.key, target.pool])
+	if target.is_empty():
 		target = world.terrain.log_target_at(world_point)
 		for log_prop: Dictionary in world.terrain.log_props:
 			siblings.append([log_prop.key, log_prop.pool])

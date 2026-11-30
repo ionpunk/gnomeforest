@@ -16,3 +16,18 @@ Kevin, 2026-11-28: downloads are fine and licences do not block work now, but re
 Local model files live under `F:\GnomeWorld\models\`. Earlier tools and models (Godot, Ollama and Qwen3 4B, ComfyUI, SDXL, Pixel Art XL, FLUX.2 Klein and its LoRAs) predate this file; add them when next touched.
 
 - `docs/concept/inspiration/deep_forest_pond.webp`: mood reference supplied by Kevin in chat 2026-11-28, source and licence unknown. Reference only; never ship it or trace it into game art.
+
+## Root-fall reference photos (2026-11-30)
+
+Downloaded with Kevin's OK from Wikimedia Commons as references for generating the root-fall commons art (1600 px versions; kept in `.development/rootfall-refs/full/`, not shipped). Art derived from a CC BY-SA photo carries attribution and share-alike: name the photo below if such art is adopted.
+
+| Ref | File (Commons) | Author | Licence |
+|---|---|---|---|
+| S0 | [2025-08-09 17 26 47 Roots of a fallen Coast Redwood in the Redwood Grove within Henry Cowell Redwoods State Park in Felton, Santa Cruz County, California.jpg](https://commons.wikimedia.org/wiki/File:2025-08-09_17_26_47_Roots_of_a_fallen_Coast_Redwood_in_the_Redwood_Grove_within_Henry_Cowell_Redwoods_State_Park_in_Felton,_Santa_Cruz_County,_California.jpg) | Famartin | CC BY-SA 4.0 |
+| S1 | [Uprooted Redwood Tree.jpg](https://commons.wikimedia.org/wiki/File:Uprooted_Redwood_Tree.jpg) | Ramakrishna Gundra | CC BY-SA 4.0 |
+| S2 | [Mossy root-soil plate below Little Haldon - geograph.org.uk - 1166708.jpg](https://commons.wikimedia.org/wiki/File:Mossy_root-soil_plate_below_Little_Haldon_-_geograph.org.uk_-_1166708.jpg) | Derek Harper | CC BY-SA 2.0 |
+| S3 | [Root Plate - geograph.org.uk - 356082.jpg](https://commons.wikimedia.org/wiki/File:Root_Plate_-_geograph.org.uk_-_356082.jpg) | Ballogie | CC BY-SA 2.0 |
+| P12 | [1959. Norman E. Johnson with old-growth Douglas-fir windfalls near Camp McDonald, Washington. (34325983645).jpg](https://commons.wikimedia.org/wiki/File:1959._Norman_E._Johnson_with_old-growth_Douglas-fir_windfalls_near_Camp_McDonald,_Washington._(34325983645).jpg) | R6, State &amp; Private Forestry, Forest Health Protection | Public domain |
+| P13 | [Six men, one woman pose on large uprooted redwood.jpg](https://commons.wikimedia.org/wiki/File:Six_men,_one_woman_pose_on_large_uprooted_redwood.jpg) | Augustus William Ericson | Public domain |
+| P1 | [Moss-covered tree roots.jpg](https://commons.wikimedia.org/wiki/File:Moss-covered_tree_roots.jpg) | Mar Mkrtchyan | CC0 |
+| P7 | [Valley of the Giants (49838874061).jpg](https://commons.wikimedia.org/wiki/File:Valley_of_the_Giants_(49838874061).jpg) | BLM Oregon &amp; Washington | Public domain |

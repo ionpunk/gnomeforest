@@ -447,6 +447,7 @@ func _ready() -> void:
 	route_props.name = "BridgeAndLookout"
 	add_child(route_props)
 	_give_logs_unique_art()
+	_place_rootfall()
 	_build_static_daylight_casts()
 
 	var canopy_light := Sprite2D.new()
@@ -913,6 +914,57 @@ func _give_logs_unique_art() -> void:
 		log_props.append(log_prop)
 		_set_log_texture(log_prop, texture)
 
+# The root-fall commons (Kevin 2026-11-30: at the old clearing by the meeting stump). A big generated
+# redwood root-fall from art/props/rootfall/ (right-click to switch candidates, UniqueArt). It stands
+# on ROOTFALL_RECT (tiles), bottom-aligned; scenery under it is cleared and its lower half is solid.
+const ROOTFALL_RECT := Rect2i(-1, -2, 6, 4)
+const ROOTFALL_POOL := "res://art/props/rootfall/"
+const ROOTFALL_KEY := "rootfall:commons"
+var rootfall_sprite: Sprite2D
+
+func _place_rootfall() -> void:
+	for layer_name: String in ["ForestFloor", "Forest", "OldGrowth"]:
+		var layer := get_node(layer_name) as TileMapLayer
+		for cell: Vector2i in layer.get_used_cells():
+			# Forest and old-growth stamps cover up to 3 x 3 cells from their anchor.
+			if Rect2i(cell - Vector2i(2, 2), Vector2i(3, 3)).intersects(ROOTFALL_RECT) or ROOTFALL_RECT.has_point(cell):
+				layer.erase_cell(cell)
+	rootfall_sprite = Sprite2D.new()
+	rootfall_sprite.name = "RootfallCommons"
+	rootfall_sprite.centered = false
+	rootfall_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rootfall_sprite.z_index = 1
+	add_child(rootfall_sprite)
+	refresh_rootfall()
+
+func refresh_rootfall() -> void:
+	var assigned := UniqueArt.assign([[ROOTFALL_KEY, ROOTFALL_POOL]])
+	var texture: Texture2D = null
+	if assigned.has(ROOTFALL_KEY):
+		texture = GladeVillage.load_texture_file(UniqueArt.path_of(ROOTFALL_POOL, assigned[ROOTFALL_KEY]))
+	rootfall_sprite.texture = texture
+	rootfall_sprite.visible = texture != null
+	if texture == null:
+		return
+	var area := Rect2(Vector2(ROOTFALL_RECT.position * TILE_SIZE), Vector2(ROOTFALL_RECT.size * TILE_SIZE))
+	var size := texture.get_size()
+	rootfall_sprite.position = Vector2(area.get_center().x - size.x * 0.5, area.end.y - size.y)
+	_register_daylight_cast(texture, Rect2(Vector2.ZERO, size), rootfall_sprite.position + Vector2(size.x * 0.5, size.y),
+		Vector2(-size.x * 0.5, -size.y), "rootfall")
+
+func rootfall_target_at(world_point: Vector2) -> Dictionary:
+	if rootfall_sprite != null and rootfall_sprite.visible 			and rootfall_sprite.is_pixel_opaque(rootfall_sprite.to_local(world_point)):
+		return {"key": ROOTFALL_KEY, "pool": ROOTFALL_POOL, "label": "Root-fall commons", "asset_id": ROOTFALL_KEY,
+			"on_change": refresh_rootfall}
+	return {}
+
+func _append_rootfall_obstacles(obstacles: Array[Rect2]) -> void:
+	if rootfall_sprite == null or not rootfall_sprite.visible:
+		return
+	var solid := Rect2i(ROOTFALL_RECT.position + Vector2i(0, ROOTFALL_RECT.size.y / 2),
+		Vector2i(ROOTFALL_RECT.size.x, ROOTFALL_RECT.size.y / 2))
+	obstacles.append(Rect2(Vector2(solid.position * TILE_SIZE), Vector2(solid.size * TILE_SIZE)).grow(-4.0))
+
 static func log_key(cell: Vector2i) -> String:
 	return "log:%d,%d" % [cell.x, cell.y]
 
@@ -957,6 +1009,7 @@ func _append_log_obstacles(obstacles: Array[Rect2]) -> void:
 
 func _append_floor_prop_obstacles(obstacles: Array[Rect2]) -> void:
 	_append_log_obstacles(obstacles)
+	_append_rootfall_obstacles(obstacles)
 	var floor_details := get_node("ForestFloor") as TileMapLayer
 	for cell: Vector2i in floor_details.get_used_cells():
 		var source_id := floor_details.get_cell_source_id(cell)
