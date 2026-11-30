@@ -5,10 +5,10 @@
   "actions": [
     {
       "id": "posy.tend_the_flower",
-      "label": "Tend the winter flower bed",
-      "place": "garden",
-      "minutes": 23,
-      "legacy_action": "garden"
+      "label": "Tend the winter flower in its pot",
+      "place": "burrowes_garden",
+      "minutes": 25,
+      "legacy_action": "tend_winter_flower"
     }
   ],
   "goals": [
@@ -36,9 +36,14 @@
           ]
         },
         {
-          "type": "time",
-          "from_hour": 6,
-          "to_hour": 19
+          "type": "fact",
+          "key": "season.name",
+          "equals": "Winter"
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
         }
       ],
       "cooldown_minutes": 90

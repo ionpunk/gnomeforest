@@ -140,7 +140,10 @@ func _check_schedule_policy_and_boundaries() -> void:
 	world.minute = 12 * 60
 	var hazel: GladeResident = world._conversation_resident("hazel")
 	var expected_diurnal: Array[String] = []
+	var talk_offers: Array[String] = world._talk_offers(hazel)
 	for action: String in WORLD.ACTIONS:
+		if action.begins_with(WORLD.TALK_PREFIX) and not talk_offers.has(action):
+			continue  # only the closest few people are offered
 		if world._can_do(hazel, action):
 			expected_diurnal.append(action)
 	check(_offered_actions(world, "hazel") == expected_diurnal,

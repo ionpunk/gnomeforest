@@ -66,6 +66,7 @@ const LANDMARKS := {
 	"lookout": Vector2(528, 208), "pond_shore": Vector2(688, 144),
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
 	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION,
+	"ferry_dock": Vector2(1232, 208),
 	"birch_shelter": Vector2(368, -144), "birch_trail": Vector2(368, -80),
 	"ridge_shelter": Vector2(1040, -176),
 	"thicket_shelter": Vector2(-368, 528), "thicket_path": Vector2(-432, 464),
@@ -87,7 +88,7 @@ const THOUGHT_LANDMARK_NAMES := {
 	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
-	"pond_shore": "pond shore", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
+	"pond_shore": "pond shore", "ferry_dock": "old ferry dock", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
 	"birch_shelter": "birch shelter", "birch_trail": "birch trail",
 	"ridge_shelter": "Rocky Ridge shelter",
@@ -109,7 +110,8 @@ const THOUGHT_LANDMARK_NAMES := {
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
 const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"],
-	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"]}
+	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"],
+	"posy": ["tend_winter_flower"], "tobias": ["mend_punt"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
 # to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
 # the model; nothing here decides when a villager crafts.
@@ -120,10 +122,36 @@ const VILLAGER_CRAFTS := {
 		"progress": "%d pages written", "event": "%s wrote page %d of a story."},
 	"find_stone": {"owner": "pebble", "key": "warm_stones", "max": 0, "name": "Pebble's warm-stone collection",
 		"progress": "%d smooth stones found", "event": "%s found smooth stone number %d along the fern trail."},
+	# Posy's want: the first flower anyone has seen bloom in the deep winter. Tended only in winter.
+	"tend_winter_flower": {"owner": "posy", "key": "winter_flower", "max": 6, "name": "Posy's winter flower",
+		"progress": "%d of %d winter tendings", "event": "%s tended the winter flower in its pot (%d of 6).",
+		"seasons": ["Winter"], "finish": "The winter flower in Posy's pot opened: the first anyone has seen bloom in the deep winter."},
+	# Tobias's want: to cross the brook once more in a boat. He mends the old punt plank by plank.
+	"mend_punt": {"owner": "tobias", "key": "punt_planks", "max": 8, "name": "the old ferry punt",
+		"progress": "%d of %d planks mended", "event": "%s mended plank %d of the old ferry punt.",
+		"finish": "Tobias finished mending the old ferry punt. It floats again."},
 }
 const CRAFT_HUNGER_LIMIT := 65.0  # too hungry to settle to a craft
+# Talking with a named villager (Kevin 2026-11-30: one option per person, so the chooser can pick
+# who). Offered for awake villagers the resident already knows, the closest few by bond and distance.
+# The world only checks that the two meet; what is said is the model's.
+const TALK_PREFIX := "talk_"
+const TALK_RADIUS := 48.0
+const TALK_OFFER_LIMIT := 3
+const TALK_HUNGER_LIMIT := 70.0
+const TALK_MINUTES := 20
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
 const ACTIONS := {
+	"talk_grum": ["villager", "Talking with Grum", 20],
+	"talk_alder": ["villager", "Talking with Alder", 20],
+	"talk_tobias": ["villager", "Talking with Tobias", 20],
+	"talk_marigold": ["villager", "Talking with Marigold", 20],
+	"talk_wren": ["villager", "Talking with Wren", 20],
+	"talk_hazel": ["villager", "Talking with Hazel", 20],
+	"talk_pebble": ["villager", "Talking with Pebble", 20],
+	"talk_fen": ["villager", "Talking with Fen", 20],
+	"talk_posy": ["villager", "Talking with Posy", 20],
+	"talk_juni": ["villager", "Talking with Juni", 20],
 	"rest": ["home", "Resting in the old clearing", 85],
 	"garden": ["garden", "Tending the garden", 23],
 	"sort_seeds": ["garden", "Sorting garden seeds", 20],
@@ -152,6 +180,8 @@ const ACTIONS := {
 	"stitch_quilt": ["den", "Stitching a square for the Quilt of the Year", 40],
 	"write_story": ["den", "Writing a story at home", 30],
 	"find_stone": ["fern", "Looking for smooth warm stones along the fern trail", 25],
+	"tend_winter_flower": ["burrowes_garden", "Tending the winter flower in its pot", 25],
+	"mend_punt": ["ferry_dock", "Mending the old ferry punt", 35],
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
@@ -249,7 +279,7 @@ var movable_world_items: Dictionary = {}
 var notes: Array = []
 var events: Array = []
 var foods := {"berries": 4, "clover": 4}
-var meals_eaten := {"carrot": 0, "turnip": 0, "berries": 0, "clover": 0}
+var meals_eaten := {"carrot": 0, "turnip": 0, "winter_kale": 0, "berries": 0, "clover": 0}
 var resident_inventory: Dictionary = {}
 var has_pocket_clover_sprig: bool:
 	get:
@@ -291,6 +321,7 @@ var visits := 0
 var last_social := -120
 var last_mine_work_day := -1
 var villager_crafts := {}  # VILLAGER_CRAFTS key -> count, saved with the world
+var talked_with := {}  # resident id -> ids of villagers they have talked with (Hazel's true stories), saved
 var last_western_visit_day := -1
 var last_lookout_visit_day := -1
 var accumulator := 0.0
@@ -433,10 +464,11 @@ func _catch_up(saved_at: float) -> String:
 	_catching_up = false
 	var highlights: PackedStringArray = []
 	var meal_kinds: PackedStringArray = []
-	for food: String in ["carrot", "turnip", "berries", "clover"]:
-		var eaten: int = int(meals_eaten[food]) - int(meals_before[food])
+	for food: String in ["carrot", "turnip", "winter_kale", "berries", "clover"]:
+		var eaten: int = int(meals_eaten.get(food, 0)) - int(meals_before.get(food, 0))
 		if eaten > 0:
-			var meal_name := "carrots" if food == "carrot" else ("turnips" if food == "turnip" else food)
+			var meal_name := "carrots" if food == "carrot" else ("turnips" if food == "turnip"
+				else GardenLifecycle.crop_name(food))
 			meal_kinds.append(meal_name)
 	if meal_kinds.size() == 1:
 		highlights.append("Residents ate %s." % meal_kinds[0])
@@ -599,7 +631,7 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
 			"garden.ready_count": _garden_ready_for(actor), "garden.empty_bed": _garden_has_empty_bed_for(actor),
 			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar,
-			"craft.unfinished": _craft_unfinished(actor)},
+			"craft.unfinished": _craft_unfinished(actor), "season.name": current_season()},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
 		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}
@@ -1163,7 +1195,8 @@ func _can_tend_homestead_garden(actor: GladeResident, action: String) -> bool:
 	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(key)
 	if action == "harvest":
 		return actor.hunger >= 45.0 and lifecycle.first_ripe_bed() >= 0
-	return lifecycle.next_bed_to_tend(int(homestead_gardens.gardens[key].tendings)) >= 0
+	return lifecycle.next_bed_to_tend_in_season(int(homestead_gardens.gardens[key].tendings),
+		current_season(), actor.id) >= 0
 
 # Tends or harvests the villager's own garden on arrival; returns the trace action ("" if nothing happened).
 func _arrive_homestead_garden(actor: GladeResident, action: String) -> String:
@@ -1182,15 +1215,21 @@ func _arrive_homestead_garden(actor: GladeResident, action: String) -> String:
 			crop_id = "carrot"
 		lifecycle.transition(lifecycle.bed_ids[ripe], "harvest")
 		_eat_relief(actor)
-		meals_eaten[crop_id] = int(meals_eaten[crop_id]) + 1
-		record("%s harvested and ate a %s from the %s garden." % [actor.label, crop_id, key.capitalize()])
+		meals_eaten[crop_id] = int(meals_eaten.get(crop_id, 0)) + 1
+		record("%s harvested and ate %s from the %s garden." % [actor.label,
+			"some winter kale" if crop_id == GardenLifecycle.WINTER_CROP else "a " + crop_id, key.capitalize()])
 		request_character_sound(&"meal", to_global(actor.spot))
 		return "harvest"
 	entry.tendings = int(entry.tendings) + 1
-	var bed_index := lifecycle.next_bed_to_tend(int(entry.tendings))
+	var bed_index := lifecycle.next_bed_to_tend_in_season(int(entry.tendings), current_season(), actor.id)
+	var sow := GardenLifecycle.crop_for_season(current_season(), actor.id)
 	if bed_index >= 0 and lifecycle.tend_existing_crop(lifecycle.bed_ids[bed_index],
-			GardenLifecycle.crop_for_season(current_season())):
-		record("%s tended the %s garden." % [actor.label, key.capitalize()])
+			sow if not sow.is_empty() else GardenLifecycle.WINTER_CROP):
+		var tended: Dictionary = lifecycle.beds.get(lifecycle.bed_ids[bed_index], {})
+		if str(tended.get("crop_id", "")) == GardenLifecycle.WINTER_CROP:
+			record("%s tended the winter kale in the %s garden." % [actor.label, key.capitalize()])
+		else:
+			record("%s tended the %s garden." % [actor.label, key.capitalize()])
 		NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 		return "garden"
 	return ""
@@ -1484,6 +1523,8 @@ func craft_count(action: String) -> int:
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
 		return false
+	if action.begins_with(TALK_PREFIX):
+		return _can_talk(actor, action)
 	if action == "explore":
 		return not _wanderlust_home_target(actor).is_empty() and actor.wanderlust_phase.is_empty() \
 			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
@@ -1535,7 +1576,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return false
 	if VILLAGER_CRAFTS.has(action):
 		var craft: Dictionary = VILLAGER_CRAFTS[action]
-		return actor.id == str(craft.owner) and actor.hunger < CRAFT_HUNGER_LIMIT 			and (int(craft.max) == 0 or craft_count(action) < int(craft.max))
+		return actor.id == str(craft.owner) and actor.hunger < CRAFT_HUNGER_LIMIT 			and (int(craft.max) == 0 or craft_count(action) < int(craft.max)) 			and (not craft.has("seasons") or (craft.seasons as Array).has(current_season()))
 	if action == "mine_work":
 		var hour := posmod(minute, DAY) / 60.0
 		var day := int(minute / DAY)
@@ -1755,9 +1796,70 @@ func _choose(actor: GladeResident, action: String) -> void:
 	if actor.trail.is_empty():
 		_arrive(actor)
 
+func _talk_peer(action: String) -> GladeResident:
+	var peer_id := action.trim_prefix(TALK_PREFIX)
+	for peer in cast:
+		if peer.id == peer_id:
+			return peer
+	return null
+
+func _can_talk(actor: GladeResident, action: String) -> bool:
+	var peer := _talk_peer(action)
+	return VillagerCast.has(actor.id) and peer != null and peer != actor and VillagerCast.has(peer.id) \
+		and _bond_score(actor, peer) > 0 and not is_sleeping(peer) and not is_sleeping(actor) \
+		and actor.hunger < TALK_HUNGER_LIMIT and peer.wanderlust_phase.is_empty()
+
+# The talk actions offered to a villager: known, awake villagers, closest bond first, then nearest.
+func _talk_offers(actor: GladeResident) -> Array[String]:
+	var offers: Array[String] = []
+	if not VillagerCast.has(actor.id):
+		return offers
+	var peers: Array[GladeResident] = []
+	for peer in cast:
+		if _can_talk(actor, TALK_PREFIX + peer.id):
+			peers.append(peer)
+	peers.sort_custom(func(a: GladeResident, b: GladeResident) -> bool:
+		var bond_a := _bond_score(actor, a)
+		var bond_b := _bond_score(actor, b)
+		if bond_a != bond_b:
+			return bond_a > bond_b
+		return actor.spot.distance_squared_to(a.spot) < actor.spot.distance_squared_to(b.spot))
+	for peer in peers.slice(0, TALK_OFFER_LIMIT):
+		offers.append(TALK_PREFIX + peer.id)
+	return offers
+
+# On arrival: if the other villager is still close and awake, the two talk. Both feel less lonely,
+# their bond grows and each remembers it. Hazel keeps count of whose true story she has heard.
+func _arrive_talk(actor: GladeResident, action: String) -> void:
+	var peer := _talk_peer(action)
+	if peer == null or actor.spot.distance_to(peer.spot) > TALK_RADIUS or is_sleeping(peer):
+		actor.until = minute + 4
+		actor.last_action_result = "%s had moved on by the time I got there." % (peer.label if peer != null else "They")
+		return
+	actor.until = minute + TALK_MINUTES
+	for person: GladeResident in [actor, peer]:
+		person.needs["social"] = maxf(0.0, float(person.needs.get("social", 0.0)) - NeedsTraits.SOCIAL_VISIT_RELIEF)
+		NeedsTraits.add_contentment(person.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+	_increase_bond(actor, peer)
+	actor.last_companion_id = peer.id
+	var heard: Array = talked_with.get(actor.id, [])
+	var first_time := not heard.has(peer.id)
+	if first_time:
+		heard.append(peer.id)
+		talked_with[actor.id] = heard
+	if actor.id == "hazel" and first_time:
+		record("Hazel heard %s's story, the true one (%d of %d)." % [peer.label, heard.size(), VillagerCast.ids().size() - 1])
+	else:
+		record("%s talked with %s." % [actor.label, peer.label])
+
 func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Array:
 	if not ACTIONS.has(action):
 		return PackedVector2Array()
+	if action.begins_with(TALK_PREFIX):
+		var peer := _talk_peer(action)
+		if peer == null:
+			return PackedVector2Array()
+		return map_grid.get_point_path(_cell(actor.spot), _cell(peer.spot))
 	if action == "explore":
 		if actor.wanderlust_phase != WANDERLUST_OUTBOUND:
 			return PackedVector2Array()
@@ -1919,6 +2021,8 @@ func _arrive(actor: GladeResident) -> void:
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest"]:
 		trace_action = _arrive_homestead_garden(actor, action)
 		action = "homestead_garden"  # handled here by the homestead garden branch
+	if action.begins_with(TALK_PREFIX):
+		_arrive_talk(actor, action)
 	match action:
 		"forage", "graze":
 			var food: String = FOOD[action]
@@ -2014,7 +2118,7 @@ func _arrive(actor: GladeResident) -> void:
 			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
-		"stitch_quilt", "write_story", "find_stone":
+		"stitch_quilt", "write_story", "find_stone", "tend_winter_flower", "mend_punt":
 			var craft_place := LANDMARKS.get(_habitat_target(actor, action) if not _habitat_target(actor, action).is_empty()
 				else str(ACTIONS[action][0]), actor.spot) as Vector2
 			if not _can_do(actor, action) or actor.spot.distance_to(craft_place) > 48.0:
@@ -2025,6 +2129,8 @@ func _arrive(actor: GladeResident) -> void:
 			villager_crafts[str(craft.key)] = count
 			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 			record(str(craft.event) % [actor.label, count])
+			if int(craft.max) > 0 and count >= int(craft.max) and craft.has("finish"):
+				record(str(craft.finish))
 		"mine_work":
 			if _quarry_ridge_stone(actor):
 				actor.last_item_action = action
@@ -2077,7 +2183,9 @@ func _sort_garden_seeds(actor: GladeResident) -> int:
 	if bed_index < 0:
 		return -1
 	var bed_id: String = lifecycle.bed_ids[bed_index]
-	var crop_id := GardenLifecycle.crop_for_season(current_season())
+	var crop_id := GardenLifecycle.crop_for_season(current_season(), actor.id)
+	if crop_id.is_empty():
+		return -1
 	var day := int(minute / DAY)
 	var previous_history := world_history_ledger.capture_state()
 	var idempotency_key := "garden_seed_sort:%s:%d:%d" % [actor.id, minute, bed_index]
@@ -2087,7 +2195,7 @@ func _sort_garden_seeds(actor: GladeResident) -> int:
 	if not lifecycle.sort_seeds(bed_id, crop_id):
 		world_history_ledger.restore_state(previous_history)
 		return -1
-	record("%s sorted %s seeds for garden bed %d." % [actor.label, crop_id, bed_index + 1])
+	record("%s sorted %s seeds for garden bed %d." % [actor.label, GardenLifecycle.crop_name(crop_id), bed_index + 1])
 	_refresh_decor()
 	return bed_index
 
@@ -2561,7 +2669,10 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []
 		var target_overrides := _goal_target_overrides(actor)
+		var talk_offers := _talk_offers(actor)
 		for action in ACTIONS:
+			if str(action).begins_with(TALK_PREFIX) and not talk_offers.has(action):
+				continue
 			if _can_do(actor, action) \
 					and _has_action_route(actor, action):
 				actions.append(action)
@@ -2618,7 +2729,7 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 			if seed_bed_index >= 0:
 				context["garden_seed_sorting"] = {
 					"bed": seed_lifecycle.bed_ids[seed_bed_index],
-					"crop": GardenLifecycle.crop_for_season(current_season()),
+					"crop": GardenLifecycle.crop_name(GardenLifecycle.crop_for_season(current_season(), actor.id)),
 					"state": "empty; seeds unsorted",
 				}
 		for craft_action: String in VILLAGER_CRAFTS:
@@ -2628,6 +2739,14 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 					if int(craft.max) > 0 else [craft_count(craft_action)])
 				context["craft"] = {"name": str(craft.name), "progress": progress,
 					"finished": int(craft.max) > 0 and craft_count(craft_action) >= int(craft.max)}
+		if actor.id == "hazel":
+			var heard: Array = talked_with.get(actor.id, [])
+			var not_yet: PackedStringArray = []
+			for peer_id: String in VillagerCast.ids():
+				if peer_id != actor.id and not heard.has(peer_id):
+					not_yet.append(peer_id.capitalize())
+			context["true_stories"] = {"heard": heard.size(), "of": VillagerCast.ids().size() - 1,
+				"not_yet_heard": ", ".join(not_yet)}
 		if actions.has("mine_work"):
 			var partner := _preferred_familiar_partner(actor)
 			context["mine_work"] = {
@@ -2674,6 +2793,9 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
+	if VillagerCast.has(actor.id):
+		for peer_id: String in VillagerCast.ids():
+			targets[TALK_PREFIX + peer_id] = peer_id
 	for action: String in MOVABLE_ITEM_PUSHES:
 		targets[action] = str(MOVABLE_ITEM_PUSHES[action].name)
 	if _visitor_tree_rustle_is_active():
@@ -3304,6 +3426,7 @@ func persist() -> bool:
 		"shared_path_project": shared_path_project.duplicate(true),
 		"last_mine_work_day": last_mine_work_day,
 		"villager_crafts": villager_crafts.duplicate(),
+		"talked_with": talked_with.duplicate(true),
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
@@ -3339,6 +3462,17 @@ func _restore(saved: Dictionary) -> void:
 			var value: Variant = (saved_crafts as Dictionary).get(str(craft.key))
 			if _is_exact_integer_variant(value) and int(value) > 0:
 				villager_crafts[str(craft.key)] = int(value) if int(craft.max) == 0 else mini(int(value), int(craft.max))
+	talked_with = {}
+	var saved_talks: Variant = saved.get("talked_with")
+	if saved_talks is Dictionary:
+		for talker: Variant in saved_talks:
+			var heard: Variant = (saved_talks as Dictionary)[talker]
+			if talker is String and VillagerCast.has(talker) and heard is Array:
+				var known: Array = []
+				for peer_id: Variant in heard:
+					if peer_id is String and VillagerCast.has(peer_id) and peer_id != talker and not known.has(peer_id):
+						known.append(peer_id)
+				talked_with[talker] = known
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
 	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
 	weather_memory_facts = weather_memory_system.restore_state(saved.get("weather_memories", {}))

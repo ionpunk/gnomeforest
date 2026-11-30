@@ -321,6 +321,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			world_context["shared_path_stone"] = resident.shared_path_stone.duplicate(true)
 		if resident.has("craft"):
 			world_context["craft"] = resident.craft.duplicate(true)
+		if resident.has("true_stories"):
+			world_context["true_stories"] = resident.true_stories.duplicate(true)
 		var character_canon := {
 			"name": resident.get("name", ""),
 			"species": resident.get("species", ""),
@@ -379,7 +381,7 @@ func _prose_entry(resident: Dictionary, character_canon: Dictionary, world_conte
 		"situation": ContextNarrator.situation(character_canon, world_context)
 	}
 	entry.merge(offered)
-	for key: String in ["notice_this_time", "visitor_note", "wanderlust", "garden_seed_sorting", "mine_work", "shared_path_stone", "craft"]:
+	for key: String in ["notice_this_time", "visitor_note", "wanderlust", "garden_seed_sorting", "mine_work", "shared_path_stone", "craft", "true_stories"]:
 		if world_context.has(key):
 			entry[key] = world_context[key]
 	return entry

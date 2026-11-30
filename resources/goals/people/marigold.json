@@ -37,6 +37,43 @@
         }
       ],
       "cooldown_minutes": 90
+    },
+    {
+      "id": "marigold.grow_through_winter",
+      "label": "Keep the garden growing through winter",
+      "category": "personal",
+      "description": "Sow and tend hardy winter kale, the one crop that grows when the frost has stopped everything else.",
+      "tags": [
+        "work",
+        "garden",
+        "winter"
+      ],
+      "owner": "marigold",
+      "steps": [
+        {
+          "action": "core.tend_plot"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "season.name",
+          "equals": "Winter"
+        },
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 17
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        }
+      ],
+      "cooldown_minutes": 90
     }
   ]
 }

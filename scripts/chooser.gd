@@ -167,6 +167,9 @@ static func state_paragraph(context: Dictionary, active_goal := "", has_goals :=
 		lines.append("Letter post: %d unread note(s)." % int(context.mailbox.get("unread_count", 0)))
 	if context.has("craft"):
 		lines.append("Own craft: %s, %s." % [str(context.craft.get("name", "")), str(context.craft.get("progress", ""))])
+	if context.has("true_stories"):
+		lines.append("True stories heard: %d of %d; not yet: %s." % [int(context.true_stories.get("heard", 0)),
+			int(context.true_stories.get("of", 0)), str(context.true_stories.get("not_yet_heard", ""))])
 	if not context.get("visitor_disturbance", {}).is_empty():
 		lines.append("A nearby tree just rustled after a visitor touched it.")
 	if not active_goal.is_empty():

@@ -9,6 +9,13 @@
       "place": "brook",
       "minutes": 30,
       "legacy_action": "brook"
+    },
+    {
+      "id": "tobias.mend_plank",
+      "label": "Mend a plank of the old ferry punt",
+      "place": "ferry_dock",
+      "minutes": 35,
+      "legacy_action": "mend_punt"
     }
   ],
   "goals": [
@@ -80,6 +87,43 @@
         }
       ],
       "cooldown_minutes": 180
+    },
+    {
+      "id": "tobias.mend_the_punt",
+      "label": "Mend the old ferry punt",
+      "category": "personal",
+      "description": "Mend the old punt plank by plank, so he can cross the brook in a boat once more.",
+      "tags": [
+        "work",
+        "craft",
+        "brook"
+      ],
+      "owner": "tobias",
+      "steps": [
+        {
+          "action": "tobias.mend_plank"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

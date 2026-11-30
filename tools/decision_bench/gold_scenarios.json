@@ -1,5 +1,5 @@
 {
- "_status": "DRAFT gold for Kevin to review. expected = acceptable option ids; rationale = why. Judgment calls, not ground truth. 2026-11-30: 20 personal and habitat goal scenarios added (one per personal goal).",
+ "_status": "Gold reviewed by Kevin 2026-11-30 (g01-g13 read individually, the rest accepted as drafted; changes he marks are applied when he sends them). expected = acceptable option ids; rationale = why. Judgment calls, not ground truth. 2026-11-30: 20 personal and habitat goal scenarios added (one per personal goal).",
  "scenarios": [
   {
    "name": "hazel hungry with ripe carrots",
@@ -866,9 +866,9 @@
    "decoys": 3,
    "expected": [
     "tobias.watch_the_far_bank",
-    "core.watch_the_brook"
+    "tobias.mend_the_punt"
    ],
-   "rationale": "Clear midday at his house on the brook: watching the far bank is his habit."
+   "rationale": "Clear midday at his house on the brook: watching the far bank is his habit; mending the punt is the other thing he cares about."
   },
   {
    "name": "personal tobias keeps warm in mist",
@@ -948,15 +948,14 @@
    "weather": 0,
    "hunger": 25,
    "at": "burrowes_garden",
-   "day": 0,
+   "day": 84,
    "state": "idle",
    "flags": [],
    "decoys": 3,
    "expected": [
-    "posy.plant_a_winter_flower",
-    "core.tend_garden"
+    "posy.plant_a_winter_flower"
    ],
-   "rationale": "Dry morning in the family garden: her winter flower."
+   "rationale": "A dry winter morning in the family garden: her winter flower, the one thing that can grow now."
   },
   {
    "name": "personal juni at the window",
@@ -1078,6 +1077,24 @@
     "wolfy.patrol_the_ridge"
    ],
    "rationale": "The wolf on the ridge at night: patrol."
+  },
+  {
+   "name": "personal tobias mends the punt",
+   "kind": "ledger",
+   "resident": "tobias",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 20,
+   "at": "mossback_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "tobias.mend_the_punt",
+    "tobias.watch_the_far_bank"
+   ],
+   "rationale": "A dry morning: the punt he wants to cross in once more, or the far bank he likes to watch."
   }
  ]
 }

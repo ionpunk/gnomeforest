@@ -4,7 +4,11 @@ extends RefCounted
 const BED_IDS: Array[String] = ["bed_0", "bed_1", "bed_2"]
 const MAX_GROWTH_STAGE := 3
 const ACTIONS := ["weed", "till", "plant", "water", "grow", "harvest"]
-const CROP_IDS: Array[String] = ["carrot", "turnip"]
+const CROP_IDS: Array[String] = ["carrot", "turnip", "winter_kale"]
+# Winter stalls ordinary crops (Kevin 2026-11-30): nothing new is sown and carrots and turnips do not
+# grow, except Marigold's hardy winter kale, which only she can sow. Anyone may tend kale once sown.
+const WINTER_CROP := "winter_kale"
+const WINTER_GROWER := "marigold"
 
 var beds: Dictionary = {}
 var bed_ids: Array[String] = []
@@ -85,8 +89,32 @@ func first_ripe_bed() -> int:
 			return bed_index
 	return -1
 
-static func crop_for_season(season: String) -> String:
+# The crop a gardener would sow now; "" when nothing can be sown (winter, unless it is Marigold).
+static func crop_for_season(season: String, gardener_id := "") -> String:
+	if season == "Winter":
+		return WINTER_CROP if gardener_id == WINTER_GROWER else ""
 	return "turnip" if season == "Autumn" else "carrot"
+
+static func crop_name(crop_id: String) -> String:
+	return crop_id.replace("_", " ")
+
+# Like next_bed_to_tend, but in winter only kale beds grow, and only the winter grower may start one.
+func next_bed_to_tend_in_season(start_index: int, season: String, gardener_id := "") -> int:
+	if season != "Winter":
+		return next_bed_to_tend(start_index)
+	var can_sow := not crop_for_season(season, gardener_id).is_empty()
+	for offset in bed_ids.size():
+		var bed_index := posmod(start_index + offset, bed_ids.size())
+		var bed: Dictionary = beds.get(bed_ids[bed_index], _empty_bed())
+		var stage := int(bed.get("growth_stage", 0))
+		var crop := str(bed.get("crop_id", ""))
+		if stage >= MAX_GROWTH_STAGE:
+			continue
+		if crop == WINTER_CROP:
+			return bed_index
+		if can_sow and stage == 0 and str(bed.get("state", "empty")) == "empty":
+			return bed_index
+	return -1
 
 func tend_existing_crop(bed_id: String, new_crop_id: String = "carrot") -> bool:
 	if not bed_ids.has(bed_id):

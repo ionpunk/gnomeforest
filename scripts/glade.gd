@@ -1159,8 +1159,8 @@ func _history_record_title(kind: String, record: Dictionary) -> String:
 		"garden_seed_sorting":
 			var crop_id := str(record.get("subject_id", ""))
 			var bed_number := int(record.get("value", -1))
-			if crop_id in ["carrot", "turnip"] and bed_number in [1, 2, 3]:
-				return "%s seeds sorted for garden bed %d" % [crop_id.capitalize(), bed_number]
+			if crop_id in GardenLifecycle.CROP_IDS and bed_number in [1, 2, 3]:
+				return "%s seeds sorted for garden bed %d" % [GardenLifecycle.crop_name(crop_id).capitalize(), bed_number]
 			return "Garden seeds sorted"
 		"mine_work": return "Ridge stone quarried at the mine"
 		"stump_meeting": return "Residents met at the stump"
@@ -1200,9 +1200,9 @@ func _history_record_detail(kind: String, record: Dictionary) -> String:
 		"garden_seed_sorting":
 			var crop_id := str(record.get("subject_id", ""))
 			var bed_number := int(record.get("value", -1))
-			if crop_id in ["carrot", "turnip"] and bed_number in [1, 2, 3]:
+			if crop_id in GardenLifecycle.CROP_IDS and bed_number in [1, 2, 3]:
 				return "%s seed packet · Bed %d is ready for tending" % [
-					crop_id.capitalize(), bed_number]
+					GardenLifecycle.crop_name(crop_id).capitalize(), bed_number]
 			return "Garden seed sorting recorded"
 		"mine_work":
 			return "Ridge stone · Quarried at the Rocky Ridge mine"

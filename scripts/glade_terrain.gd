@@ -1011,7 +1011,8 @@ func update_homestead_gardens(homestead) -> void:
 					state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
 				else:
 					state_tiles.erase_cell(cell)
-			elif str(bed.get("crop_id", "carrot")) == "turnip":
+			# Winter kale reuses the turnip cues: placeholder art (TODO.md).
+			elif str(bed.get("crop_id", "carrot")) in ["turnip", GardenLifecycle.WINTER_CROP]:
 				state_tiles.set_cell(cell, 0, Vector2i(slot + (stage - 1) * 3, 11))
 			elif stage == 3:
 				_set_state_tile(cell, slot, true)
