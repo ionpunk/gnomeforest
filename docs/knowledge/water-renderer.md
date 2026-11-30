@@ -17,6 +17,14 @@ Recorded 2026-11-30. Kevin's call the same day, after the pond prototype: keep t
 - `glade_water_layer.gd` draws the PNGs in `art/water/bank/<kind>/` at those spots, bottom-centred 2 px into the water, sorted by their bottom edge; roots and tangles mirror to face the water. **Each sprite is used once** (Kevin 2026-11-30: never the same sprite twice): spots take the next unused art of their kind, pond spots first, then rapids, then streams; spots beyond the art stay bare. Grow the art, not the reuse.
 - Bank art is decoration only: walking ignores it.
 
+## Generating shore art (what worked, 2026-11-30)
+
+- "Tree root" prompts draw whole trees; even with trunk and canopy in `--negative` many come out as a trunk clipped at the top edge (reject those). What worked: "a low wide mound of exposed gnarled tree roots spreading flat from a short cut stump" and "one long exposed tree root lying flat and curving, both ends visible" (about 1 in 3 usable).
+- Ferns at 32 px fill the frame with leaf patterns; magenta keying bleeds into fronds. What worked: 48 x 48, `--background "bright cyan"`, negative "pink, purple, magenta, pattern, leaves filling the frame" (about 1 in 2 usable).
+- Tall 24 x 48 reeds often fill the frame with stems. Best: "a small clump of bent marsh reeds leaning to one side with three cattails" and "a small clump of marsh reeds growing from a little mound of dark mud".
+- Stones are easy: "one large rounded mossy boulder with lichen spots", "two grey river stones side by side", "one flat grey stone slab" (about 1 in 2 usable).
+- "Seen from above, a flat patch" decals (leaves, moss, needles) came out as square tiles.
+
 ## Gotchas
 
 - Edit geometry, then re-run the bake; `tests/water_smoke.gd` fails on a stale hash.
@@ -26,6 +34,6 @@ Recorded 2026-11-30. Kevin's call the same day, after the pond prototype: keep t
 
 ## Still open
 
-- Picking the generated bank art (candidates in `.development/sprite-generator/`); the placement is ready.
+- Bank art done 2026-11-30 (95 spots, all unique). The old pond bank tile props (`POND_BANK_PROPS`) can go once Kevin has seen the new shore in game.
 - The old pond bank tile props (`POND_BANK_PROPS`) stay until that art exists.
 - The forest floor item will replace the grass the thin wet bank now fades into.
