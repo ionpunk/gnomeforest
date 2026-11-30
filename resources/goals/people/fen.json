@@ -9,6 +9,13 @@
       "place": "brook",
       "minutes": 25,
       "legacy_action": "brook"
+    },
+    {
+      "id": "fen.measure_frogs",
+      "label": "Measure frogs at the brook",
+      "place": "brook",
+      "minutes": 25,
+      "legacy_action": "tally_frogs"
     }
   ],
   "goals": [
@@ -42,6 +49,35 @@
         }
       ],
       "cooldown_minutes": 90
+    },
+    {
+      "id": "fen.keep_the_frog_tally",
+      "label": "Keep the frog tally",
+      "category": "personal",
+      "description": "Measure frogs against his hat at the brook, one day the frog will be bigger.",
+      "tags": [
+        "craft"
+      ],
+      "owner": "fen",
+      "steps": [
+        {
+          "action": "fen.measure_frogs"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

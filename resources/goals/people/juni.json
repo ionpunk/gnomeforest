@@ -9,6 +9,13 @@
       "place": "den",
       "minutes": 40,
       "legacy_action": "den"
+    },
+    {
+      "id": "juni.sew_doll",
+      "label": "Sew doll clothes at home",
+      "place": "den",
+      "minutes": 30,
+      "legacy_action": "sew_doll_clothes"
     }
   ],
   "goals": [
@@ -37,6 +44,35 @@
         }
       ],
       "cooldown_minutes": 180
+    },
+    {
+      "id": "juni.sew_for_the_doll",
+      "label": "Sew for the rag doll",
+      "category": "personal",
+      "description": "Sew the rag doll a new outfit from her mother's scraps.",
+      "tags": [
+        "craft"
+      ],
+      "owner": "juni",
+      "steps": [
+        {
+          "action": "juni.sew_doll"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

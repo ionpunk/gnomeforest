@@ -24,14 +24,17 @@ def graph(prompt, seed, w=768, h=1024, lora=0.85, steps=20, cfg=6.5, neg_extra="
 
 
 def prompt_for(c):
+    view = c.get("view", "standing full body, front view")
     return (f"pixel art, a single character portrait illustration, one lone woodland character only, nothing else in the image, {c['sprite']}, {c['prop']}, "
-            "standing full body, front view, whole figure with feet visible and a clear margin on every side, "
+            f"{view}, whole figure with feet visible and a clear margin on every side, "
             "flat uniform solid pale grey background, crisp pixel clusters, soft muted earthy storybook woodland palette, dark brown outline, no cast shadow")
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("name"); ap.add_argument("seeds"); a = ap.parse_args()
-    cast = json.loads((ROOT / "cast.json").read_text())["cast"]
+    ap = argparse.ArgumentParser(); ap.add_argument("name"); ap.add_argument("seeds")
+    ap.add_argument("--cast", default=str(ROOT / "cast.json"), help="cast file (animals: animals_concept.json)")
+    a = ap.parse_args()
+    cast = json.loads(Path(a.cast).read_text())["cast"]
     jobs = cast if a.name == "all" else {a.name: cast[a.name]}
     out = OUT_ROOT.parent / "cast" / "concept"
     for name, c in jobs.items():

@@ -47,6 +47,28 @@ func _initialize() -> void:
 	check(world.craft_count("mend_punt") == 1, "a visit to the dock mends one plank")
 	verdict = world.goal_ledger.validate_proposal(world._goal_context(tobias), {"goal": "tobias.mend_the_punt"})
 	check(bool(verdict.ok), "Tobias's punt goal is open (%s)" % str(verdict.get("reason", "")))
+	# Bio crafts (Kevin 2026-11-30): each owner may do theirs, nobody else may, and a visit adds one.
+	var bio := {"sort_samples": "grum", "tally_frogs": "fen", "write_down_story": "hazel",
+		"dry_remedy": "marigold", "sew_doll_clothes": "juni"}
+	var goals := {"sort_samples": "grum.label_sample_stones", "tally_frogs": "fen.keep_the_frog_tally",
+		"write_down_story": "hazel.write_down_a_story", "dry_remedy": "marigold.make_a_remedy",
+		"sew_doll_clothes": "juni.sew_for_the_doll"}
+	for action: String in bio:
+		var owner: GladeResident = world._conversation_resident(bio[action])
+		owner.hunger = 10.0
+		owner.intent = ""
+		owner.until = 0
+		owner.trail.clear()
+		var other: GladeResident = world._conversation_resident("wren")
+		check(world._can_do(owner, action) and not world._can_do(other, action)
+			and not world._route_for_action(owner, action).is_empty(), "%s alone may %s" % [owner.label, action])
+		var target := world._habitat_target(owner, action)
+		owner.spot = WORLD.LANDMARKS[target if not target.is_empty() else str(WORLD.ACTIONS[action][0])]
+		owner.intent = action
+		world._arrive(owner)
+		check(world.craft_count(action) == 1, "%s's %s counts one" % [owner.label, action])
+		var goal_verdict: Dictionary = world.goal_ledger.validate_proposal(world._goal_context(owner), {"goal": goals[action]})
+		check(bool(goal_verdict.ok), "%s is open to %s (%s)" % [goals[action], owner.label, str(goal_verdict.get("reason", ""))])
 	check(world.persist(), "save")
 	world.free()
 	var reopened: GladeWorld = WORLD.new()

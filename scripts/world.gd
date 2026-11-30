@@ -109,7 +109,9 @@ const THOUGHT_LANDMARK_NAMES := {
 # The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
-const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"],
+const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_samples"],
+	"marigold": ["sort_seeds", "dry_remedy"], "fen": ["tally_frogs"], "hazel": ["write_down_story"],
+	"juni": ["sew_doll_clothes"],
 	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"],
 	"posy": ["tend_winter_flower"], "tobias": ["mend_punt"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
@@ -130,6 +132,17 @@ const VILLAGER_CRAFTS := {
 	"mend_punt": {"owner": "tobias", "key": "punt_planks", "max": 8, "name": "the old ferry punt",
 		"progress": "%d of %d planks mended", "event": "%s mended plank %d of the old ferry punt.",
 		"finish": "Tobias finished mending the old ferry punt. It floats again."},
+	# Bio crafts approved by Kevin 2026-11-30.
+	"sort_samples": {"owner": "grum", "key": "sample_stones", "max": 0, "name": "Grum's sample-stone drawers",
+		"progress": "%d sample stones labelled", "event": "%s labelled sample stone number %d for the drawers."},
+	"tally_frogs": {"owner": "fen", "key": "frog_tally", "max": 0, "name": "Fen's frog tally",
+		"progress": "%d frogs measured against his hat", "event": "%s measured frog number %d against his hat."},
+	"write_down_story": {"owner": "hazel", "key": "stories_written", "max": 0, "name": "Hazel's story book",
+		"progress": "%d stories written down", "event": "%s wrote story number %d into her story book."},
+	"dry_remedy": {"owner": "marigold", "key": "remedies", "max": 0, "name": "Marigold's remedy shelf",
+		"progress": "%d remedies on the shelf", "event": "%s dried herbs into remedy number %d for the shelf."},
+	"sew_doll_clothes": {"owner": "juni", "key": "doll_outfits", "max": 0, "name": "the rag doll's wardrobe",
+		"progress": "%d outfits sewn from scraps", "event": "%s sewed the rag doll outfit number %d from scraps."},
 }
 const CRAFT_HUNGER_LIMIT := 65.0  # too hungry to settle to a craft
 # Talking with a named villager (Kevin 2026-11-30: one option per person, so the chooser can pick
@@ -183,6 +196,11 @@ const ACTIONS := {
 	"find_stone": ["fern", "Looking for smooth warm stones along the fern trail", 25],
 	"tend_winter_flower": ["burrowes_garden", "Tending the winter flower in its pot", 25],
 	"mend_punt": ["ferry_dock", "Mending the old ferry punt", 35],
+	"sort_samples": ["den", "Labelling ridge sample stones for the drawers", 30],
+	"tally_frogs": ["brook", "Measuring frogs against his hat at the brook", 25],
+	"write_down_story": ["den", "Writing a story into the story book", 35],
+	"dry_remedy": ["den", "Drying herbs into a remedy", 30],
+	"sew_doll_clothes": ["den", "Sewing the rag doll an outfit from scraps", 30],
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
@@ -2153,7 +2171,7 @@ func _arrive(actor: GladeResident) -> void:
 			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
-		"stitch_quilt", "write_story", "find_stone", "tend_winter_flower", "mend_punt":
+		"stitch_quilt", "write_story", "find_stone", "tend_winter_flower", "mend_punt", 				"sort_samples", "tally_frogs", "write_down_story", "dry_remedy", "sew_doll_clothes":
 			var craft_place := LANDMARKS.get(_habitat_target(actor, action) if not _habitat_target(actor, action).is_empty()
 				else str(ACTIONS[action][0]), actor.spot) as Vector2
 			if not _can_do(actor, action) or actor.spot.distance_to(craft_place) > 48.0:
@@ -2611,7 +2629,15 @@ func activity(actor: GladeResident) -> String:
 			"flower_opening":"the Flower Opening", "mine":"the Rocky Ridge mine"}
 		if actor is OWL_RESIDENT and actor.intent == "den":
 			return "Walking to the deep forest nest"
-		return "Walking to " + str(names[ACTIONS[actor.intent][0]])
+		if actor.intent.begins_with(TALK_PREFIX):
+			var peer := _talk_peer(actor.intent)
+			return "Walking over to %s" % (peer.label if peer != null else "a neighbour")
+		var place := str(ACTIONS[actor.intent][0])
+		if names.has(place):
+			return "Walking to " + str(names[place])
+		if THOUGHT_LANDMARK_NAMES.has(place):
+			return "Walking to the " + str(THOUGHT_LANDMARK_NAMES[place])
+		return str(ACTIONS[actor.intent][1])
 	if actor is OWL_RESIDENT and actor.intent == "den":
 		return "Resting in the deep forest nest"
 	return ACTIONS[actor.intent][1]

@@ -2,7 +2,15 @@
   "_comment": "Personal goals for marigold; each is offered to marigold only (owner).",
   "schema_version": 1,
   "pack": "marigold",
-  "actions": [],
+  "actions": [
+    {
+      "id": "marigold.dry_remedy",
+      "label": "Dry herbs into a remedy at home",
+      "place": "den",
+      "minutes": 30,
+      "legacy_action": "dry_remedy"
+    }
+  ],
   "goals": [
     {
       "id": "marigold.sort_the_seeds",
@@ -74,6 +82,35 @@
         }
       ],
       "cooldown_minutes": 90
+    },
+    {
+      "id": "marigold.make_a_remedy",
+      "label": "Make a remedy",
+      "category": "personal",
+      "description": "Dry herbs from the physic garden into a remedy for the shelf.",
+      "tags": [
+        "craft"
+      ],
+      "owner": "marigold",
+      "steps": [
+        {
+          "action": "marigold.dry_remedy"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

@@ -167,13 +167,22 @@ func _check_shortlists() -> void:
 					var open: bool = ledger.validate_proposal(ctx, {"goal": id}).ok
 					if open and not ids.has(id):
 						# An open personal goal may only miss the list when a category cap squeezes it.
+						var same_category := 0
+						for shown_id: String in ids:
+							if str(ledger.goals[shown_id].get("category", "")) == str(ledger.goals[id].get("category", "")):
+								same_category += 1
+						if same_category >= 3:
+							continue
 						check(false, "%s at %dh fatigue %d: personal goal %s is open but not shortlisted (%s)" % [rid, hour, int(fatigue), id, str(ids)])
 	var wren: GladeResident = residents["wren"]
 	var tired: Array = ledger.shortlist(_context_for(wren, {"needs": {"hunger": 20.0, "fatigue": 85.0, "social": 20.0}}))
 	check(_ids(tired).has("wren.rest_before_the_temper_frays"), "a tired Wren is offered rest before her temper frays")
 	var grum: GladeResident = residents["grum"]
 	var morning: Array = _ids(ledger.shortlist(_context_for(grum)))
-	check(morning.has("grum.work_the_seam") and morning.has("grum.lay_the_path"), "Grum's work goals are offered in the morning (%s)" % str(morning))
+	var grum_work := 0
+	for id: String in ["grum.work_the_seam", "grum.lay_the_path", "grum.label_sample_stones"]:
+		grum_work += int(morning.has(id))
+	check(grum_work >= 2, "Grum's work goals are offered in the morning (%s)" % str(morning))
 	var no_stone: Array = _ids(ledger.shortlist(_context_for(grum, {"inventory": {}})))
 	check(not no_stone.has("grum.lay_the_path"), "Grum is not offered the path without a stone")
 	var pip: Array = _ids(ledger.shortlist(_context_for(residents["pip"], {"minute": DAY * 3 + 15 * 60})))

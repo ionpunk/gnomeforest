@@ -12,6 +12,13 @@
       "requires_items": {
         "ridge_stone": 1
       }
+    },
+    {
+      "id": "grum.sort_samples",
+      "label": "Label ridge sample stones at home",
+      "place": "den",
+      "minutes": 30,
+      "legacy_action": "sort_samples"
     }
   ],
   "goals": [
@@ -116,6 +123,35 @@
           "type": "need",
           "need": "social",
           "weight": 2.0
+        }
+      ],
+      "cooldown_minutes": 120
+    },
+    {
+      "id": "grum.label_sample_stones",
+      "label": "Label sample stones",
+      "category": "personal",
+      "description": "Sort and label ridge sample stones into the drawers, listening to each for the singing vein.",
+      "tags": [
+        "craft"
+      ],
+      "owner": "grum",
+      "steps": [
+        {
+          "action": "grum.sort_samples"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
         }
       ],
       "cooldown_minutes": 120

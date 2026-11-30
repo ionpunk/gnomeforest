@@ -1,6 +1,6 @@
 # Villager crafts (2026-11-30)
 
-Five villagers have a personal craft (Posy and Tobias added later on 2026-11-30): an action only they are offered, with a saved count that the model reads as context. They fill rows of the goal draft table that were waiting on a new action ([goal-ledger.md](goal-ledger.md)).
+All ten villagers have a personal craft (Posy and Tobias added later on 2026-11-30, then Grum, Fen, Hazel, Marigold and Juni from their bios, approved by Kevin): an action only they are offered, with a saved count that the model reads as context. They fill rows of the goal draft table that were waiting on a new action ([goal-ledger.md](goal-ledger.md)).
 
 | Villager | Action | Place | Count | End | Ledger goal |
 |---|---|---|---|---|---|
@@ -9,6 +9,11 @@ Five villagers have a personal craft (Posy and Tobias added later on 2026-11-30)
 | Pebble | `find_stone` (25 min) | the fern trail | `warm_stones` | none | `pebble.find_warm_stone` |
 | Posy | `tend_winter_flower` (25 min, winter only) | the Burrowes garden | `winter_flower` | 6 tendings, then it blooms | `posy.plant_a_winter_flower` |
 | Tobias | `mend_punt` (35 min) | the old ferry dock (new landmark `ferry_dock`) | `punt_planks` | 8 planks, then it floats | `tobias.mend_the_punt` |
+| Grum | `sort_samples` (30 min) | his home | `sample_stones` | none | `grum.label_sample_stones` |
+| Fen | `tally_frogs` (25 min) | the brook | `frog_tally` | none | `fen.keep_the_frog_tally` |
+| Hazel | `write_down_story` (35 min) | her home | `stories_written` | none | `hazel.write_down_a_story` |
+| Marigold | `dry_remedy` (30 min) | her home | `remedies` | none | `marigold.make_a_remedy` |
+| Juni | `sew_doll_clothes` (30 min) | her home | `doll_outfits` | none | `juni.sew_for_the_doll` |
 
 - Code: `VILLAGER_CRAFTS` and `craft_count()` in `world.gd`; `_can_do` allows a craft for its owner while hunger is under 65 and the craft is not finished. No time-of-day gate (schedules were removed on purpose). Arrival within 48 px of the place adds one, records an event ("Wren stitched square 3 of the Quilt of the Year.") and adds tending contentment. Elsewhere nothing is made.
 - Context: the owner's perception entry carries `craft {name, progress, finished}`; the thought prompt keeps it in both prompt forms, and the chooser's state paragraph adds "Own craft: <name>, <progress>.". The goal context has the fact `craft.unfinished`.
@@ -27,3 +32,5 @@ Kevin's call: one option per person, so the fast chooser can pick who. `ACTIONS`
 - Juni's want (say something that makes her mother laugh) is left to the model: `talk_wren` is offered to Juni, and nothing decides how it goes.
 - Not done: ledger goals that step through a talk (the ledger has no per-person step), animals in talk options, a talk sound.
 - Test: `tests/talk_action_smoke.gd`.
+
+- A villager with four personal goals (Grum) does not always show all of them: the shortlist keeps at most three per category, ranked by need, time and traits.

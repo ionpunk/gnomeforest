@@ -2,7 +2,15 @@
   "_comment": "Personal goals for hazel; each is offered to hazel only (owner).",
   "schema_version": 1,
   "pack": "hazel",
-  "actions": [],
+  "actions": [
+    {
+      "id": "hazel.write_story",
+      "label": "Write in the story book at home",
+      "place": "den",
+      "minutes": 35,
+      "legacy_action": "write_down_story"
+    }
+  ],
   "goals": [
     {
       "id": "hazel.gather_the_stump",
@@ -73,6 +81,35 @@
         }
       ],
       "cooldown_minutes": 180
+    },
+    {
+      "id": "hazel.write_down_a_story",
+      "label": "Write down a story",
+      "category": "personal",
+      "description": "Write a story into the story book so it is never forgotten.",
+      "tags": [
+        "craft"
+      ],
+      "owner": "hazel",
+      "steps": [
+        {
+          "action": "hazel.write_story"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

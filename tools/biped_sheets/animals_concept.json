@@ -1,0 +1,53 @@
+{
+  "_note": "Concept art for the eight animals in the About carousel (Kevin 2026-11-29), same method as the villagers (generate_concept.py --cast). Looks follow the in-game sprites. Reference art only, shown at most 300x400, never enlarged.",
+  "cast": {
+    "fluffy_rabbit": {
+      "sprite": "a small tan wild rabbit with long upright ears, a pale cream belly and a fluffy white tail",
+      "prop": "sitting up alert on its hind legs",
+      "neg_extra": "human, clothes, person",
+      "view": "full body, three-quarter view"
+    },
+    "bramble_hedgehog": {
+      "sprite": "a round brown hedgehog with dark spines, a pale face and a small black nose",
+      "prop": "standing on four short legs",
+      "neg_extra": "human, clothes, person",
+      "view": "full body, three-quarter view"
+    },
+    "moss_frog": {
+      "sprite": "a plump green frog with a pale yellow belly and big golden eyes",
+      "prop": "sitting with its front legs braced",
+      "neg_extra": "human, clothes, person, toad warts",
+      "view": "full body, three-quarter view"
+    },
+    "ripple_fish": {
+      "sprite": "a small forest pond fish with a teal back, a pale belly and orange fins",
+      "prop": "seen from the side, swimming, no water",
+      "neg_extra": "human, clothes, person, aquarium, water, bubbles",
+      "view": "full body, three-quarter view"
+    },
+    "sable_owl": {
+      "sprite": "a brown tawny owl with a pale speckled breast and big round amber eyes",
+      "prop": "perched upright with wings folded",
+      "neg_extra": "human, clothes, person, branch, tree",
+      "view": "full body, three-quarter view"
+    },
+    "scratchy_cat": {
+      "sprite": "a slim dark grey tabby cat with green eyes and a long tail",
+      "prop": "standing on four legs, tail raised",
+      "neg_extra": "human, clothes, person",
+      "view": "full body, three-quarter view"
+    },
+    "wolfy_wolf": {
+      "sprite": "a lean grey wolf with a pale chest, yellow eyes and a bushy tail",
+      "prop": "standing on four legs",
+      "neg_extra": "human, clothes, person, werewolf",
+      "view": "full body, three-quarter view"
+    },
+    "rowan_fox": {
+      "sprite": "a slender red fox with a white chest, black legs and a white-tipped bushy tail",
+      "prop": "standing on four legs, alert",
+      "neg_extra": "human, clothes, person",
+      "view": "full body, three-quarter view"
+    }
+  }
+}
