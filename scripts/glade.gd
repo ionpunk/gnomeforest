@@ -179,6 +179,8 @@ func _process(_delta: float) -> void:
 		var scheduled := int(brain.settings.get("mode", 0)) != 0 and not thought_timer.is_stopped()
 		dev_tools.sync_inference(thought_timer.time_left, scheduled, is_paused,
 			brain.trace_status, brain.trace_path)
+		dev_tools.sync_models(brain_status, int(brain.settings.get("mode", 0)) != 0,
+			chooser_status, chooser_enabled())
 	if is_instance_valid(world.terrain) and is_instance_valid(world.weather_cycle):
 		_update_region_ambience()
 
@@ -1780,6 +1782,8 @@ func _configure_chooser() -> void:
 	chooser_requests.clear()
 	pending_thoughts.clear()
 	world.chooser_checkins = false
+	world.goal_checkin_minutes = clampi(int(brain.settings.get("chooser_checkin_minutes", 120)), 0, 1440)
+	world.goal_checkin_on_weather = bool(brain.settings.get("chooser_checkin_weather", true))
 	chooser_status = "Chooser waiting for its server" if chooser_enabled() else ""
 	chooser_timer.stop()
 	if chooser_enabled():

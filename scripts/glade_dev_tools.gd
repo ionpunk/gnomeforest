@@ -12,6 +12,8 @@ var sun_angle_label: Label
 var false_time_button: Button
 var inference_schedule_label: Label
 var inference_trace_label: Label
+var thought_status_label: Label
+var chooser_status_label: Label
 var inference_trace_button: Button
 var rework_ledger_label: Label
 var rework_ledger_button: Button
@@ -53,6 +55,12 @@ func build_panel(world_state: GladeWorld, hud: Control,
 		12, Color("#b2bb9e"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(hint)
+	thought_status_label = _label("Thought writer: off", 13, Color("#d6ae70"))
+	thought_status_label.name = "DevThoughtStatusLabel"
+	content.add_child(thought_status_label)
+	chooser_status_label = _label("Chooser: off", 13, Color("#d6ae70"))
+	chooser_status_label.name = "DevChooserStatusLabel"
+	content.add_child(chooser_status_label)
 	inference_schedule_label = _label("Next inference loop: unavailable", 13, Color("#d6ae70"))
 	content.add_child(inference_schedule_label)
 	inference_trace_label = _label("Trace: unavailable", 12, Color("#b2bb9e"))
@@ -127,6 +135,11 @@ func sync_sun_angle() -> void:
 	sun_angle_slider.set_value_no_signal(angle)
 	sun_angle_label.text = "Sun angle: %d°%s" % [roundi(angle),
 		" (manual)" if world.manual_sun_angle_active else " (natural)"]
+
+# The thought writer (Qwen) and the chooser (Decider) each report their own state.
+func sync_models(thought_status: String, thoughts_on: bool, chooser_status: String, chooser_on: bool) -> void:
+	thought_status_label.text = "Thought writer: " + (thought_status if thoughts_on else "off")
+	chooser_status_label.text = "Chooser: " + (chooser_status if chooser_on and not chooser_status.is_empty() else ("starting" if chooser_on else "off"))
 
 func sync_inference(seconds_left: float, scheduled: bool, paused: bool,
 		trace_state: String, latest_trace: String) -> void:

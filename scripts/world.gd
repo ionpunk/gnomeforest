@@ -257,6 +257,8 @@ const GOAL_MAX_FAILURES := 2  # Consecutive ticks the next step fails validation
 const GOAL_ABANDON_MEMORY_MINUTES := 720  # How long "I left X unfinished" stays in recent memories.
 const GOAL_CHECKIN_MINUTES := 120  # With the chooser on, an open goal pauses for a "continue?" check this often.
 const CHOOSER_CONTINUE := "continue"  # The chooser option id that keeps the open goal going.
+var goal_checkin_minutes := GOAL_CHECKIN_MINUTES  # Set from the chooser settings.
+var goal_checkin_on_weather := true
 var chooser_checkins := false  # Set by the glade while the chooser is on and answering.
 var goal_checkin_due := {}  # resident id -> why the open goal is waiting for a chooser check-in
 var goal_checked_at := {}  # resident id -> world minute of the last check-in (not saved; defaults to the goal start)
@@ -741,9 +743,9 @@ func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> vo
 # only (hard ones abandon in _goal_interrupt): the sky changed since the last check, or a long while passed.
 func _goal_checkin_reason(actor: GladeResident, state: Dictionary) -> String:
 	var checked := int(goal_checked_at.get(actor.id, int(state.get("started", minute))))
-	if not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked:
+	if goal_checkin_on_weather and not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked:
 		return "the weather changed"
-	if minute - checked >= GOAL_CHECKIN_MINUTES:
+	if goal_checkin_minutes > 0 and minute - checked >= goal_checkin_minutes:
 		return "a while has passed"
 	return ""
 

@@ -21,7 +21,9 @@ const DEFAULTS := {
 	"chooser_enabled": false,
 	"chooser_url": "http://127.0.0.1:11440",
 	"chooser_sampling": 1,  # 0 always the most likely option, 1 draw from the calibrated probabilities
-	"chooser_interval": 3.0  # real seconds between chooser decisions (one resident per decision)
+	"chooser_interval": 3.0,  # real seconds between chooser decisions (one resident per decision)
+	"chooser_checkin_minutes": 120,  # game minutes before an open goal pauses for a "continue?" check (0 = never)
+	"chooser_checkin_weather": true  # an open goal also pauses for a check when the weather changes
 }
 # Added when the chooser has already decided: Qwen writes only the thought.
 const CHOSEN_NOTE := "\nSome residents carry chosen_action: the simulation has already chosen and started that activity for them. Do not choose for them; set their action to chosen_action.id and write the thought about doing it now, in their own voice."

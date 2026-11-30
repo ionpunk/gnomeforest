@@ -39,6 +39,8 @@ var chooser_enabled_field: CheckBox
 var chooser_url_field: LineEdit
 var chooser_sampling_field: OptionButton
 var chooser_interval_field: SpinBox
+var chooser_checkin_field: SpinBox
+var chooser_checkin_weather_field: CheckBox
 var brook_ambience_field: CheckBox
 var ambience_volume_field: HSlider
 var sfx_volume_field: HSlider
@@ -162,8 +164,19 @@ func build() -> void:
 	chooser_interval_field.step = 0.5
 	chooser_interval_field.suffix = "sec"
 	chooser_interval_field.tooltip_text = "Real seconds between chooser decisions. Each decision is for one waiting resident; residents in the middle of a goal are not asked."
+	chooser_checkin_field = SpinBox.new()
+	chooser_checkin_field.name = "ChooserCheckinField"
+	chooser_checkin_field.min_value = 0
+	chooser_checkin_field.max_value = 1440
+	chooser_checkin_field.step = 30
+	chooser_checkin_field.suffix = "min"
+	chooser_checkin_field.tooltip_text = "Game minutes before a resident in the middle of a goal pauses for a continue-or-change check. 0 never pauses on time."
+	chooser_checkin_weather_field = CheckBox.new()
+	chooser_checkin_weather_field.name = "ChooserCheckinWeatherField"
+	chooser_checkin_weather_field.text = "Weather check"
+	chooser_checkin_weather_field.tooltip_text = "A resident in the middle of a goal also pauses for a check when the weather changes."
 	var chooser_row := HBoxContainer.new()
-	for chooser_pair: Array in [["Fast chooser", chooser_enabled_field], ["Chooser URL", chooser_url_field], ["Chooser picks", chooser_sampling_field], ["Time between choices", chooser_interval_field]]:
+	for chooser_pair: Array in [["Fast chooser", chooser_enabled_field], ["Chooser URL", chooser_url_field], ["Chooser picks", chooser_sampling_field], ["Time between choices", chooser_interval_field], ["Goal check-in", chooser_checkin_field], ["On weather", chooser_checkin_weather_field]]:
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_setting(column, chooser_pair[0], chooser_pair[1])
@@ -215,6 +228,8 @@ func open() -> void:
 	chooser_url_field.text = str(values.get("chooser_url", GladeChooser.DEFAULT_URL))
 	chooser_sampling_field.select(clampi(int(values.get("chooser_sampling", 1)), 0, 1))
 	chooser_interval_field.value = clampf(float(values.get("chooser_interval", 3.0)), 0.5, 60.0)
+	chooser_checkin_field.value = clampi(int(values.get("chooser_checkin_minutes", 120)), 0, 1440)
+	chooser_checkin_weather_field.button_pressed = bool(values.get("chooser_checkin_weather", true))
 	brook_ambience_field.button_pressed = brook_ambience_enabled
 	ambience_volume_field.value = ambience_volume
 	sfx_volume_field.value = sfx_volume
@@ -292,6 +307,8 @@ func _update_mode_fields() -> void:
 	chooser_url_field.editable = chooser_on
 	chooser_sampling_field.disabled = not chooser_on
 	chooser_interval_field.editable = chooser_on
+	chooser_checkin_field.editable = chooser_on
+	chooser_checkin_weather_field.disabled = not chooser_on
 
 func _submit_settings() -> void:
 	if mode_field.selected != 0:
@@ -313,11 +330,14 @@ func _submit_settings() -> void:
 		"thinking_style": thinking_style_field.selected, "prompt_form": prompt_form_field.selected,
 		"request_concurrency": roundi(request_concurrency_field.value) if thinking_style_field.selected == 0 else int(brain.settings.get("request_concurrency", 1))}
 	chooser_interval_field.apply()
+	chooser_checkin_field.apply()
 	var chooser_url := chooser_url_field.text.strip_edges().rstrip("/")
 	values["chooser_enabled"] = chooser_enabled_field.button_pressed
 	values["chooser_url"] = chooser_url if not chooser_url.is_empty() else GladeChooser.DEFAULT_URL
 	values["chooser_sampling"] = chooser_sampling_field.selected
 	values["chooser_interval"] = clampf(chooser_interval_field.value, 0.5, 60.0)
+	values["chooser_checkin_minutes"] = clampi(roundi(chooser_checkin_field.value), 0, 1440)
+	values["chooser_checkin_weather"] = chooser_checkin_weather_field.button_pressed
 	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
 		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
 		return
