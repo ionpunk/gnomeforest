@@ -218,3 +218,7 @@ Kevin wanted dispersed homesteads, not one solid village block. The map sections
 ## Revision 2026-11-28 (second pass): spread across the map
 
 The dispersed layout still read as one village in the east corner, so Kevin asked for the homesteads to be spread across the whole map. Ashbark is now north between the Birch grove and Rocky Ridge, Quill stays in Fernlight Grove, Underhill is south-east beyond the Moonlit Clearing, Burrowes south-west by Dewmeadow, and only Mossback and Cobblestitch share the brook with the crossing green. Details in [village-layout.md](knowledge/village-layout.md).
+
+## Revision 2026-11-28 (third pass): the Rootfall commons, no village
+
+Kevin decided there is no central village. The homesteads stay dispersed as in the second pass, and "Lanternfold" names the scattered families, not a place. The redwood root-fall (`redwood_rootfall` in section I, previously a backdrop behind the village) becomes the shared gathering place, the **Rootfall commons**: a stone terrace for socialising, seating, a rain shelter and jar-lanterns lit after dusk (keeping the lantern theme). The root-fall art is very large, gnarly and mossy, at a scale that shows how small the gnomes are and how big the forest is; it is generated at its final size and never enlarged. The small crossing green from the first revision remains a minor shared spot. The setting text in [characters.md](characters.md) is updated to match; the art, placement and goal-ledger entries for the commons are still open in TODO.md.
