@@ -76,7 +76,7 @@ func _check_live_reply() -> bool:
 		"The carrots have put on another leaf. I'll check them again tomorrow.",
 		"The clearing smells faintly of rain.",
 		"The darkest berries are always the sweetest.",
-		"I remember how sweet the berries were last time."
+		"Berries from the patch were sweet before."
 	]
 	trace_recent.reverse()
 	hazel.restore_thought(trace_recent[0], trace_recent)

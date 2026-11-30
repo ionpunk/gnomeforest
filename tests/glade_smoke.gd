@@ -441,8 +441,8 @@ func _check_resident_panel(parent_directory: String, saved: Dictionary) -> void:
 		"the playable scene reopens the test profile in offline mode")
 	var grum_index: int = _idx(glade.world, "grum")
 	var expected := {
-		grum_index: "Sat with Fluffy at the meeting stump.\nI remember the carrot leaves being smaller last time I tended them.",
-		0: "Sat with Bramble at the meeting stump.\nI remember finding the tender clover here.",
+		grum_index: "Sat with Fluffy at the meeting stump.\nThe carrot leaves were small at the last tending.",
+		0: "Sat with Bramble at the meeting stump.\nThe clover bank had tender clover before.",
 		1: "No memories yet."
 	}
 	for i in [grum_index, 0, 1, grum_index]:
@@ -1581,8 +1581,9 @@ func _check_thought_history(parent_directory: String) -> void:
 		and not str(context.region).is_empty(),
 		"prompt context includes identity, personality, needs, location and real bonds")
 	check(context.recent_events.has("Sat with %s at the meeting stump." % legacy.cast[1].label)
-		and context.recent_events.has("I remember how sweet the berries were last time."),
-		"recent event context contains factual companion and food memories")
+		and legacy.recent_memories(fluffy).has("Berries from the patch were sweet before.")
+		and Array(context.recent_events) == Array(legacy.recent_memories(fluffy, true)),
+		"recent event context contains factual companion memories, and the food memory only in its window")
 	var owl: OwlResident
 	for actor: GladeResident in legacy.cast:
 		if actor is OwlResident:

@@ -225,16 +225,20 @@ const INVENTORY_ITEMS := {
 	"clover_sprig": preload("res://resources/items/clover_sprig.tres"),
 	"ridge_stone": preload("res://resources/items/ridge_stone.tres")
 }
+# What the resident last ate or worked on, as a plain fact (Kevin 2026-11-30: worded as ready-made
+# sentences they were copied into thoughts, "just like last time"). The prompt gets one only now and
+# then (RECOLLECTION_WINDOW); the journal always shows it.
 const ITEM_RECOLLECTIONS := {
-	"forage": "I remember how sweet the berries were last time.",
-	"graze": "I remember finding the tender clover here.",
-	"garden": "I remember the carrot leaves being smaller last time I tended them.",
-	"harvest": "I remember the sweet carrot I ate from my garden.",
-	"turnip_harvest": "I remember the tender turnip I grew in the autumn garden.",
-	"pond_feed": "I remember the little midges above the shallows.",
-	"mine_work": "I remember splitting a clean ridge stone at the mine.",
-	"lay_ridge_stone": "I remember fitting a ridge stone along the forest path."
+	"forage": "Berries from the patch were sweet before.",
+	"graze": "The clover bank had tender clover before.",
+	"garden": "The carrot leaves were small at the last tending.",
+	"harvest": "A carrot from the garden made a good meal.",
+	"turnip_harvest": "An autumn turnip from the garden was tender.",
+	"pond_feed": "Midges gather above the shallows.",
+	"mine_work": "A clean ridge stone split at the mine.",
+	"lay_ridge_stone": "A ridge stone was fitted along the forest path."
 }
+const RECOLLECTION_WINDOW := 180  # game minutes; the prompt carries the recollection in one window of three
 const SHARED_PATH_PROJECT_LOCATION := "the forest path"
 const MAX_NOTES := 24
 const MAX_EVENTS := 36
@@ -728,6 +732,7 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	var goal_id := str(verdict.get("goal", ""))
 	if goal_id.is_empty() or step_id.is_empty():
 		return
+	_mark_done(actor, goal_id)
 	var residents: Dictionary = goal_progress.residents
 	var state: Dictionary = residents.get(actor.id, {})
 	if str(state.get("goal", "")) != goal_id:
@@ -1000,6 +1005,34 @@ func _continue_option(actor: GladeResident) -> Dictionary:
 # the pick (GladeChooser.weigh), so a resident does not drop what it is doing for an option it barely
 # prefers. A switching cost for every continue, growing with the share of the goal already done.
 # PROPOSALS to tune in play.
+# Novelty weight (Kevin 2026-11-30, after a live session where no craft or talk was ever chosen):
+# a resident's own pursuits (crafts, talking with a named villager, personal and habitat goals) weigh
+# up to NOVELTY_MAX times more in the chooser's draw when not done for NOVELTY_MINUTES, and 1x right
+# after doing them. The chooser still decides; generic options keep weight 1. Not saved: a reopened
+# world starts every pursuit as fresh.
+const NOVELTY_MAX := 3.0
+const NOVELTY_MINUTES := 720
+var last_done_minute := {}  # resident id -> {action or goal id: game minute last started}
+
+func _mark_done(actor: GladeResident, id: String) -> void:
+	var done: Dictionary = last_done_minute.get(actor.id, {})
+	done[id] = minute
+	last_done_minute[actor.id] = done
+
+func _is_pursuit(id: String, kind: String) -> bool:
+	if kind == "goal":
+		return goal_ledger.goals.has(id) and str(goal_ledger.goals[id].get("category", "")) in ["personal", "habitat"]
+	return VILLAGER_CRAFTS.has(id) or id.begins_with(TALK_PREFIX) or id == "catch_mouse"
+
+func novelty_weight(actor: GladeResident, id: String, kind: String) -> float:
+	if not _is_pursuit(id, kind):
+		return 1.0
+	var done: Dictionary = last_done_minute.get(actor.id, {})
+	if not done.has(id):
+		return NOVELTY_MAX
+	var since := clampf(float(minute - int(done[id])) / NOVELTY_MINUTES, 0.0, 1.0)
+	return 1.0 + (NOVELTY_MAX - 1.0) * since
+
 const CONTINUE_SWITCH_COST := 1.5
 const CONTINUE_COMMITMENT_WEIGHT := 2.0
 
@@ -1016,7 +1049,7 @@ func chooser_options(actor: GladeResident, context: Dictionary) -> Array[Diction
 	var overrides := _goal_target_overrides(actor)
 	for action: Variant in context.get("offered_actions", []):
 		var id := str(action)
-		var option := {"id": id, "kind": "action", "label": id, "target": ""}
+		var option := {"id": id, "kind": "action", "label": id, "target": "", "weight": novelty_weight(actor, id, "action")}
 		if ACTIONS.has(id):
 			option.label = str(ACTIONS[id][1])
 			option.target = str(overrides.get(id, ACTIONS[id][0]))
@@ -1031,7 +1064,7 @@ func chooser_options(actor: GladeResident, context: Dictionary) -> Array[Diction
 		if not continuing.is_empty() and str(goal.id) == str(continuing.goal):
 			continue
 		options.append({"id": str(goal.id), "kind": "goal", "label": str(goal.label),
-			"detail": str(goal.get("description", ""))})
+			"detail": str(goal.get("description", "")), "weight": novelty_weight(actor, str(goal.id), "goal")})
 	return options
 
 func _chooser_reject(actor: GladeResident, outcome: Dictionary, reason: String) -> Dictionary:
@@ -1813,6 +1846,7 @@ func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 	return peer.id
 
 func _choose(actor: GladeResident, action: String) -> void:
+	_mark_done(actor, action)
 	if actor is POND_FISH:
 		if actor.choose_pond_action(action, minute):
 			record("Ripple caught a midge in the pond shallows.")
@@ -2642,12 +2676,13 @@ func activity(actor: GladeResident) -> String:
 		return "Resting in the deep forest nest"
 	return ACTIONS[actor.intent][1]
 
-func recent_memories(actor: GladeResident) -> Array[String]:
+func recent_memories(actor: GladeResident, for_prompt := false) -> Array[String]:
 	var memories: Array[String] = []
 	var companion := _remembered_companion(actor)
 	if not companion.is_empty():
 		memories.append("Sat with %s at the meeting stump." % companion)
-	if ITEM_RECOLLECTIONS.has(actor.last_item_action):
+	var recall_now := not for_prompt or posmod(hash(actor.id) + int(minute / RECOLLECTION_WINDOW), 3) == 0
+	if recall_now and ITEM_RECOLLECTIONS.has(actor.last_item_action):
 		memories.append(ITEM_RECOLLECTIONS[actor.last_item_action])
 	var project_memory := _shared_path_completion_memory(actor)
 	if not project_memory.is_empty():
@@ -3183,7 +3218,7 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"weather": WEATHER_CYCLE.weather_name(weather_cycle.weather_type),
 		"day": int(minute / DAY) + 1,
 		"recent_thoughts": actor.recent_thoughts(),
-		"recent_events": recent_memories(actor),
+		"recent_events": recent_memories(actor, true),
 		"visitor_disturbance": _visitor_disturbance_context(actor)
 	}
 
