@@ -28,6 +28,7 @@ func _actor(world: GladeWorld, id: String) -> GladeResident:
 	for actor: GladeResident in world.cast:
 		if actor.id == id:
 			return actor
+	check(false, "resident %s exists in the world" % id)
 	return null
 
 func _check_pure_rules() -> void:
@@ -56,41 +57,41 @@ func _check_pure_rules() -> void:
 	check(villagers_ok, "the ten villager trait proposals are complete integers 1-5")
 
 func _check_decay(world: GladeWorld) -> void:
-	var himp := _actor(world, "himp")
+	var hazel := _actor(world, "hazel")
 	var owl := _actor(world, "owl")
-	himp.trail.clear()
+	hazel.trail.clear()
 	owl.trail.clear()
-	himp.intent = "garden"
+	hazel.intent = "garden"
 	owl.intent = "forage"
-	himp.until = 0
+	hazel.until = 0
 	owl.until = 0
-	for actor: GladeResident in [himp, owl]:
+	for actor: GladeResident in [hazel, owl]:
 		actor.needs = {"thirst": 10.0, "fatigue": 10.0, "social": 10.0}
 	world.minute = 720  # noon: diurnal residents are in their active window, the owl is not
-	var before := himp.needs.duplicate()
+	var before := hazel.needs.duplicate()
 	for i in 60:
 		world.minute += 1
 		world.advance()
-	var himp_gain: float = himp.needs.fatigue - before.fatigue
+	var hazel_gain: float = hazel.needs.fatigue - before.fatigue
 	var owl_gain: float = owl.needs.fatigue - before.fatigue
-	check(himp.needs.thirst > before.thirst and himp.needs.social > before.social and himp_gain > 3.0,
+	check(hazel.needs.thirst > before.thirst and hazel.needs.social > before.social and hazel_gain > 3.0,
 		"thirst, social need and fatigue rise with game time")
-	check(owl_gain < himp_gain * 0.5, "the owl tires slowly at noon, on its nocturnal cycle")
+	check(owl_gain < hazel_gain * 0.5, "the owl tires slowly at noon, on its nocturnal cycle")
 	world.minute = 1200
 	var owl_before: float = owl.needs.fatigue
-	var himp_before: float = himp.needs.fatigue
+	var hazel_before: float = hazel.needs.fatigue
 	for i in 60:
 		world.minute += 1
 		world.advance()
-	check(owl.needs.fatigue - owl_before > himp.needs.fatigue - himp_before,
+	check(owl.needs.fatigue - owl_before > hazel.needs.fatigue - hazel_before,
 		"after dusk the owl tires faster than the diurnal gnome")
 	for i in 3000:
 		world.minute += 1
 		world.advance()
-	check(himp.needs.thirst <= 100.0 and himp.needs.fatigue <= 100.0 and himp.hunger <= 100.0,
+	check(hazel.needs.thirst <= 100.0 and hazel.needs.fatigue <= 100.0 and hazel.hunger <= 100.0,
 		"needs clamp at 100")
-	himp.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD * 0.5
-	var values := world.need_values(himp)
+	hazel.wanderlust_progress = WORLD.WANDERLUST_THRESHOLD * 0.5
+	var values := world.need_values(hazel)
 	check(is_equal_approx(float(values.wanderlust), 50.0) and values.keys().size() == 5,
 		"the wanderlust need reads the existing trip clock instead of a second counter")
 
@@ -103,9 +104,9 @@ func _check_relief(world: GladeWorld) -> void:
 	bramble.hunger = 0.0
 	world.advance()
 	check(bramble.needs.fatigue < 60.0, "resting lowers fatigue")
-	var himp := _actor(world, "himp")
+	var hazel := _actor(world, "hazel")
 	var pip := _actor(world, "pip")
-	for actor: GladeResident in [himp, pip]:
+	for actor: GladeResident in [hazel, pip]:
 		actor.trail.clear()
 		actor.intent = "social"
 		actor.until = world.minute + 30
@@ -113,39 +114,39 @@ func _check_relief(world: GladeWorld) -> void:
 		actor.needs.social = 70.0
 	world.last_social = world.minute - 100
 	world._check_social()
-	check(himp.needs.social < 30.0 and pip.needs.social < 30.0, "a shared visit at the stump eases social need")
+	check(hazel.needs.social < 30.0 and pip.needs.social < 30.0, "a shared visit at the stump eases social need")
 
 func _check_context(world: GladeWorld) -> void:
-	var himp := _actor(world, "himp")
-	himp.hunger = 50.0
-	himp.needs = {"thirst": 10.0, "fatigue": 30.0, "social": 10.0}
-	himp.wanderlust_progress = 0.0
+	var hazel := _actor(world, "hazel")
+	hazel.hunger = 50.0
+	hazel.needs = {"thirst": 10.0, "fatigue": 30.0, "social": 10.0}
+	hazel.wanderlust_progress = 0.0
 	var context := {}
 	for entry: Dictionary in world.perception(false):
-		if entry.id == "himp":
+		if entry.id == "hazel":
 			context = entry
 	check(context.needs.summary == "hungry, a bit tired" and int(context.needs.fatigue) == 30
 		and int(context.needs.hunger) == 50 and context.needs.has("hunger_level"),
 		"the model context lists needs compactly and keeps the hunger fields")
 	check(str(context.character.traits).contains("neuroticism 2/5")
-		and str(context.character.traits).contains("openness 4/5"), "the model context has a traits line")
-	var ledger_needs := world.need_values(himp)
+		and str(context.character.traits).contains("openness 5/5"), "the model context has a traits line")
+	var ledger_needs := world.need_values(hazel)
 	var vocabulary_ok := true
 	for need: String in ledger_needs:
 		vocabulary_ok = vocabulary_ok and need in ["hunger", "thirst", "fatigue", "wanderlust", "social"]
-	for trait_name: String in world.trait_ratings(himp):
+	for trait_name: String in world.trait_ratings(hazel):
 		vocabulary_ok = vocabulary_ok and trait_name in GladeResident.PROFILE_TRAITS
-	check(vocabulary_ok and ledger_needs.size() == 5 and world.trait_ratings(himp).size() == 6,
+	check(vocabulary_ok and ledger_needs.size() == 5 and world.trait_ratings(hazel).size() == 6,
 		"needs and traits come in the names and 0-100 / 1-5 shapes the goal ledger filter reads")
 
 func _check_persistence(world: GladeWorld, directory: String) -> void:
-	var himp := _actor(world, "himp")
-	himp.needs = {"thirst": 41.0, "fatigue": 52.0, "social": 63.0}
+	var hazel := _actor(world, "hazel")
+	hazel.needs = {"thirst": 41.0, "fatigue": 52.0, "social": 63.0}
 	check(world.persist(), "the world saves with the new needs")
 	var reopened: GladeWorld = WORLD.new()
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
-	var restored := _actor(reopened, "himp")
+	var restored := _actor(reopened, "hazel")
 	check(restored.needs.thirst >= 41.0 and restored.needs.fatigue >= 0.0 and restored.needs.social >= 63.0,
 		"saved needs come back after reopening (plus any offline catch-up)")
 	reopened.free()
@@ -167,13 +168,13 @@ func _check_legacy_and_panel(directory: String) -> void:
 	viewport.add_child(glade)
 	glade.world._interactive = false
 	await process_frame
-	var himp := _actor(glade.world, "himp")
-	check(himp.needs.thirst >= 0.0 and himp.needs.thirst <= 100.0 and himp.needs.has("fatigue")
-		and himp.needs.has("social"), "a legacy save loads with default needs")
-	glade._open_resident(0)
+	var hazel := _actor(glade.world, "hazel")
+	check(hazel.needs.thirst >= 0.0 and hazel.needs.thirst <= 100.0 and hazel.needs.has("fatigue")
+		and hazel.needs.has("social"), "a legacy save loads with default needs")
+	glade._open_resident(glade.world.cast.find(hazel))
 	glade.resident_tabs.current_tab = 0
-	himp.hunger = 30.0
-	himp.needs = {"thirst": 20.0, "fatigue": 80.0, "social": 40.0}
+	hazel.hunger = 30.0
+	hazel.needs = {"thirst": 20.0, "fatigue": 80.0, "social": 40.0}
 	glade._refresh()
 	await process_frame
 	await process_frame

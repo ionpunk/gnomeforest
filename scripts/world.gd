@@ -29,7 +29,7 @@ const RIDGE_CAIRN_INSPECT_RADIUS := 64.0
 const RIDGE_CAIRN_FACT := "Three small stones frame the walkable high-ground stand on the Rocky Ridge trail. The cairn is a marker, not a resource."
 const MINE_POSITION := Vector2(976, -272)
 const MINE_SIGHT_RADIUS := 60.0
-const MINE_FACT := "A timber-braced stone seam opens on the north spur of Rocky Ridge, where Himp can occasionally quarry ridge stone for the forest path."
+const MINE_FACT := "A timber-braced stone seam opens on the north spur of Rocky Ridge, where Grum can occasionally quarry ridge stone for the forest path."
 const FOREST_PEBBLE_DEFAULT_POSITION := Vector2(192, 104)
 const FOREST_PEBBLE_MOVE_RADIUS := 128.0
 const MOVABLE_ITEM_SIGHT_RADIUS := 128.0
@@ -1478,7 +1478,7 @@ func _arrive(actor: GladeResident) -> void:
 	var trace_action := ""
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest"]:
 		trace_action = _arrive_homestead_garden(actor, action)
-		action = "homestead_garden"  # handled here; Himp's own garden arms below do not apply
+		action = "homestead_garden"  # handled here by the homestead garden branch
 	match action:
 		"forage", "graze":
 			var food: String = FOOD[action]
@@ -1948,7 +1948,7 @@ func _unread_note_count(recipient := "") -> int:
 			count += 1
 	return count
 
-# Residents who can read a letter: the gnomes (Himp and the villagers). Animals cannot.
+# Residents who can read a letter: the gnome villagers. Animals cannot.
 func note_recipients() -> Array[GladeResident]:
 	var out: Array[GladeResident] = []
 	for actor in cast:

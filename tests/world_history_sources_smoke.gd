@@ -58,15 +58,16 @@ func _run_source_checks() -> void:
 	world.journal.directory = valid_directory
 
 	world.minute = 5 * DAY + 600
-	var himp: GladeResident = _resident(world, "himp")
+	var hazel: GladeResident = _resident(world, "hazel")
 	var pip: GladeResident = _resident(world, "pip")
-	for actor: GladeResident in [himp, pip]:
+	_check(hazel != null and pip != null, "the stump-meeting residents exist")
+	for actor: GladeResident in [hazel, pip]:
 		actor.spot = WORLD.LANDMARKS.stump
 		actor.position = actor.spot
 		actor.intent = "social"
 		actor.until = world.minute + 36
 		actor.trail.clear()
-	world.shared_path_project = {"pair": ["himp", "pip"], "first_meeting_day": 1,
+	world.shared_path_project = {"pair": ["hazel", "pip"], "first_meeting_day": 1,
 		"start_day": 2, "last_progress_day": 4, "stage": 2, "completion_day": -1}
 	world.last_social = -120
 	world._check_social()
@@ -75,7 +76,7 @@ func _run_source_checks() -> void:
 		and world.shared_path_project.completion_day == 5
 		and completion_records.size() == 1,
 		"the real stage-two-to-three meeting records one factual project completion")
-	_check(completion_records[0].resident_ids == ["himp", "pip"]
+	_check(completion_records[0].resident_ids == ["hazel", "pip"]
 		and completion_records[0].day == 5
 		and completion_records[0].subject_id == "forest_path"
 		and completion_records[0].value == 3,

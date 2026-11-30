@@ -6,19 +6,19 @@ Art: full-size concept art ("source of truth") is generated with `tools/biped_sh
 
 ## The setting these folk come from
 
-**Lanternfold** is a small gnome village in the hollow of an old redwood root-fall, half a day's walk down the brook from Himp's glade. Its houses are built into roots and stumps, and its paths are lit with jar-lanterns after dusk. Most of Lanternfold has heard of "the hermit of the mushroom hut" and none of them thinks of Himp as a hermit in a bad way: he is the quiet neighbour upstream who keeps a good garden and answers letters slowly. Lanternfold trades with the glade along the brook path and the Rocky Ridge track, so every villager has a real reason to turn up at Himp's meeting stump now and then. The village lives by three rules: mend what breaks, share what keeps, and leave the lanterns lit for whoever is still out.
+**Lanternfold** is a small gnome village in the hollow of an old redwood root-fall, half a day's walk down the brook from the glade. Its houses are built into roots and stumps, and its paths are lit with jar-lanterns after dusk. Most of Lanternfold has heard of the quiet glade upstream and thinks well of it. Lanternfold trades with the glade along the brook path and the Rocky Ridge track, so every villager has a real reason to turn up at the glade's meeting stump now and then. The village lives by three rules: mend what breaks, share what keeps, and leave the lanterns lit for whoever is still out.
 
-Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as neighbours of the village. Where a villager knows one, it is noted, and every such tie is optional.
+Existing residents (Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as neighbours of the village. Where a villager knows one, it is noted, and every such tie is optional.
 
 ## Adults
 
 ### Grum Ashbark: ridge miner (male, about 54)
 - **Look:** stout, bushy brown beard, leather cap with a small brass lamp, slate-blue work shirt, leather apron, heavy boots. Carries a pickaxe.
-- **Backstory:** Grum has worked the Rocky Ridge seam since he was a boy and knows every ring of stone on it by sound. He lost his wife Ilsa to a fever eleven winters ago and raised their son Pebble alone, which taught him to cook, braid hair for the one festival a year, and be gentle with big hands. He quarries the pale ridge stones that pave Lanternfold's paths and sets aside the best ones for any path project in the glade, because Himp once carried him home after a rockfall and never mentioned it again.
+- **Backstory:** Grum has worked the Rocky Ridge seam since he was a boy and knows every ring of stone on it by sound. He lost his wife Ilsa to a fever eleven winters ago and raised their son Pebble alone, which taught him to cook, braid hair for the one festival a year, and be gentle with big hands. He quarries the pale ridge stones that pave Lanternfold's paths and sets aside the best ones for any path project in the glade, out of habit and a long memory for who helped him after a rockfall.
 - **Wants:** to see Pebble choose his own trade, and to find the legendary "singing vein" his father talked about.
 - **Fears:** the ridge going quiet, meaning the seam running out. Also silence at the dinner table.
 - **Habits and voice:** up before light, back by dusk, hums when he works. Speaks slowly in short sentences and measures things in "hand-widths of stone". Distrusts clever talk but listens to it.
-- **Ties:** Pebble (son); Marigold (trades vegetables for ridge stone); Himp (debt of kindness); Alder (carries his letters to a far cousin).
+- **Ties:** Pebble (son); Marigold (trades vegetables for ridge stone); Alder (carries his letters to a far cousin).
 - **Secret:** he keeps Ilsa's thimble on a string inside his shirt.
 
 ### Alder Quill: post-keeper and scribe (male, about 38)
@@ -27,7 +27,7 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 - **Wants:** a letter from Sorrel that says when she is coming back. To write one story of his own that he does not hide.
 - **Fears:** misdelivered post, and being a bad guardian.
 - **Habits and voice:** precise and a little formal, apologises before he corrects anyone, loses his spectacles on his own head. Writes lists to calm down.
-- **Ties:** Fen (nephew and ward); Himp (their slow letters are the best part of his week); Wren (she sews his coat patches); Hazel (she tells him which stories are true).
+- **Ties:** Fen (nephew and ward); Wren (she sews his coat patches); Hazel (she tells him which stories are true).
 - **Secret:** he has written Fen a letter from his absent parents on every birthday and has not decided whether to give it to him.
 
 ### Tobias Mossback: ferryman of the far bank (male, about 81)
@@ -36,16 +36,16 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 - **Wants:** to cross the brook once more in a boat before he dies; to see the far bank in full flood bloom.
 - **Fears:** being forgotten, and cold water at his age.
 - **Habits and voice:** naps on the lookout bench with his hat over his face. Slow, rambling, kind, answers questions with a tide story. Gets the names of the young wrong on purpose.
-- **Ties:** Hazel (oldest friend); Pip (he feeds the rabbit crusts and swears he does not); Fen and Posy (he teaches them knots); Himp (nods at him across the water).
+- **Ties:** Hazel (oldest friend); Pip (he feeds the rabbit crusts and swears he does not); Fen and Posy (he teaches them knots).
 - **Secret:** the bottle letter is addressed to a gnome who has died.
 
 ### Marigold Burrowes: herbalist and gardener (female, about 40)
 - **Look:** plump and cheerful, rosy cheeks, wide straw hat with a flower band, lavender dress, cream apron with big pockets. Basket of herbs.
-- **Backstory:** Marigold grew up the elder daughter of Hazel and learned plant lore at her kitchen table: which leaf draws a fever, which root settles a stomach. Her husband Dill left for the coast to learn to build boats and wrote less each year, and she has stopped waiting on the porch for him. She runs the village physic garden and trades remedies for what Lanternfold has, and trades seedlings with Himp's garden, which she quietly admires.
+- **Backstory:** Marigold grew up the elder daughter of Hazel and learned plant lore at her kitchen table: which leaf draws a fever, which root settles a stomach. Her husband Dill left for the coast to learn to build boats and wrote less each year, and she has stopped waiting on the porch for him. She runs the village physic garden and trades remedies for what Lanternfold has, and trades seedlings with the other villagers, which she quietly enjoys.
 - **Wants:** a garden that blooms through all four seasons. For Posy to grow up unafraid of dirt.
 - **Fears:** a blight that she cannot name, and turning into her mother before she has the stories to match.
 - **Habits and voice:** talks to plants and people in the same warm voice. Gives advice with a little tea in it. Hands people something before they have asked.
-- **Ties:** Posy (daughter); Hazel (mother); Wren (sister); Grum (friendly, mutual regard she pretends not to notice); Himp (seed swaps); Pip (clover for the clover patch).
+- **Ties:** Posy (daughter); Hazel (mother); Wren (sister); Grum (friendly, mutual regard she pretends not to notice); Pip (clover for the clover patch).
 - **Secret:** she has pressed one flower from every garden she ever lost in a book she does not show anyone.
 
 ### Wren Cobblestitch: tailor and quilt-maker (female, about 36)
@@ -63,7 +63,7 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 - **Wants:** to hear every villager's true story once. To be around when Juni says her first long sentence.
 - **Fears:** the day she forgets a story, and the stump gatherings fading with her.
 - **Habits and voice:** tells stories sideways, in rounds, with the ending withheld. Corrects pronunciation. Holds a child's hand without asking. Naps through meetings and wakes to settle them.
-- **Ties:** Marigold, Wren (daughters); Posy, Juni (granddaughters); Tobias (oldest friend, they trade lies); Alder (reads her letters aloud when her eyes tire); Himp (invited him to the stump twice).
+- **Ties:** Marigold, Wren (daughters); Posy, Juni (granddaughters); Tobias (oldest friend, they trade lies); Alder (reads her letters aloud when her eyes tire).
 - **Secret:** the Singing Vein story is real. Her husband found it, and she knows where.
 
 ## Children
@@ -75,7 +75,7 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 - **Fears:** the dark in the tunnel and his father seeing that he is afraid of it.
 - **Voice:** earnest, factual, announces stone facts mid-conversation. Calls everybody "boss".
 - **Ties:** Grum; Posy (they trade stones for flowers); Fen (best friend, bad influence); Hazel (his favourite story is the Singing Vein).
-- **Secret:** he has hidden the smoothest stone under his bed, meant for Himp.
+- **Secret:** he has hidden the smoothest stone under his bed, meant for a friend he has not chosen yet.
 
 ### Fen Quill (boy, about 7)
 - **Look:** messy blond hair, green acorn-cap hat, cream shirt with muddy knees, olive shorts, oversized wellington boots. Always holding a small wooden stick.
@@ -92,7 +92,7 @@ Existing residents (Himp, Pip, Bramble, Rowan, Scratchy, Wolfy) are treated as n
 - **Wants:** to grow the first flower anyone has seen bloom in the deep winter. To be taken seriously by Grum.
 - **Fears:** weeds she cannot identify. Being the last to be picked for games.
 - **Voice:** organised, sweetly bossy, narrates her own tasks aloud.
-- **Ties:** Marigold (mother); Hazel (grandmother); Juni (cousin, she looks after her); Pebble, Fen (friends, plan-makers); Himp (his garden is her model).
+- **Ties:** Marigold (mother); Hazel (grandmother); Juni (cousin, she looks after her); Pebble, Fen (friends, plan-makers).
 - **Secret:** she has a notebook of every plant that died and why.
 
 ### Juni Cobblestitch (girl, about 6)
