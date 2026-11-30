@@ -110,3 +110,7 @@ The selected sprites were inspected at native 64 × 64 and in `.development/gnom
 ## Shore art and unique logs (2026-11-30)
 
 `art/water/bank/<kind>/` and `art/props/logs/`, `art/props/log_piles/`: generated locally with `SpriteGenerator/spritegen.cmd` (ComfyUI 0.46.0, SDXL Base 1.0 + Pixel Art XL LoRA), prepared only by the approved steps (colour key, whole-image downsample, speck removal, edge matting), never enlarged. Each file keeps its batch id in its name; the batch folder `.development/sprite-generator/<batch>/batch.json` holds the prompt, negative prompt and seed. Each sprite is placed once in the world (Kevin: never the same sprite twice).
+
+## Root-fall commons (2026-11-30)
+
+`art/props/rootfall/`: `batch-602vaezk-02.png` came from `SpriteGenerator/spritegen.cmd` (batch record in `.development/sprite-generator/`). `ref-P1-s1.png`, `ref-P1-s2.png` and `ref-P7-s1.png` (Kevin's picks) were redrawn from public-domain and CC0 reference photos (listed in [THIRD-PARTY.md](../docs/THIRD-PARTY.md)) by Qwen Image Edit 2511 Q4 GGUF with the Lightning 4-step LoRA, via `tools/biped_sheets/rootfall_from_refs.py`. The 1152 × 768 source had its flat grey background colour-keyed (sampled from the corners, tolerance 24), was downsampled whole to 192 × 128 with `tools/prepare_comfyui_sprite.py`, and had isolated specks removed. Nothing was enlarged. `ref-P1-s2.png` touches the top edge, so the stump is cut off there; Kevin chose it anyway. Right-click on the root-fall in game to switch between them.

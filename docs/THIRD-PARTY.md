@@ -31,3 +31,5 @@ Downloaded with Kevin's OK from Wikimedia Commons as references for generating t
 | P13 | [Six men, one woman pose on large uprooted redwood.jpg](https://commons.wikimedia.org/wiki/File:Six_men,_one_woman_pose_on_large_uprooted_redwood.jpg) | Augustus William Ericson | Public domain |
 | P1 | [Moss-covered tree roots.jpg](https://commons.wikimedia.org/wiki/File:Moss-covered_tree_roots.jpg) | Mar Mkrtchyan | CC0 |
 | P7 | [Valley of the Giants (49838874061).jpg](https://commons.wikimedia.org/wiki/File:Valley_of_the_Giants_(49838874061).jpg) | BLM Oregon &amp; Washington | Public domain |
+
+Adopted (Kevin 2026-11-30): `art/props/rootfall/ref-P1-s1.png` and `ref-P1-s2.png` (from P1, CC0) and `ref-P7-s1.png` (from P7, public domain), redrawn by Qwen Image Edit 2511 with `tools/biped_sheets/rootfall_from_refs.py` (seed 1 or 2), then colour-keyed and downsampled whole to 192×128. No attribution is required for these.
