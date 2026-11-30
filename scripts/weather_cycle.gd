@@ -2,7 +2,7 @@ class_name GladeWeatherCycle
 extends Node2D
 
 const TERRAIN := preload("res://scripts/glade_terrain.gd")
-const POND := preload("res://scripts/glade_pond.gd")
+const WATER := preload("res://scripts/glade_water.gd")
 const WEATHER_ART := preload("res://art/weather.png")
 const MINUTES_PER_DAY := 1440
 const TRANSITION_MINUTES := 30
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func rain_surface_at(point: Vector2) -> Dictionary:
 	var candidates: Array[Dictionary] = []
-	if POND.contains_water(point):
+	if WATER.contains_water(point):
 		candidates.append({"type": RainSurface.POND_WATER, "height": POND_WATER_HEIGHT})
 	return highest_rain_surface(candidates)
 

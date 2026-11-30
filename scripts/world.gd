@@ -485,6 +485,7 @@ func _build_grid() -> void:
 	var route_tiles: Dictionary = {}
 	var routes: Array = GLADE_TERRAIN.all_routes()
 	var village_water: Dictionary = GLADE_TERRAIN.VILLAGE.water_cells()
+	var water_crossings: Dictionary = GLADE_TERRAIN.water_crossing_cells()
 	for route: Array in routes:
 		for tile: Vector2i in route:
 			route_tiles[tile] = true
@@ -496,7 +497,7 @@ func _build_grid() -> void:
 			var tile := Vector2i(floori(point.x / GLADE_TERRAIN.TILE_SIZE), floori(point.y / GLADE_TERRAIN.TILE_SIZE))
 			var open_trail: bool = route_tiles.has(tile)
 			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
-			var pond_water := GLADE_TERRAIN.POND.contains_water(point)
+			var pond_water := GLADE_TERRAIN.WATER.contains_water(point) and not water_crossings.has(tile)
 			var open_ground: bool = GLADE_TERRAIN.VILLAGE.is_open(tile)
 			var blocked := (clearing > 1.0 and not open_trail and not open_ground) 				or (water < 1.1 and not bridge_approach) or pond_water or village_water.has(tile)
 			map_grid.set_point_solid(Vector2i(x, y), blocked)
@@ -2832,15 +2833,16 @@ func _awareness_water() -> Array[Dictionary]:
 	var sightings: Array[Dictionary] = []
 	var brook := terrain.get_node("Brook") as TileMapLayer
 	for cell: Vector2i in brook.get_used_cells():
+		var centre := Vector2(cell * GLADE_TERRAIN.TILE_SIZE) + Vector2.ONE * GLADE_TERRAIN.TILE_SIZE * 0.5
+		var rapids := GLADE_TERRAIN.WATER.kind_at(centre) == GLADE_TERRAIN.WATER.Kind.RAPIDS
 		sightings.append({"kind": &"water", "pos": _awareness_cell_position(brook, cell),
-			"name": "brook water"})
-	var pond := terrain.get_node("Pond") as Sprite2D
+			"name": "river rapids" if rapids else "brook water"})
 	var step := int(GLADE_TERRAIN.TILE_SIZE)
 	var bounds := GLADE_TERRAIN.POND.ART_BOUNDS
 	for x in range(0, bounds.size.x, step):
 		for y in range(0, bounds.size.y, step):
 			sightings.append({"kind": &"water", "name": "pond water",
-				"pos": to_local(pond.to_global(Vector2(x, y) + Vector2(step, step) / 2.0))})
+				"pos": to_local(terrain.to_global(Vector2(bounds.position + Vector2i(x, y)) + Vector2(step, step) / 2.0))})
 	return sightings
 
 func _awareness_wildlife() -> Array[Dictionary]:

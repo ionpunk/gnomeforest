@@ -162,7 +162,7 @@ func _sighting_marker_position(sighting: Dictionary, inner: Rect2) -> Vector2:
 func _region_polygon(region_id: String, inner: Rect2) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if region_id == "pond":
-		for point: Vector2 in TERRAIN.POND.OUTLINE:
+		for point: Vector2 in TERRAIN.POND.outline():
 			points.append(_map_point(point, TERRAIN.WORLD_BOUNDS, inner))
 	elif REGION_LAYOUT.has(region_id):
 		for tile: Vector2 in REGION_LAYOUT[region_id].outline:

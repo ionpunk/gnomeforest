@@ -18,6 +18,8 @@ const ROUTE_PROPS := preload("res://scripts/glade_route_props.gd")
 const VILLAGE := preload("res://scripts/glade_village.gd")
 const PROP_FEEDBACK := preload("res://scripts/glade_prop_feedback.gd")
 const POND := preload("res://scripts/glade_pond.gd")
+const WATER := preload("res://scripts/glade_water.gd")
+const WATER_LAYER := preload("res://scripts/glade_water_layer.gd")
 const TALL_GRASS := preload("res://scripts/tall_grass.gd")
 const RESIDENT_TRACE_LAYER := preload("res://scripts/resident_trace_layer.gd")
 const DAYLIGHT_CAST_LAYER := preload("res://scripts/daylight_cast_layer.gd")
@@ -372,12 +374,13 @@ func _ready() -> void:
 	all_trails.append_array(EXTRA_TRAILS)
 	all_trails.append_array(VILLAGE.lane_routes())
 	_paint_routes(trails, all_trails, 1)
-	_paint_routes(brook, [BROOK, _village_brook_route()], 2)
-	brook.erase_cell(BRIDGE_CELL)
-	var village_water := VILLAGE.water_cells()
-	for cell: Vector2i in _village_brook_route():
-		if not village_water.has(cell):
-			brook.erase_cell(cell)
+	# The Brook layer is logical only: the cells mostly covered by river water, so scenery keeps
+	# off them. The water itself is drawn by the baked water layer (glade_water.gd).
+	_paint_brook_cells(brook)
+	brook.visible = false
+	var water := WATER_LAYER.new()
+	water.name = "Water"
+	add_child(water)
 	daylight_shadow = Sprite2D.new()
 	daylight_shadow.name = "VeteranTreeDaylightShadow"
 	daylight_shadow.hide()
@@ -412,14 +415,6 @@ func _ready() -> void:
 	prop_feedback.name = "PropFeedback"
 	add_child(prop_feedback)
 	prop_feedback.initialize(floor_details, old_growth)
-	var pond := Sprite2D.new()
-	pond.name = "Pond"
-	pond.texture = POND.texture()
-	pond.centered = false
-	pond.position = Vector2(POND.ART_BOUNDS.position)
-	pond.z_index = 1
-	pond.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(pond)
 	var pond_bank := _add_layer("PondBankPlantsAndStones")
 	pond_bank.z_index = 2
 	for cell: Vector2i in POND_BANK_PROPS:
@@ -780,6 +775,24 @@ func _paint_floor(
 				layer.set_cell(cell, 0, Vector2i(6 + (variation >> 5) % 4, 8 + (variation >> 7) % 2))
 			else:
 				layer.set_cell(cell, 1, Vector2i((variation >> 4) % LOCAL_PROP_COUNT, LOCAL_PROPS_ROW))
+
+# Cells where walking crosses water: fords and bridges over the rivers, the west bridge and its
+# approach, and walkable village props (ferry dock, village bridge).
+static func water_crossing_cells() -> Dictionary:
+	var cells := WATER.crossing_cells()
+	for x in range(10, 13):
+		cells[Vector2i(x, BRIDGE_CELL.y)] = true
+	for placement: Dictionary in VILLAGE.data().get("placements", []):
+		if bool(VILLAGE.data().sprites[placement.sprite].walkable):
+			for cell: Vector2i in VILLAGE.footprint_cells(placement):
+				cells[cell] = true
+	return cells
+
+func _paint_brook_cells(brook: TileMapLayer) -> void:
+	var walkable := water_crossing_cells()
+	for cell: Vector2i in WATER.brook_cells():
+		if not walkable.has(cell):
+			brook.set_cell(cell, 0, Vector2i(15, 2))
 
 func _village_brook_route() -> Array[Vector2i]:
 	var route: Array[Vector2i] = []

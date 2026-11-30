@@ -4,6 +4,7 @@ const WORLD := preload("res://scripts/world.gd")
 const MAP := preload("res://scripts/glade_minimap.gd")
 const TERRAIN := preload("res://scripts/glade_terrain.gd")
 const POND := preload("res://scripts/glade_pond.gd")
+const WATER := preload("res://scripts/glade_water.gd")
 
 var failed := 0
 
@@ -20,11 +21,10 @@ func _check_pond() -> bool:
 	var world := WORLD.new()
 	root.add_child(world)
 	world.open_world(directory, false)
-	var pond := world.get_node("Terrain/Pond") as Sprite2D
-	var art := pond.texture.get_image()
-	check(art.get_size() == POND.ART_BOUNDS.size and pond.position == Vector2(POND.ART_BOUNDS.position)
-		and art.get_size().x > 2 * 96 and art.get_size().y > 2 * 80,
-		"the world draws a substantially expanded pixel pond at its shoreline coordinates")
+	var water := world.get_node("Terrain/Water")
+	check(water != null and water.frames.size() == WATER.FRAME_COUNT
+		and POND.ART_BOUNDS.size.x > 2 * 96 and POND.ART_BOUNDS.size.y > 2 * 80,
+		"the world draws the baked, substantially expanded pond")
 	check(POND.contains_water(Vector2(824, -16)) and not POND.contains_water(Vector2(704, -16))
 		and POND.contains_water(Vector2(944, 56)) and not POND.contains_water(Vector2(944, 120)),
 		"the expanded water has irregular north and east banks")
@@ -33,14 +33,13 @@ func _check_pond() -> bool:
 		and props.get_cell_atlas_coords(Vector2i(21, 2)) == Vector2i(3, 6)
 		and props.get_cell_atlas_coords(Vector2i(23, 4)) == Vector2i(12, 6),
 		"the shoreline reuses cattails, ferns, and flat mossy slabs")
-	var pad_sample := Vector2i(740, 53) - POND.ART_BOUNDS.position
-	check(art.get_pixelv(pad_sample).is_equal_approx(POND.LILY_EDGE), "lily leaves are painted on the water")
+	check(WATER.kind_at(Vector2(824, 60)) == WATER.Kind.POND, "the baked mask marks the pond as pond water")
 	var water_cells := 0
 	var open_water_cells := 0
 	for y in range(-4, 20):
 		for x in range(87, 122):
 			var world_point := Vector2(x, y) * world.map_grid.cell_size
-			if POND.contains_water(world_point):
+			if WATER.contains_water(world_point):
 				water_cells += 1
 				if not world.map_grid.is_point_solid(Vector2i(x, y)):
 					open_water_cells += 1
@@ -61,7 +60,7 @@ func _check_pond() -> bool:
 	var outline := map._region_polygon("pond", inner)
 	var inlet := map._map_point(Vector2(944, 56), TERRAIN.WORLD_BOUNDS, inner)
 	var shore := map._map_point(east_shore, TERRAIN.WORLD_BOUNDS, inner)
-	check(outline.size() == POND.OUTLINE.size() and Geometry2D.is_point_in_polygon(inlet, outline)
+	check(outline.size() == POND.outline().size() and Geometry2D.is_point_in_polygon(inlet, outline)
 		and not Geometry2D.is_point_in_polygon(shore, outline), "the minimap shows the expanded water without swallowing the bank")
 	map.free()
 	var resident := world.cast[0]
@@ -85,7 +84,7 @@ func _check_pond() -> bool:
 
 func _avoids_water(path: PackedVector2Array) -> bool:
 	for point in path:
-		if POND.contains_water(point):
+		if WATER.contains_water(point):
 			return false
 	return true
 

@@ -1411,12 +1411,12 @@ func _check_pond(parent_directory: String) -> void:
 	root.add_child(world)
 	world.open_world(directory, false)
 	var trails := world.get_node("Terrain/Trails") as TileMapLayer
-	var pond := world.get_node("Terrain/Pond") as Sprite2D
+	var water := world.get_node("Terrain/Water")
 	check(trails.get_cell_tile_data(Vector2i(16, 6)) != null
 		and trails.get_cell_tile_data(Vector2i(21, 4)) != null, "pond trail joins the existing far-bank route")
 	var pond_shape := GladeWorld.GLADE_TERRAIN.POND
-	check(pond.texture != null and pond.texture.get_size() == Vector2(pond_shape.ART_BOUNDS.size)
-		and pond_shape.OUTLINE.size() > 4 and pond_shape.ART_BOUNDS.size.x > 192,
+	check(water != null and not water.frames.is_empty() and not water.chunks.is_empty()
+		and pond_shape.outline().size() > 4 and pond_shape.ART_BOUNDS.size.x > 192,
 		"the expanded, irregular pixel pond is visible beside the trail")
 	var shore := Vector2(688, 144)
 	var path := world.map_grid.get_point_path(world._cell(world.cast[0].spot), world._cell(shore))

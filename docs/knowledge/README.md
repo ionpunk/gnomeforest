@@ -29,6 +29,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Needs and traits](needs-and-traits.md): five needs and Big Five traits as data, proposed decay table, trait values, context and ledger shapes.
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
 - [Village layout and placeholders](village-layout.md): Lanternfold and Dewmeadow manifest, coloured footprint placeholders, art swap-in, open areas, gotchas.
+- [Water renderer](water-renderer.md): pond and rivers baked from a mask into animated chunks; fords, bridges, the logical Brook layer, re-bake rule.
 - [Scenery depth and weather impacts](scenery-depth.md): proposed feet-based sorting, foreground fades, and impact surfaces.
 - [Situational awareness](situational-awareness.md): the compact surroundings summary residents' thoughts receive, and how to add new kinds.
 - [Local animation experiments](animation-experiments.md): which local generation routes produced walk sheets, with settings and results.
