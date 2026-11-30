@@ -14,7 +14,7 @@ Recorded 2026-11-30. Kevin's call the same day, after the pond prototype: keep t
 ## Bank art (2026-11-30)
 
 - The bake picks shore spots (`bank` in `water_chunks.json`): at most one per 28 px grid square, on dry land 1 to 1.5 px from the water, never on a trail, crossing or village prop cell. Kind by the nearest water: pond banks get roots, root tangles, reeds, ferns and stones; rapids mostly stones and ferns; calm rivers are sparser (about half the spots stay bare).
-- `glade_water_layer.gd` draws every PNG in `art/water/bank/<kind>/` (Kevin's picks) at those spots, bottom-centred 2 px into the water, sorted by their bottom edge; roots and tangles mirror to face the water. A kind with no art is skipped, so the bank stays the thin code-drawn wet edge until art is picked.
+- `glade_water_layer.gd` draws the PNGs in `art/water/bank/<kind>/` at those spots, bottom-centred 2 px into the water, sorted by their bottom edge; roots and tangles mirror to face the water. **Each sprite is used once** (Kevin 2026-11-30: never the same sprite twice): spots take the next unused art of their kind, pond spots first, then rapids, then streams; spots beyond the art stay bare. Grow the art, not the reuse.
 - Bank art is decoration only: walking ignores it.
 
 ## Gotchas

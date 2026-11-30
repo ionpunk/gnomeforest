@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _load_bank() -> void:
 	var art := {}
+	var used_counts := {}
 	for spot: Array in WATER.index().get("bank", []):
 		var kind := str(spot[0])
 		if not art.has(kind):
@@ -36,7 +37,13 @@ func _load_bank() -> void:
 			continue
 		var x := int(spot[1])
 		var y := int(spot[2])
-		var texture: Texture2D = choices[absi(hash(Vector2i(x, y))) % choices.size()]
+		# Kevin 2026-11-30: never the same sprite twice. Each spot takes the next unused art of its
+		# kind; once a kind runs out, its remaining spots stay bare.
+		var used: int = used_counts.get(kind, 0)
+		if used >= choices.size():
+			continue
+		used_counts[kind] = used + 1
+		var texture: Texture2D = choices[used]
 		var size := texture.get_size()
 		var flip := kind in ["roots", "tangle"] and int(spot[3]) < 0
 		bank.append([texture, Vector2(x - floori(size.x / 2.0), y + 2 - size.y), flip])

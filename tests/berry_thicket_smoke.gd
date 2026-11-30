@@ -75,9 +75,9 @@ func _check_thicket() -> void:
 		bushes_valid = bushes_valid and trails.get_cell_source_id(cell) < 0
 	check(bushes_valid, "existing berry-bush atlas tiles dress clear ground inside the thicket")
 	var log_cell := TERRAIN.BERRY_THICKET_LOG
-	check(floor_details.get_cell_atlas_coords(log_cell) == Vector2i(10, 8)
-		and floor_details.get_cell_atlas_coords(log_cell + Vector2i.RIGHT) == Vector2i(11, 8),
-		"the log-seat landmark reuses both authored forest log tiles")
+	check(_has_unique_log(floor_details.get_parent(), log_cell) or (floor_details.get_cell_atlas_coords(log_cell) == Vector2i(10, 8)
+		and floor_details.get_cell_atlas_coords(log_cell + Vector2i.RIGHT) == Vector2i(11, 8)),
+		"the log-seat landmark has a log (its own generated sprite, or the atlas log tiles)")
 
 	var destination: Vector2 = TERRAIN.BERRY_THICKET_LANDMARK
 	var path := world.map_grid.get_point_path(world._cell(WORLD.LANDMARKS.home), world._cell(destination))
@@ -149,3 +149,9 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func _has_unique_log(terrain_node: Node, cell: Vector2i) -> bool:
+	for log_prop: Dictionary in terrain_node.log_props:
+		if log_prop.cell == cell:
+			return true
+	return false

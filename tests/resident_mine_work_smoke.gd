@@ -44,9 +44,9 @@ func _check_mine_discovery_and_route() -> void:
 	_check(route_clear and WORLD.LANDMARKS.mine == TERRAIN.MINE_LANDMARK
 		and terrain.region_name_at(WORLD.LANDMARKS.mine) == "Rocky Ridge",
 		"the connected Rocky Ridge mine spur is dry, clear, walkable, and geographically separate from the river and pond")
-	_check(floor_details.get_cell_source_id(TERRAIN.MINE_TIMBER_ORIGIN) == 0
+	_check((_has_unique_log(floor_details.get_parent(), TERRAIN.MINE_TIMBER_ORIGIN) or (floor_details.get_cell_source_id(TERRAIN.MINE_TIMBER_ORIGIN) == 0
 		and floor_details.get_cell_atlas_coords(TERRAIN.MINE_TIMBER_ORIGIN) == Vector2i(10, 8)
-		and floor_details.get_cell_atlas_coords(TERRAIN.MINE_TIMBER_ORIGIN + Vector2i.RIGHT) == Vector2i(11, 8)
+		and floor_details.get_cell_atlas_coords(TERRAIN.MINE_TIMBER_ORIGIN + Vector2i.RIGHT) == Vector2i(11, 8)))
 		and floor_details.get_cell_source_id(Vector2i(29, -10)) == 1
 		and floor_details.get_cell_source_id(Vector2i(31, -9)) == 1,
 		"the mine head uses existing timber and slate-stone atlas props at native scale")
@@ -336,3 +336,9 @@ func _check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func _has_unique_log(terrain_node: Node, cell: Vector2i) -> bool:
+	for log_prop: Dictionary in terrain_node.log_props:
+		if log_prop.cell == cell:
+			return true
+	return false

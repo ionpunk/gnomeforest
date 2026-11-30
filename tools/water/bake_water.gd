@@ -428,7 +428,7 @@ func _write() -> void:
 	print("%d chunks, atlas %s" % [chunks.size(), atlas_size])
 
 # Spots along the shore for the generated bank art (Kevin 2026-11-30: roots, stones, ferns, reeds as
-# spritegen art over the code-drawn water). One spot per 28 px grid square at most, on dry land right
+# spritegen art over the code-drawn water). One spot per 34 px grid square at most, on dry land right
 # at the water's edge, never on a trail, crossing or village prop. Each spot: [kind, x, y, water_side]
 # where water_side is -1 when the water lies to the left (the art flips to face it), else 1.
 func _bank_spots() -> Array:
@@ -442,7 +442,7 @@ func _bank_spots() -> Array:
 		for cell: Vector2i in TERRAIN.VILLAGE.footprint_cells(placement):
 			blocked[cell] = true
 	var spots: Array = []
-	var step := 28
+	var step := 34
 	for gy in range(0, size.y, step):
 		for gx in range(0, size.x, step):
 			var best := -1
@@ -475,7 +475,12 @@ func _bank_spots() -> Array:
 					kind_name = "" if roll < 0.45 else "reeds" if roll < 0.6 else "ferns" if roll < 0.75 						else "roots" if roll < 0.88 else "stones"
 			if kind_name.is_empty():
 				continue
-			spots.append([kind_name, world.x, world.y, -1 if water_dir.x < 0.0 else 1])
+			spots.append([kind_name, world.x, world.y, -1 if water_dir.x < 0.0 else 1, water_kind])
+	# The pond first, then the rapids, then the calm streams: art runs out in that order, because
+	# each sprite is used only once (Kevin 2026-11-30).
+	var order := {WATER.Kind.POND: 0, WATER.Kind.RAPIDS: 1, WATER.Kind.CALM: 2}
+	spots.sort_custom(func(a: Array, b: Array) -> bool:
+		return order[a[4]] < order[b[4]] if a[4] != b[4] else (a[2] < b[2] if a[2] != b[2] else a[1] < b[1]))
 	return spots
 
 func _nearest_water_kind(p: Vector2i) -> int:

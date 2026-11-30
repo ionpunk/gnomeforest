@@ -48,10 +48,10 @@ func _check_hollow() -> void:
 			trail_clear = trail_clear and not world.map_grid.is_point_solid(world._cell(center))
 	check(trail_clear, "the winding entry and side loop join the deep forest and stay clear and walkable")
 	var log_cell := TERRAIN.MUSHROOM_HOLLOW_LOG
-	check(floor_details.get_cell_source_id(log_cell) == 0
+	check(_has_unique_log(floor_details.get_parent(), log_cell) or (floor_details.get_cell_source_id(log_cell) == 0
 		and floor_details.get_cell_atlas_coords(log_cell) == Vector2i(10, 8)
-		and floor_details.get_cell_atlas_coords(log_cell + Vector2i.RIGHT) == Vector2i(11, 8),
-		"the hollow’s log-seat landmark reuses both authored log atlas tiles")
+		and floor_details.get_cell_atlas_coords(log_cell + Vector2i.RIGHT) == Vector2i(11, 8)),
+		"the hollow’s log-seat landmark has a log (its own sprite, or the atlas log tiles)")
 	var mushroom_count := 0
 	var hollow_mushroom_keys: Array[String] = []
 	for cell: Vector2i in TERRAIN.MUSHROOM_HOLLOW_PROPS:
@@ -101,3 +101,9 @@ func check(condition: bool, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL " + label)
+
+func _has_unique_log(terrain_node: Node, cell: Vector2i) -> bool:
+	for log_prop: Dictionary in terrain_node.log_props:
+		if log_prop.cell == cell:
+			return true
+	return false

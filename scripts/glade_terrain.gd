@@ -446,6 +446,7 @@ func _ready() -> void:
 	var route_props := ROUTE_PROPS.new()
 	route_props.name = "BridgeAndLookout"
 	add_child(route_props)
+	_give_logs_unique_art()
 	_build_static_daylight_casts()
 
 	var canopy_light := Sprite2D.new()
@@ -867,7 +868,67 @@ func _append_old_growth_obstacles(obstacles: Array[Rect2]) -> void:
 	for cell: Vector2i in old_growth.get_used_cells():
 		obstacles.append(_tile_footprint(cell))
 
+# Logs pile reskin (#221) and Kevin 2026-11-30: never the same sprite twice. Every 2-cell log stamp
+# (the hollow-log atlas tiles in ForestFloor and OldGrowth) is replaced by its own generated sprite
+# from art/props/logs/ (the mine timber by one from art/props/log_piles/), placed at the same cells
+# with the same footprint, collision and cast. A placement beyond the available art keeps its tile.
+const LOG_ART_DIRS := {"logs": "res://art/props/logs/", "log_piles": "res://art/props/log_piles/"}
+const LOG_ATLAS_LEFT: Array[Vector2i] = [Vector2i(10, 8), Vector2i(12, 8)]
+var log_props: Array[Dictionary] = []  # {cell, layer, texture, solid_clearance}
+
+func _give_logs_unique_art() -> void:
+	var art := {}
+	for kind: String in LOG_ART_DIRS:
+		art[kind] = []
+		var directory := DirAccess.open(LOG_ART_DIRS[kind])
+		if directory == null:
+			continue
+		var names: Array = []
+		for file_name in directory.get_files():
+			if file_name.ends_with(".png"):
+				names.append(file_name)
+		names.sort()
+		for file_name: String in names:
+			var texture := load(LOG_ART_DIRS[kind] + file_name) as Texture2D
+			if texture != null:
+				art[kind].append(texture)
+	var used := {"logs": 0, "log_piles": 0}
+	for layer_name: String in ["ForestFloor", "OldGrowth"]:
+		var layer := get_node(layer_name) as TileMapLayer
+		var cells: Array[Vector2i] = layer.get_used_cells()
+		cells.sort()
+		for cell: Vector2i in cells:
+			if layer.get_cell_source_id(cell) != 0 or not LOG_ATLAS_LEFT.has(layer.get_cell_atlas_coords(cell)):
+				continue
+			var kind := "log_piles" if cell == MINE_TIMBER_ORIGIN else "logs"
+			var pool: Array = art[kind]
+			if used[kind] >= pool.size():
+				continue
+			var texture: Texture2D = pool[used[kind]]
+			used[kind] += 1
+			layer.erase_cell(cell)
+			layer.erase_cell(cell + Vector2i.RIGHT)
+			var sprite := Sprite2D.new()
+			sprite.name = "Log_%d_%d" % [cell.x, cell.y]
+			sprite.texture = texture
+			sprite.centered = false
+			sprite.position = Vector2(cell * TILE_SIZE) + Vector2(0, TILE_SIZE - texture.get_height())
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			add_child(sprite)
+			move_child(sprite, layer.get_index() + 1)
+			log_props.append({"cell": cell, "layer": layer_name, "texture": texture,
+				"clearance": SCENERY_NAVIGATION_CLEARANCE if layer_name == "ForestFloor" else 0.0})
+			var size := texture.get_size()
+			_register_daylight_cast(texture, Rect2(Vector2.ZERO, size),
+				sprite.position + Vector2(size.x * 0.5, size.y), Vector2(-size.x * 0.5, -size.y), "log:%s" % cell)
+
+func _append_log_obstacles(obstacles: Array[Rect2]) -> void:
+	for log_prop: Dictionary in log_props:
+		for dx in 2:
+			obstacles.append(_tile_footprint(log_prop.cell + Vector2i(dx, 0), Vector2i.ONE, log_prop.clearance))
+
 func _append_floor_prop_obstacles(obstacles: Array[Rect2]) -> void:
+	_append_log_obstacles(obstacles)
 	var floor_details := get_node("ForestFloor") as TileMapLayer
 	for cell: Vector2i in floor_details.get_used_cells():
 		var source_id := floor_details.get_cell_source_id(cell)

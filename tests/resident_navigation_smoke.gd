@@ -116,6 +116,11 @@ func _check_collision_sources(world: GladeWorld) -> void:
 			stone_count += int(solid_stone)
 			log_count += int(solid_log)
 			thicket_count += int(solid_thicket)
+	for log_prop: Dictionary in floor_details.get_parent().log_props:
+		if log_prop.layer == "ForestFloor":
+			log_count += 1
+			var log_footprint := Rect2(Vector2(log_prop.cell * TERRAIN.TILE_SIZE), Vector2(32, 32)) 				.grow(TERRAIN.SCENERY_NAVIGATION_CLEARANCE)
+			floor_props_clear = floor_props_clear and obstacles.has(log_footprint)
 	check(stone_count > 0 and log_count > 0 and thicket_count > 0,
 		"the atlas contains the classified stone, hollow-log, and berry-thicket families")
 	check(floor_props_clear, "named stones, hollow logs, and thicket bushes are solid")
