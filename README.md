@@ -76,3 +76,5 @@ powershell -File tools/run_smoke.ps1 -Snapshot -Jobs 6
 Pass `-- <chat-completions-url> <model-id>` to the Godot smoke script to exercise a loopback model. The smoke script uses a disposable save directory.
 
 [Design brief](docs/BRIEF.md) · [TODO](TODO.md) · [Sprite generator](SpriteGenerator/README.md) · [Project knowledge](docs/knowledge/README.md)
+
+`start-chooser-game.cmd` starts Ollama with the Qwen thought writer, the Decider chooser server and then the game. Turn on "Fast chooser" once in Settings; the dev tools panel shows the thought writer and chooser status separately.
