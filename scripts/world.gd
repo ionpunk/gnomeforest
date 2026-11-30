@@ -622,7 +622,21 @@ func _record_action_pick(actor: GladeResident, action: String) -> void:
 		label = str(ACTIONS[action][1])
 	elif actor is POND_FISH and actor.ROUTINES.has(action):
 		label = str(actor.ROUTINES[action][0])
+	_flush_goal_finish(actor)
 	goal_history.action(actor.id, action, label, minute)
+
+# Goals whose last step was accepted and is still running: resident id -> true.
+var _goal_finish_pending := {}
+
+# Closes the Goals tab entry of a goal whose last step is over (or that a new pick replaces).
+func _flush_goal_finish(actor: GladeResident) -> void:
+	if _goal_finish_pending.erase(actor.id):
+		goal_history.finish(actor.id, "completed", "", minute)
+
+func _flush_finished_goals() -> void:
+	for actor in cast:
+		if _goal_finish_pending.has(actor.id) and ready_for_decision(actor):
+			_flush_goal_finish(actor)
 
 # Records the accepted step as progress; completing the last required step closes the goal.
 func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
@@ -635,6 +649,7 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	var state: Dictionary = residents.get(actor.id, {})
 	if str(state.get("goal", "")) != goal_id:
 		state = {"goal": goal_id, "done": [], "started": minute, "failures": 0, "commitment": 0.0}
+		_flush_goal_finish(actor)
 		goal_history.begin(actor.id, goal_id, str(goal_ledger.goals[goal_id].label), minute)
 	(state.done as Array).append(step_id)
 	goal_history.sync_steps(actor.id, goal_id, state.done)
@@ -657,7 +672,9 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	state["commitment"] = float(finished) / float(maxi(1, required))
 	if pending.is_empty():
 		residents.erase(actor.id)
-		goal_history.finish(actor.id, "completed", "", minute)
+		# The goal counts as done for the ledger now, but the Goals tab keeps it open until the resident
+		# has actually finished the last step, so a one-step goal is visible while it runs.
+		_goal_finish_pending[actor.id] = true
 		var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
 		last[goal_id] = minute
 		goal_progress.last_done[actor.id] = last
@@ -1275,7 +1292,13 @@ func _process(delta: float) -> void:
 		resident.step_visual(delta, accumulator)
 	ambient_wildlife.step(delta, cast)
 
+func _captured_goal_history() -> Dictionary:
+	for actor in cast:
+		_flush_goal_finish(actor)  # A goal whose last step was accepted counts as completed in a save.
+	return goal_history.capture()
+
 func advance() -> void:
+	_flush_finished_goals()
 	minute += 1
 	resident_trace_ledger.prune(minute)
 	_regrow_prey()
@@ -3149,7 +3172,7 @@ func persist() -> bool:
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
-		"goal_history": goal_history.capture(),
+		"goal_history": _captured_goal_history(),
 		"homestead_gardens": homestead_gardens.capture_state(),
 		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),

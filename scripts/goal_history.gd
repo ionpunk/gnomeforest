@@ -141,14 +141,14 @@ func reconcile(progress_residents: Dictionary, ledger: Object, minute: int) -> v
 # {current: {} or a goal view, past: [views, newest first]}. A goal view is the entry plus
 # steps: [{action, label, optional, repeat, count, state: done|current|open}], reached and total
 # (required steps finished and required steps overall). Actions are views with no steps.
-func view(resident_id: String, ledger: Object) -> Dictionary:
+func view(resident_id: String, ledger: Object, running := false) -> Dictionary:
 	var result := {"current": {}, "past": []}
 	var list: Array = entries.get(resident_id, [])
 	for index in range(list.size() - 1, -1, -1):
 		var entry: Dictionary = list[index]
 		var shown := entry.duplicate(true)
 		if str(entry.kind) == "goal":
-			var steps := _steps(ledger, entry)
+			var steps := _steps(ledger, entry, running)
 			shown["steps"] = steps.rows
 			shown["reached"] = steps.reached
 			shown["total"] = steps.total
@@ -159,7 +159,7 @@ func view(resident_id: String, ledger: Object) -> Dictionary:
 		(result.past as Array).append(shown)
 	return result
 
-func _steps(ledger: Object, entry: Dictionary) -> Dictionary:
+func _steps(ledger: Object, entry: Dictionary, running := false) -> Dictionary:
 	var done: Array = entry.get("done", [])
 	var goal: Dictionary = ledger.goals.get(str(entry.goal), {})
 	var rows: Array = []
@@ -175,6 +175,10 @@ func _steps(ledger: Object, entry: Dictionary) -> Dictionary:
 		var state := "open"
 		if count >= repeat:
 			state = "done"
+			# The step the resident is carrying out right now is the current one, not yet done.
+			if live and running and not done.is_empty() and str(done.back()) == action_id and not optional and count == done.count(action_id):
+				state = "current"
+				marked_current = true
 		elif not optional and live and not marked_current:
 			state = "current"
 			marked_current = true

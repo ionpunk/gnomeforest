@@ -1676,7 +1676,7 @@ func _goal_outcome(entry: Dictionary) -> String:
 
 # Goals tab: the open goal as a checklist, then earlier goals and plain action picks, newest first.
 func _refresh_goals_tab(resident: GladeResident) -> void:
-	var view: Dictionary = world.goal_history.view(resident.id, world.goal_ledger)
+	var view: Dictionary = world.goal_history.view(resident.id, world.goal_ledger, not world.ready_for_decision(resident))
 	var stamp := "%s|%s" % [resident.id, JSON.stringify(view)]
 	if stamp == goals_stamp:
 		return

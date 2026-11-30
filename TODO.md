@@ -47,6 +47,8 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-30 Goals tab "Current goal" was always empty (Kevin's playtest): the world closed a goal the moment its last step was accepted, so one-step goals were never open to look at. The tab now keeps the goal open, with that step marked current, until the resident has finished the step (`goal_history_smoke`). Not yet viewed in the running game.
+
 - [x] 2026-11-29 Character details has an Environment tab (tiny text, grouped by thought writer and chooser, credentials redacted), and thought requests now carry the open goal (step n of m) and current action in both prompt forms (`tests/environment_context_smoke.gd`).
 - [x] 2026-11-29 Sable's wings are folded when she stands still: the idle frame (column 1) of the down and up rows now shows folded wings (re-rendered with the same k preset, same ground row); the walk still flaps 0, 1, 2, 1 and the side rows are unchanged. Renderer lever `owl_fold`.
 

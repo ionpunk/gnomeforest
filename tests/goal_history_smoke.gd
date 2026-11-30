@@ -41,6 +41,14 @@ func _initialize() -> void:
 	world._continue_active_goals()
 	_idle(marigold, 10.0)
 	world._continue_active_goals()
+	# The last step was accepted and is still running: the tab keeps the goal open and shows that step current.
+	marigold.until = world.minute + 20
+	view = world.goal_history.view("marigold", world.goal_ledger, true)
+	check(str(view.current.get("label", "")) == "Garden round" and view.current.steps[0].state == "current",
+		"a goal whose last step is still running stays the current goal (%s)" % str(view.current))
+	marigold.trail.clear()
+	marigold.until = world.minute
+	world._flush_finished_goals()
 	view = world.goal_history.view("marigold", world.goal_ledger)
 	check(view.current.is_empty() and view.past.size() == 1 and view.past[0].status == "completed"
 		and int(view.past[0].reached) == 3 and rows.size() == 1,
