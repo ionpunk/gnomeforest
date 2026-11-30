@@ -31,7 +31,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ## Far future
 
-- [ ] **Every tree, plant and rock unique** (Kevin 2026-11-30). No repeated sprites anywhere in the game: every tree, plant, rock, log and stump instance gets its own art. Started with the shore art (each bank sprite used once) and the logs pile.
+- [ ] **Every tree, plant and rock unique** (Kevin 2026-11-30; trees at a later date). No repeated sprites anywhere in the game: every tree, plant, rock, log and stump instance gets its own art. Started with the shore art (each bank sprite used once) and the logs pile.
 
 - [ ] **Jeveration as a fast base-image step for spritegen? Evaluated 2026-11-29, not a fit now** ([model](https://huggingface.co/linlinlinlinsdada/Jeveration), Apache-2.0, arXiv 2611.24738). It is a 4B-backbone vision-language image model (Qwen3.5-4B plus LoRA, 512 px, one forward pass) trained for general scenes (anime, ghibli, watercolor, NYUv2 indoor depth), not pixel art; weights are 6.5 GB of pickle `.pt` files that need unreviewed GitHub code and three runtime downloads; no speed or VRAM figures are published and a 4B model alongside its decoder is unlikely to fit the GTX 1080 comfortably. Our pipeline needs an isolated subject on a flat colour, which SDXL with Pixel Art XL already gives. Revisit if it gets a pixel-art checkpoint, a ComfyUI node, or published GTX 1080 speeds.
 Loft goals, not scheduled.
@@ -40,6 +40,9 @@ Loft goals, not scheduled.
 - [ ] **Add the Wild Deep cast to the game.** Ten villagers ([docs/characters.md](docs/characters.md)): Grum Ashbark, Alder Quill, Tobias Mossback, Marigold Burrowes, Wren Cobblestitch, Hazel Underhill, Pebble Ashbark, Fen Quill, Posy Burrowes, Juni Cobblestitch. Sheets are imported in `art/villagers/` (sourced in `art/SOURCES.md`); concept art in `docs/concept/cast/`. Needs: Kevin to approve names, the Lanternfold setting and which residents come first (suggested: Alder, Hazel, Fen, Juni); a resident definition with attributes, schedule and inference context per character; portraits; spawn and navigation in the glade or a village map; relationships between them; inference-driven thoughts only, no scripted routines. Mirrored right rows are fine.
 
 ## Done
+
+- [x] 2026-11-30 Field mice scurry on the hunting grounds of Scratchy, Wolfy and Rowan (code-drawn like the dragonflies); a hungry hunter may choose to catch one, the mice regrow and are saved (`field_mice_smoke`). Not yet seen in the running game.
+- [x] 2026-11-30 Right-click a shore sprite or a log to choose its look, like the tree and village choosers; the pick is remembered, looks used elsewhere are greyed out so nothing repeats, and rejected looks are moved aside (`unique_art_smoke`).
 
 - [x] 2026-11-30 Every prop's daylight cast (trees, mushrooms, logs, stones, landmarks, the root nook, village props) now pivots on the lowest opaque pixel of its art, as residents and the veteran tree already did; the drawn position is unchanged (`GladeTerrain._register_daylight_cast`). Not yet seen in the running game.
 

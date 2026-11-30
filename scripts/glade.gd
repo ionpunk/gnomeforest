@@ -122,6 +122,7 @@ var ambience_profile := ""
 var ambience_eq: AudioEffectEQ6
 var tree_art: GladeTreeArt
 var rework_menu: PopupMenu
+var unique_art_chooser: UniqueArtChooser
 # What the open "Rework art" menu is about: {asset_id, kind, label}.
 var rework_target := {}
 
@@ -394,6 +395,9 @@ func _handle_map_pointer(event: InputEvent) -> void:
 		if world.terrain.village.open_chooser(world.get_global_mouse_position(), screen_point):
 			camera.suppress_pending_click()
 			return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT 			and open_unique_art_chooser(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
+		camera.suppress_pending_click()
+		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and tree_art != null:
 		if tree_art.open_chooser(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
 			camera.suppress_pending_click()
@@ -1419,6 +1423,35 @@ func rework_target_at(point: Vector2) -> Dictionary:
 
 # Right-click menu for an asset with no alternate-art chooser: its name and "Rework art".
 # Returns true when a menu opened.
+# Shore art and logs: one look per placement, never repeated (UniqueArt). Returns true when opened.
+func open_unique_art_chooser(world_point: Vector2, screen_point: Vector2i) -> bool:
+	if world.terrain == null:
+		return false
+	var target := {}
+	var siblings: Array = []  # [key, pool] of every placement sharing the target's pool
+	var water := world.terrain.get_node_or_null("Water")
+	if water != null:
+		target = water.bank_target_at(world_point)
+		if not target.is_empty():
+			for item: Array in water.bank:
+				siblings.append([item[3], item[4]])
+	if target.is_empty():
+		target = world.terrain.log_target_at(world_point)
+		for log_prop: Dictionary in world.terrain.log_props:
+			siblings.append([log_prop.key, log_prop.pool])
+	if target.is_empty():
+		return false
+	var assigned := UniqueArt.assign(siblings)
+	var used_elsewhere := {}
+	for entry: Array in siblings:
+		if str(entry[0]) != str(target.key) and str(entry[1]) == str(target.pool) and assigned.has(entry[0]):
+			used_elsewhere[assigned[entry[0]]] = true
+	if unique_art_chooser == null:
+		unique_art_chooser = UniqueArtChooser.new()
+		add_child(unique_art_chooser)
+	unique_art_chooser.open(target, screen_point, used_elsewhere)
+	return true
+
 func open_rework_menu(world_point: Vector2, screen_point: Vector2i) -> bool:
 	if camera.observing:
 		return false

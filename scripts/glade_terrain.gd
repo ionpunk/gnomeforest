@@ -874,53 +874,81 @@ func _append_old_growth_obstacles(obstacles: Array[Rect2]) -> void:
 # with the same footprint, collision and cast. A placement beyond the available art keeps its tile.
 const LOG_ART_DIRS := {"logs": "res://art/props/logs/", "log_piles": "res://art/props/log_piles/"}
 const LOG_ATLAS_LEFT: Array[Vector2i] = [Vector2i(10, 8), Vector2i(12, 8)]
-var log_props: Array[Dictionary] = []  # {cell, layer, texture, solid_clearance}
+var log_props: Array[Dictionary] = []  # {cell, layer, texture, sprite, pool, key, clearance}
 
 func _give_logs_unique_art() -> void:
-	var art := {}
-	for kind: String in LOG_ART_DIRS:
-		art[kind] = []
-		var directory := DirAccess.open(LOG_ART_DIRS[kind])
-		if directory == null:
-			continue
-		var names: Array = []
-		for file_name in directory.get_files():
-			if file_name.ends_with(".png"):
-				names.append(file_name)
-		names.sort()
-		for file_name: String in names:
-			var texture := load(LOG_ART_DIRS[kind] + file_name) as Texture2D
-			if texture != null:
-				art[kind].append(texture)
-	var used := {"logs": 0, "log_piles": 0}
+	var placements: Array = []  # [cell, layer, pool]
 	for layer_name: String in ["ForestFloor", "OldGrowth"]:
 		var layer := get_node(layer_name) as TileMapLayer
 		var cells: Array[Vector2i] = layer.get_used_cells()
 		cells.sort()
 		for cell: Vector2i in cells:
-			if layer.get_cell_source_id(cell) != 0 or not LOG_ATLAS_LEFT.has(layer.get_cell_atlas_coords(cell)):
-				continue
-			var kind := "log_piles" if cell == MINE_TIMBER_ORIGIN else "logs"
-			var pool: Array = art[kind]
-			if used[kind] >= pool.size():
-				continue
-			var texture: Texture2D = pool[used[kind]]
-			used[kind] += 1
-			layer.erase_cell(cell)
-			layer.erase_cell(cell + Vector2i.RIGHT)
-			var sprite := Sprite2D.new()
-			sprite.name = "Log_%d_%d" % [cell.x, cell.y]
-			sprite.texture = texture
-			sprite.centered = false
-			sprite.position = Vector2(cell * TILE_SIZE) + Vector2(0, TILE_SIZE - texture.get_height())
-			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			add_child(sprite)
-			move_child(sprite, layer.get_index() + 1)
-			log_props.append({"cell": cell, "layer": layer_name, "texture": texture,
-				"clearance": SCENERY_NAVIGATION_CLEARANCE if layer_name == "ForestFloor" else 0.0})
-			var size := texture.get_size()
-			_register_daylight_cast(texture, Rect2(Vector2.ZERO, size),
-				sprite.position + Vector2(size.x * 0.5, size.y), Vector2(-size.x * 0.5, -size.y), "log:%s" % cell)
+			if layer.get_cell_source_id(cell) == 0 and LOG_ATLAS_LEFT.has(layer.get_cell_atlas_coords(cell)):
+				var kind := "log_piles" if cell == MINE_TIMBER_ORIGIN else "logs"
+				placements.append([cell, layer, LOG_ART_DIRS[kind]])
+	var keys: Array = []
+	for placement: Array in placements:
+		keys.append([log_key(placement[0]), placement[2]])
+	var assigned := UniqueArt.assign(keys)
+	for placement: Array in placements:
+		var cell: Vector2i = placement[0]
+		var layer: TileMapLayer = placement[1]
+		var key := log_key(cell)
+		if not assigned.has(key):
+			continue
+		var texture := GladeVillage.load_texture_file(UniqueArt.path_of(placement[2], assigned[key]))
+		if texture == null:
+			continue
+		layer.erase_cell(cell)
+		layer.erase_cell(cell + Vector2i.RIGHT)
+		var sprite := Sprite2D.new()
+		sprite.name = "Log_%d_%d" % [cell.x, cell.y]
+		sprite.centered = false
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(sprite)
+		move_child(sprite, layer.get_index() + 1)
+		var log_prop := {"cell": cell, "layer": str(layer.name), "texture": texture, "sprite": sprite,
+			"pool": placement[2], "key": key,
+			"clearance": SCENERY_NAVIGATION_CLEARANCE if layer.name == "ForestFloor" else 0.0}
+		log_props.append(log_prop)
+		_set_log_texture(log_prop, texture)
+
+static func log_key(cell: Vector2i) -> String:
+	return "log:%d,%d" % [cell.x, cell.y]
+
+func _set_log_texture(log_prop: Dictionary, texture: Texture2D) -> void:
+	var sprite: Sprite2D = log_prop.sprite
+	var cell: Vector2i = log_prop.cell
+	log_prop.texture = texture
+	sprite.texture = texture
+	sprite.position = Vector2(cell * TILE_SIZE) + Vector2(0, TILE_SIZE - texture.get_height())
+	var size := texture.get_size()
+	_register_daylight_cast(texture, Rect2(Vector2.ZERO, size),
+		sprite.position + Vector2(size.x * 0.5, size.y), Vector2(-size.x * 0.5, -size.y), "log:%s" % cell)
+
+# Re-applies the remembered log picks after a choice in the right-click menu.
+func refresh_logs() -> void:
+	var keys: Array = []
+	for log_prop: Dictionary in log_props:
+		keys.append([log_prop.key, log_prop.pool])
+	var assigned := UniqueArt.assign(keys)
+	for log_prop: Dictionary in log_props:
+		if not assigned.has(log_prop.key):
+			(log_prop.sprite as Sprite2D).visible = false
+			continue
+		var texture := GladeVillage.load_texture_file(UniqueArt.path_of(log_prop.pool, assigned[log_prop.key]))
+		if texture != null:
+			(log_prop.sprite as Sprite2D).visible = true
+			_set_log_texture(log_prop, texture)
+
+# The log sprite under a world point, as a chooser target, or {}.
+func log_target_at(world_point: Vector2) -> Dictionary:
+	for log_prop: Dictionary in log_props:
+		var sprite: Sprite2D = log_prop.sprite
+		if sprite.visible and sprite.is_pixel_opaque(sprite.to_local(world_point)):
+			return {"key": log_prop.key, "pool": log_prop.pool, "label": "Log", "asset_id": log_prop.key,
+				"on_change": refresh_logs}
+	return {}
 
 func _append_log_obstacles(obstacles: Array[Rect2]) -> void:
 	for log_prop: Dictionary in log_props:

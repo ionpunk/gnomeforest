@@ -44,6 +44,7 @@ const KINDS := {
 	&"insects": {"label": "insects", "cuts": [1, 2, 4]},
 	&"fireflies": {"label": "fireflies", "cuts": [1, 3, 6]},
 	&"dragonflies": {"label": "dragonflies", "cuts": [1, 2, 4]},
+	&"mice": {"label": "field mice", "cuts": [1, 2, 3]},
 	&"food": {"label": "food", "notable": true, "density": false},
 	&"garden": {"label": "garden", "notable": true, "density": false},
 	&"neighbours": {"label": "neighbour", "notable": true, "density": false,

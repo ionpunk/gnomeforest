@@ -164,6 +164,7 @@ const ACTIONS := {
 	"brook": ["brook", "Listening by the brook", 21],
 	"den": ["den", "Resting under the roots", 75],
 	"survey_habitat": ["habitat", "Watching the local trail", 20],
+	"catch_mouse": ["habitat", "Stalking a field mouse along the trail", 16],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -234,6 +235,7 @@ const AMBIENT_WILDLIFE := preload("res://scripts/ambient_wildlife.gd")
 const SURFACE_WORMS := preload("res://scripts/surface_worms.gd")
 const FIREFLY_LIGHTS := preload("res://scripts/firefly_lights.gd")
 const DRAGONFLIES := preload("res://scripts/dragonflies.gd")
+const FIELD_MICE := preload("res://scripts/field_mice.gd")
 const HOMESTEAD_GARDENS := preload("res://scripts/homestead_gardens.gd")
 const ACTION_AUDIO := preload("res://scripts/glade_action_audio.gd")
 const RESIDENT_SUGGESTION := preload("res://scripts/resident_suggestion.gd")
@@ -261,9 +263,14 @@ var ambient_wildlife: AMBIENT_WILDLIFE
 var surface_worms: SURFACE_WORMS
 var firefly_lights: FIREFLY_LIGHTS
 var dragonflies: DRAGONFLIES
+var field_mice: FIELD_MICE
 # Small prey the frog may take (the frog's own choice, validated here): how many are about, and when
 # the next one returns. Dragonflies fly by day, fireflies glow at night, worms surface in rain.
-const PREY_MAX := {"dragonfly": 8, "firefly": 12, "worm": 7}
+const PREY_MAX := {"dragonfly": 8, "firefly": 12, "worm": 7,
+	"mouse_birch_trail": 3, "mouse_ridge_cairn": 3, "mouse_thicket_path": 3}
+# Field mice (Kevin 2026-11-30) live on each hunter's patrol ground; Scratchy, Wolfy and Rowan may
+# choose to catch one there. Code-drawn ambience like the dragonflies, not residents.
+const MOUSE_HUNGER_MIN := 30.0
 const PREY_REGROW_MINUTES := 120
 const FROG_GLOW_MINUTES := 90
 var prey_stock: Dictionary = PREY_MAX.duplicate()
@@ -380,6 +387,13 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	dragonflies = DRAGONFLIES.new()
 	dragonflies.name = "Dragonflies"
 	add_child(dragonflies)
+	field_mice = FIELD_MICE.new()
+	field_mice.name = "FieldMice"
+	add_child(field_mice)
+	var mouse_grounds := {}
+	for area: String in FIELD_MICE.AREAS:
+		mouse_grounds[area] = LANDMARKS[area]
+	field_mice.setup(mouse_grounds)
 	_build_grid()
 	# The resident id stays "pip" so existing saves keep resolving the same rabbit.
 	_add_resident("pip", "Fluffy", "rabbit", preload("res://art/rabbit.png"), LANDMARKS.clover)
@@ -1164,15 +1178,24 @@ func _prey_choice() -> String:
 func _take_prey(kind: String) -> void:
 	prey_stock[kind] = maxi(0, int(prey_stock[kind]) - 1)
 	prey_regrow_at[kind] = minute + PREY_REGROW_MINUTES
+	_show_prey_counts()
+
+func _show_prey_counts() -> void:
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
+	if field_mice != null:
+		for area: String in FIELD_MICE.AREAS:
+			field_mice.set_area_count(area, int(prey_stock.get("mouse_" + area, 0)))
+
+func _mouse_key(actor: GladeResident) -> String:
+	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	return "mouse_" + str(habitat.get("patrol", "")) if not habitat.is_empty() else ""
 
 func _regrow_prey() -> void:
 	for kind: String in PREY_MAX:
 		if int(prey_stock[kind]) < int(PREY_MAX[kind]) and minute >= int(prey_regrow_at.get(kind, 0)):
 			prey_stock[kind] = int(prey_stock[kind]) + 1
 			prey_regrow_at[kind] = minute + PREY_REGROW_MINUTES
-			if kind == "dragonfly":
-				dragonflies.set_present_count(int(prey_stock.dragonfly))
+			_show_prey_counts()
 
 # The garden key ("ashbark", ...) of a villager's household, or "" for anyone without one.
 func _garden_ready_for(actor: GladeResident) -> int:
@@ -1529,8 +1552,10 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return not _wanderlust_home_target(actor).is_empty() and actor.wanderlust_phase.is_empty() \
 			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
-	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", habitat.food]:
+	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", "catch_mouse", habitat.food]:
 		return false
+	if action == "catch_mouse":
+		return not habitat.is_empty() and actor.hunger >= MOUSE_HUNGER_MIN 			and int(prey_stock.get(_mouse_key(actor), 0)) > 0
 	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS \
 			and action not in VILLAGER_EXTRA_ACTIONS.get(actor.id, []):
 		return false
@@ -2104,6 +2129,16 @@ func _arrive(actor: GladeResident) -> void:
 			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
+		"catch_mouse":
+			var mouse_key := _mouse_key(actor)
+			if int(prey_stock.get(mouse_key, 0)) <= 0:
+				actor.until = minute + 4
+				actor.last_action_result = "The mice had all gone to ground."
+				return
+			_take_prey(mouse_key)
+			_eat_relief(actor)
+			trace_action = "forage_insects"
+			record("%s pounced on a field mouse along the %s." % [actor.label, THOUGHT_LANDMARK_NAMES[habitat_target]])
 		"survey_habitat":
 			if not habitat_target.is_empty():
 				record("%s watched the %s." % [actor.label, THOUGHT_LANDMARK_NAMES[habitat_target]])
@@ -2793,6 +2828,7 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	if HABITAT_RESIDENTS.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		targets["survey_habitat"] = _habitat_target(actor, "survey_habitat")
+		targets["catch_mouse"] = targets["survey_habitat"]
 	if VillagerCast.has(actor.id):
 		for peer_id: String in VillagerCast.ids():
 			targets[TALK_PREFIX + peer_id] = peer_id
@@ -2810,7 +2846,7 @@ func _habitat_target(actor: GladeResident, action: String) -> String:
 		return "%s_garden" % _garden_key(actor)
 	if action == "den":
 		return habitat.get("home", "")
-	if action == "survey_habitat":
+	if action in ["survey_habitat", "catch_mouse"]:
 		return habitat.get("patrol", "")
 	return ""
 
@@ -2972,6 +3008,10 @@ func _awareness_wildlife() -> Array[Dictionary]:
 	if ambient_wildlife != null:
 		for insect: Variant in ambient_wildlife.insects:
 			sightings.append({"kind": &"insects", "pos": insect.spot})
+	if field_mice != null:
+		for mouse: Variant in field_mice.mice:
+			if mouse.present:
+				sightings.append({"kind": &"mice", "pos": mouse.spot})
 	if dragonflies != null and dragonflies.visible:
 		for fly: Variant in dragonflies.dragonflies:
 			if fly.present:
@@ -3504,7 +3544,7 @@ func _restore(saved: Dictionary) -> void:
 		for kind: String in PREY_MAX:
 			if _is_exact_integer_variant((saved_regrow as Dictionary).get(kind)):
 				prey_regrow_at[kind] = int(saved_regrow[kind])
-	dragonflies.set_present_count(int(prey_stock.dragonfly))
+	_show_prey_counts()
 	_restore_movable_world_items(saved.get("world_items", null))
 	visitor_tree_rustle = _restore_visitor_tree_rustle(saved.get("visitor_tree_rustle", {}))
 	notes = saved.get("notes", [])

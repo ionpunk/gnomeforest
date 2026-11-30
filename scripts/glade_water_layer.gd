@@ -8,8 +8,8 @@ const BANK_DIR := "res://art/water/bank/"
 
 var frames: Array[Texture2D] = []
 var chunks: Array = []
-# Generated bank art laid along the shore: [texture, position (top-left), flip]. Each kind's art is
-# every PNG in art/water/bank/<kind>/ (Kevin's picks); a kind with no art yet is skipped.
+# Generated bank art laid along the shore: [texture, top-left, flip, key, pool, kind]. Each kind's
+# pool is art/water/bank/<kind>/; UniqueArt gives every spot its own sprite (right-click to choose).
 var bank: Array = []
 var frame := 0
 var _clock := 0.0
@@ -26,44 +26,52 @@ func _ready() -> void:
 	queue_redraw()
 
 func _load_bank() -> void:
-	var art := {}
-	var used_counts := {}
-	for spot: Array in WATER.index().get("bank", []):
-		var kind := str(spot[0])
-		if not art.has(kind):
-			art[kind] = _bank_textures(kind)
-		var choices: Array = art[kind]
-		if choices.is_empty():
+	bank.clear()
+	var spots: Array = WATER.index().get("bank", [])
+	var keys: Array = []
+	for spot: Array in spots:
+		keys.append([bank_key(spot), BANK_DIR + str(spot[0]) + "/"])
+	var assigned := UniqueArt.assign(keys)
+	for spot: Array in spots:
+		var key := bank_key(spot)
+		if not assigned.has(key):
 			continue
+		var kind := str(spot[0])
+		var pool := BANK_DIR + kind + "/"
+		var texture := GladeVillage.load_texture_file(UniqueArt.path_of(pool, assigned[key]))
+		if texture == null:
+			continue
+		var size := texture.get_size()
 		var x := int(spot[1])
 		var y := int(spot[2])
-		# Kevin 2026-11-30: never the same sprite twice. Each spot takes the next unused art of its
-		# kind; once a kind runs out, its remaining spots stay bare.
-		var used: int = used_counts.get(kind, 0)
-		if used >= choices.size():
-			continue
-		used_counts[kind] = used + 1
-		var texture: Texture2D = choices[used]
-		var size := texture.get_size()
 		var flip := kind in ["roots", "tangle"] and int(spot[3]) < 0
-		bank.append([texture, Vector2(x - floori(size.x / 2.0), y + 2 - size.y), flip])
+		bank.append([texture, Vector2(x - floori(size.x / 2.0), y + 2 - size.y), flip, key, pool, kind])
 	bank.sort_custom(func(a: Array, b: Array) -> bool: return a[1].y + a[0].get_height() < b[1].y + b[0].get_height())
 
-static func _bank_textures(kind: String) -> Array:
-	var found: Array = []
-	var directory := DirAccess.open(BANK_DIR + kind)
-	if directory == null:
-		return found
-	var names: Array = []
-	for file_name in directory.get_files():
-		if file_name.ends_with(".png"):
-			names.append(file_name)
-	names.sort()
-	for file_name: String in names:
-		var texture := load(BANK_DIR + kind + "/" + file_name) as Texture2D
-		if texture != null:
-			found.append(texture)
-	return found
+static func bank_key(spot: Array) -> String:
+	return "bank:%s:%d,%d" % [str(spot[0]), int(spot[1]), int(spot[2])]
+
+func refresh_bank() -> void:
+	_load_bank()
+	queue_redraw()
+
+# The frontmost bank sprite with an opaque pixel under the point, as a chooser target, or {}.
+func bank_target_at(world_point: Vector2) -> Dictionary:
+	var local := world_point - global_position
+	for index in range(bank.size() - 1, -1, -1):
+		var item: Array = bank[index]
+		var art: Texture2D = item[0]
+		var rect := Rect2(item[1], art.get_size())
+		if not rect.has_point(local):
+			continue
+		var pixel := Vector2i(local - rect.position)
+		if item[2]:
+			pixel.x = art.get_width() - 1 - pixel.x
+		var image := art.get_image()
+		if image != null and image.get_pixelv(pixel).a > 0.1:
+			return {"key": item[3], "pool": item[4], "label": "Shore %s" % item[5],
+				"asset_id": item[3], "on_change": refresh_bank}
+	return {}
 
 func _process(delta: float) -> void:
 	_clock += delta
