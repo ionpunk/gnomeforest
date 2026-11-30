@@ -51,7 +51,7 @@ func _initialize() -> void:
 		check(resident_tabs.current_tab == 1 and viewport.gui_get_focus_owner() == tab_bar,
 			"keyboard selects Attributes and keeps focus visible at %s" % size)
 		_press_key(viewport, KEY_ESCAPE)
-		check(not glade.resident_panel.visible and glade.portrait_buttons[0].has_focus(),
+		check(not glade.resident_panel.visible and glade.portrait_toggle.has_focus(),
 			"Escape closes resident details and restores portrait focus at %s" % size)
 		glade.portrait_buttons[0].pressed.emit()
 		tab_bar = resident_tabs.get_tab_bar()

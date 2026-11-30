@@ -49,6 +49,10 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 Resident selector is now a drop-up: a "Residents" button in the bottom left opens a scrolling list of every resident's portrait and name (closes on pick). The old strip clipped the later residents' portraits out of view; all 18 portraits exist. Not yet viewed in the running game: Kevin to check the look.
+- [x] 2026-11-29 Resident shadows anchor to the feet again: the cast origin ignored the sprite's 11 px draw offset, so it floated above the feet and skewed from an inner point. Not yet viewed in the running game.
+- [x] 2026-11-29 Thoughts limited to 140 characters (prompt, 100-token reply budget per resident, stored text), per Kevin; replies are shorter and faster.
+
 - [x] 2026-11-29 **"Rework art" for every asset.** Right-click a resident, village prop, tree, mushroom or landmark tile and choose "Rework art" to record it in `user://rework_art_ledger.json` ([ReworkArtLedger](scripts/rework_art_ledger.gd), read it per [FOREST-SPRITES](docs/FOREST-SPRITES.md#rework-art-ledger)); the tree and village choosers carry the entry too, Dev tools shows the count and opens the file. Nothing is generated from the game.
 
 - [x] 2026-11-29 Himp removal finished: no resident, hut, lantern, garden, berry sharing, home view or acorn code remains; legacy saves still load; tests that still looked him up (and passed vacuously) now exercise Hazel; README, characters.md and the villager bios no longer lean on him; the mine fact the model reads names Grum.

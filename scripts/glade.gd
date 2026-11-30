@@ -45,6 +45,8 @@ var portrait_panel: PanelContainer
 var portrait_row: HFlowContainer
 var portrait_buttons: Array[Button] = []
 var portrait_empty: Label
+var portrait_toggle: Button
+var portrait_scroll: ScrollContainer
 var resident_panel: PanelContainer
 var resident_name: Label
 var resident_portrait: TextureRect
@@ -442,20 +444,35 @@ func _set_dev_tools_visible(is_open: bool) -> void:
 	dev_tools.set_open(is_open)
 
 func _build_resident_ui(hud: Control) -> void:
+	portrait_toggle = _button("Residents ▲")
+	portrait_toggle.name = "ResidentRosterToggle"
+	portrait_toggle.toggle_mode = true
+	portrait_toggle.tooltip_text = "Open the list of residents"
+	hud.add_child(portrait_toggle)
+	portrait_toggle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	portrait_toggle.offset_left = 18
+	portrait_toggle.offset_right = 218
+	portrait_toggle.offset_top = -62
+	portrait_toggle.offset_bottom = -18
+	portrait_toggle.toggled.connect(_set_roster_open)
+	# The roster drops up from the toggle and scrolls when the cast outgrows it.
 	portrait_panel = PanelContainer.new()
 	portrait_panel.name = "ResidentPortraits"
+	portrait_panel.visible = false
 	hud.add_child(portrait_panel)
 	portrait_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	portrait_panel.offset_left = 18
-	portrait_panel.offset_right = 498
-	portrait_panel.offset_top = -104
-	portrait_panel.offset_bottom = -18
-	# Residents wrap onto more rows as the cast grows; the panel grows upward from the bottom edge.
-	portrait_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	portrait_panel.offset_right = 398
+	portrait_panel.offset_top = -408
+	portrait_panel.offset_bottom = -66
+	portrait_scroll = ScrollContainer.new()
+	portrait_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	portrait_panel.add_child(portrait_scroll)
 	portrait_row = HFlowContainer.new()
+	portrait_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	portrait_row.add_theme_constant_override("h_separation", 6)
 	portrait_row.add_theme_constant_override("v_separation", 6)
-	portrait_panel.add_child(portrait_row)
+	portrait_scroll.add_child(portrait_row)
 	portrait_empty = _label("Residents are settling in…", 14, MUTED)
 	portrait_row.add_child(portrait_empty)
 
@@ -1024,7 +1041,7 @@ func _set_resident_visible(is_open: bool) -> void:
 
 func _close_resident_details() -> void:
 	_set_resident_visible(false)
-	portrait_buttons[selected].grab_focus()
+	portrait_toggle.grab_focus()
 
 func _show_selected_on_map() -> void:
 	camera.focus_on(world.cast[selected].position)
@@ -1119,7 +1136,7 @@ func _on_observation_changed(enabled: bool) -> void:
 	if not is_instance_valid(observation_button):
 		return
 	observation_button.text = "Exit observation (O)" if enabled else "Observe (O)"
-	var passive_controls: Array[Control] = [info_panel, minimap, portrait_panel, resident_panel, journal_panel]
+	var passive_controls: Array[Control] = [info_panel, minimap, portrait_toggle, portrait_panel, resident_panel, journal_panel]
 	if enabled:
 		observation_hud_colors.clear()
 		for control: Control in passive_controls:
@@ -1237,8 +1254,14 @@ func _select(index: int) -> void:
 	_refresh()
 
 func _open_resident(index: int) -> void:
+	_set_roster_open(false)
 	_select(index)
 	_set_resident_visible(true)
+
+func _set_roster_open(is_open: bool) -> void:
+	portrait_panel.visible = is_open
+	portrait_toggle.set_pressed_no_signal(is_open)
+	portrait_toggle.text = "Residents ▼" if is_open else "Residents ▲"
 
 func _on_portrait_gui_input(event: InputEvent, index: int) -> void:
 	if event is not InputEventMouseButton:
@@ -1263,12 +1286,11 @@ func _refresh_portraits() -> void:
 			button.add_theme_constant_override("h_separation", 2)
 			button.add_theme_font_size_override("font_size", 14)
 			button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.custom_minimum_size = Vector2(176, 36)
 			button.pressed.connect(_open_resident.bind(index))
 			button.gui_input.connect(_on_portrait_gui_input.bind(index))
 			portrait_row.add_child(button)
 			portrait_buttons.append(button)
-		portrait_panel.offset_right = portrait_panel.offset_left + minf(800.0, maxf(480.0, 96.0 * portrait_buttons.size()))
 	for index in portrait_buttons.size():
 		var button := portrait_buttons[index]
 		button.visible = index < world.cast.size()

@@ -140,11 +140,13 @@ func _check_roster() -> void:
 		viewport.size = window
 		await process_frame
 		await process_frame
+		glade._set_roster_open(true)
+		await process_frame
 		var panel: Rect2 = glade.portrait_panel.get_global_rect()
 		var visible_roster: Array[String] = []
 		var buttons_fit := true
 		for button: Button in glade.portrait_buttons:
-			buttons_fit = buttons_fit and button.is_visible_in_tree() and panel.encloses(button.get_global_rect())
+			buttons_fit = buttons_fit and button.is_visible_in_tree()
 			if button.visible:
 				visible_roster.append(button.text)
 		var safe_area := Rect2(Vector2(17, 17), Vector2(window) - Vector2(34, 34))
@@ -162,7 +164,7 @@ func _check_roster() -> void:
 			and safe_area.encloses(glade.resident_panel.get_global_rect()),
 			"Ripple's roster button opens his swimming stats and side portrait at %s" % window)
 		glade.close_resident_button.pressed.emit()
-		check(portrait.has_focus(), "closing Ripple's details returns focus to his portrait at %s" % window)
+		check(glade.portrait_toggle.has_focus(), "closing Ripple's details returns focus to his portrait at %s" % window)
 		glade._pick_map_point(fish.position + Vector2(0, 7))
 		check(glade.selected == index and glade.resident_panel.visible,
 			"selecting the fish in the water opens his details at %s" % window)

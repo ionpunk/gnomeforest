@@ -142,7 +142,7 @@ func _ground_directional_shadow(frame_texture: Texture2D) -> void:
 	var frame_height := frame_texture.get_height() if frame_texture != null else 32
 	directional_shadow.offset = Vector2(-frame_texture.get_width() / 2.0 if frame_texture != null else -16.0,
 		-float(foot_row + 1))
-	_shadow_foot = Vector2(0, float(foot_row + 1) - frame_height / 2.0 + DAYLIGHT_SHADOW_FOOT_DROP)
+	_shadow_foot = Vector2(0, float(foot_row + 1) - frame_height / 2.0 + offset.y + DAYLIGHT_SHADOW_FOOT_DROP)
 	directional_shadow.position = _shadow_foot
 
 static var _foot_rows := {}

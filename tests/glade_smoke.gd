@@ -485,13 +485,20 @@ func _check_resident_portraits(parent_directory: String) -> void:
 		await process_frame
 		await process_frame
 		var safe_area := Rect2(Vector2(18, 18), Vector2(size - Vector2i(36, 36))).grow(1)
-		check(safe_area.encloses(glade.portrait_panel.get_global_rect()), "portraits fit at %s" % size)
+		glade._set_roster_open(true)
+		await process_frame
+		check(safe_area.encloses(glade.portrait_panel.get_global_rect()), "the roster drop-up fits at %s" % size)
+		check(safe_area.encloses(glade.portrait_toggle.get_global_rect()), "the roster toggle fits at %s" % size)
 		var tabs: TabBar = glade.resident_tabs.get_tab_bar()
 		for index in glade.world.cast.size():
 			var button: Button = glade.portrait_buttons[index]
 			var resident: GladeResident = glade.world.cast[index]
 			check(button.visible and button.icon != null and button.text == resident.label,
 				"%s has a labeled portrait at %s" % [resident.label, size])
+			glade._set_roster_open(true)
+			await process_frame
+			glade.portrait_scroll.ensure_control_visible(button)
+			await process_frame
 			_click_control(viewport, button.get_global_rect().get_center())
 			check(glade.resident_panel.visible and glade.resident_name.text == resident.label,
 				"clicking %s opens their details at %s" % [resident.label, size])
@@ -502,10 +509,15 @@ func _check_resident_portraits(parent_directory: String) -> void:
 				check(tabs.current_tab == tab and glade.resident_tabs.get_current_tab_control().visible,
 					"mouse opens %s for %s at %s" % [tabs.get_tab_title(tab), resident.label, size])
 			_click_control(viewport, glade.close_resident_button.get_global_rect().get_center())
-			check(not glade.resident_panel.visible and button.has_focus(), "Close restores focus to the selected portrait")
+			check(not glade.resident_panel.visible and glade.portrait_toggle.has_focus(), "Close restores focus to the roster toggle")
+			_press_key(viewport, KEY_ENTER)
+			check(glade.portrait_panel.visible, "Enter on the roster toggle opens the drop-up")
+			button.grab_focus()
 			_press_key(viewport, KEY_ENTER)
 			_press_key(viewport, KEY_ESCAPE)
-			check(not glade.resident_panel.visible and button.has_focus(), "Escape restores focus to the selected portrait")
+			check(not glade.resident_panel.visible and glade.portrait_toggle.has_focus(), "Escape restores focus to the roster toggle")
+			glade._set_roster_open(true)
+			button.grab_focus()
 			_press_key(viewport, KEY_ENTER)
 			check(glade.resident_panel.visible and glade.selected == index and tabs.has_focus(),
 				"keyboard opens %s and focuses their tabs at %s" % [resident.label, size])
@@ -523,7 +535,7 @@ func _check_resident_portraits(parent_directory: String) -> void:
 			_press_key(viewport, KEY_TAB, true)
 			check(glade.close_resident_button.has_focus(), "Close is reachable from the tabs by keyboard")
 			_press_key(viewport, KEY_ENTER)
-			check(not glade.resident_panel.visible and button.has_focus(), "keyboard Close returns focus to the portrait")
+			check(not glade.resident_panel.visible and glade.portrait_toggle.has_focus(), "keyboard Close returns focus to the roster toggle")
 	var himp: GladeResident = _res(glade.world, "hazel")
 	glade._open_resident(_idx(glade.world, "hazel"))
 	himp.hunger = 100.0
