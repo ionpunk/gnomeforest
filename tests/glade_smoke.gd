@@ -1612,8 +1612,8 @@ func _check_thought_history(parent_directory: String) -> void:
 	legacy.apply_thoughts(response, {}, requests)
 	check(fluffy.thought == "Observation 11.", "a proposal from before the weather changed is discarded")
 	legacy.apply_thoughts(response, {}, {"pip": legacy.perception(false)[0]})
-	check(fluffy.thought == response.pip.thought and fluffy.thought.length() > 150
-		and fluffy.thought.length() <= 320, "a current thought varies naturally within the broad storage limit")
+	check(fluffy.thought == response.pip.thought.left(140).strip_edges() and fluffy.thought.length() > 100
+		and fluffy.thought.length() <= 140, "a current thought varies naturally within the 140-character limit")
 	fluffy.hunger = 24.0
 	var needs_request := {"pip": legacy.perception(false)[0]}
 	fluffy.hunger = 25.0
@@ -1654,7 +1654,7 @@ func _model(brain: GladeBrain, world: GladeWorld, url: String, model: String) ->
 			check(false, "batched model thought is missing for " + actor.label)
 			continue
 		var expected: String = entry.thought.strip_edges().replace("\r\n", " ") \
-			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
+			.replace("\n", " ").replace("\r", " ").left(140).strip_edges()
 		check(not expected.is_empty() and actor.thought == expected, "batched model thought is usable for " + actor.label)
 
 func _check_brook_ambience(parent_directory: String) -> void:

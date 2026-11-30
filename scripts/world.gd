@@ -2552,7 +2552,7 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			outcome.reason = "Resident state changed while inference was running"
 			continue
 		var thought_text: String = str(entry.get("thought", "")).strip_edges().replace("\r\n", " ") \
-			.replace("\n", " ").replace("\r", " ").left(320).strip_edges()
+			.replace("\n", " ").replace("\r", " ").left(140).strip_edges()
 		# Reject only a thought made entirely of earlier sentences. When some wording is new, keep the
 		# whole thought so it reads naturally instead of as a trimmed fragment.
 		var new_wording := _remove_recent_thought_sentences(actor, thought_text)

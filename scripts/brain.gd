@@ -21,7 +21,7 @@ const PROSE_NOTE := "\nIn this request each resident's character, needs, surroun
 const SYSTEM := """Decide the next activity for each waiting resident of a cozy forest. First choose one action ID from offered_actions, then write a short first-person thought consistent with that choice. The simulation handles travel and interaction. Use last_action_result to continue what the resident was doing.
 Keep each entry's stable character canon separate from its dynamic world-context snapshot. Let the
 resident's voice, personality, and usual activities shape the wording. A plain observation or
-intention is enough. Let length vary naturally, up to 320 characters; do not force a poetic form.
+intention is enough. Let length vary naturally, up to 140 characters; do not force a poetic form.
 Personality trait ratings use 1 (low) to 5 (high). Prefer direct, everyday language. Use figurative
 language sparingly and only when the voice guide supports it.
 If repeated_last_attempt is true, your previous thought for this resident repeated an earlier one:
@@ -205,7 +205,7 @@ func _request_current_source() -> void:
 			{"role": "system", "content": instruction},
 			{"role": "user", "content": JSON.stringify(_prompt_context(_request_context, mode))}
 		],
-		"max_completion_tokens": 160 * _request_context.size(), "stream": false
+		"max_completion_tokens": 100 * _request_context.size(), "stream": false
 	}
 	_trace_prompt = str(body.messages[0].content) + "\n\n" + str(body.messages[1].content)
 	for resident: Dictionary in _request_context:
