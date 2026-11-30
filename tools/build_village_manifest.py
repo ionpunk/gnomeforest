@@ -61,7 +61,8 @@ sprite("woodshed", 64, 32, "work")
 sprite("physic_drying_shed", 64, 64, "work")
 sprite("tailor_awning", 64, 32, "work")
 sprite("mine_ore_cart", 32, 32, "work")
-sprite("ferry_dock", 96, 32, "work", solid=False, walkable=True)
+sprite("ferry_dock", 32, 96, "work", solid=False, walkable=True,
+       note="Rotated from 96x32: the dock spans the east-west brook north-south, bank to bank.")
 sprite("ferry_punt", 64, 32, "work", solid=False)
 # C. Family yard props
 sprite("slab_stack", 64, 32, "yard")
@@ -241,7 +242,7 @@ QUILL = (
 MOSSBACK = (
     ("house_mossback", 36, 0), ("crate_stack", 35, 3), ("net_rack", 35, 4),
     ("knot_board", 39, 3), ("lookout_bench", 40, 5), ("mooring_post", 40, 7),
-    ("ferry_dock", 37, 8), ("ferry_punt", 40, 8), ("brook_bottle", 36, 7),
+    ("ferry_dock", 38, 7), ("ferry_punt", 40, 8), ("brook_bottle", 36, 7),
     ("riffle_tile", 35, 8),
 )
 UNDERHILL = (
