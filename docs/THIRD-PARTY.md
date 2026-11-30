@@ -33,3 +33,4 @@ Downloaded with Kevin's OK from Wikimedia Commons as references for generating t
 | P7 | [Valley of the Giants (49838874061).jpg](https://commons.wikimedia.org/wiki/File:Valley_of_the_Giants_(49838874061).jpg) | BLM Oregon &amp; Washington | Public domain |
 
 Adopted (Kevin 2026-11-30): `art/props/rootfall/ref-P1-s1.png` and `ref-P1-s2.png` (from P1, CC0) and `ref-P7-s1.png` (from P7, public domain), redrawn by Qwen Image Edit 2511 with `tools/biped_sheets/rootfall_from_refs.py` (seed 1 or 2), then colour-keyed and downsampled whole to 192×128. No attribution is required for these.
+`art/props/logs/ref-P13-s1.png` (from P13, public domain) was redrawn the same way on a 1152×576 canvas and downsampled whole to 64×32 for the log pool.

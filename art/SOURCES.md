@@ -114,3 +114,5 @@ The selected sprites were inspected at native 64 × 64 and in `.development/gnom
 ## Root-fall commons (2026-11-30)
 
 `art/props/rootfall/`: `batch-602vaezk-02.png` came from `SpriteGenerator/spritegen.cmd` (batch record in `.development/sprite-generator/`). `ref-P1-s1.png`, `ref-P1-s2.png` and `ref-P7-s1.png` (Kevin's picks) were redrawn from public-domain and CC0 reference photos (listed in [THIRD-PARTY.md](../docs/THIRD-PARTY.md)) by Qwen Image Edit 2511 Q4 GGUF with the Lightning 4-step LoRA, via `tools/biped_sheets/rootfall_from_refs.py`. The 1152 × 768 source had its flat grey background colour-keyed (sampled from the corners, tolerance 24), was downsampled whole to 192 × 128 with `tools/prepare_comfyui_sprite.py`, and had isolated specks removed. Nothing was enlarged. `ref-P1-s2.png` touches the top edge, so the stump is cut off there; Kevin chose it anyway. Right-click on the root-fall in game to switch between them.
+
+`art/props/logs/ref-P13-s1.png` (Kevin's pick): the P13 photo redrawn by the same Qwen edit on a 1152 × 576 canvas (`--size 1152 576`), colour-keyed and downsampled whole to 64 × 32.
