@@ -21,7 +21,7 @@ func _check_worms() -> bool:
 	var worms := world.surface_worms
 	check(not worms.visible and not worms.is_processing(), "worms start underground on a dry day")
 	var sprites: Array[AnimatedSprite2D] = worms.worms
-	check(sprites.size() == 7 and worms.get_child_count() == sprites.size() and world.cast.size() == 8 + VillagerCast.ids().size(),
+	check(sprites.size() == 7 and worms.get_child_count() == sprites.size() and world.cast.size() == 10 + VillagerCast.ids().size(),
 		"seven ambient sprites add no collision nodes or resident entries")
 	var frames := sprites[0].sprite_frames
 	check(frames.get_frame_count(&"wriggle") == WORMS.WRIGGLE_FRAMES

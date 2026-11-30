@@ -20,7 +20,7 @@ func _initialize() -> void:
 func _check_identity_profile_and_path() -> void:
 	var world := _open_world("owl-identity")
 	var owl := world.get_node("Sable") as OWL
-	check(world.cast.size() == 8 + VillagerCast.ids().size() and world.cast[3].id == "ripple" and world.cast[4] == owl,
+	check(world.cast.size() == 10 + VillagerCast.ids().size() and world.cast[3].id == "ripple" and world.cast[4] == owl,
 		"Sable joins the cast after all existing residents without changing their order")
 	check(owl.id == "owl" and owl.label == "Sable" and owl.species == "owl"
 		and owl.nest == WORLD.OWL_NEST and owl.spot == WORLD.OWL_START,

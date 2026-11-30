@@ -22,6 +22,8 @@ const PROFILE_RATINGS := {
 	"scratchy": {"Chattiness": 2, "Openness": 4, "Conscientiousness": 3, "Extraversion": 2, "Agreeableness": 3, "Neuroticism": 2},
 	"wolfy": {"Chattiness": 3, "Openness": 3, "Conscientiousness": 5, "Extraversion": 3, "Agreeableness": 4, "Neuroticism": 1},
 	"rowan": {"Chattiness": 4, "Openness": 5, "Conscientiousness": 2, "Extraversion": 4, "Agreeableness": 3, "Neuroticism": 3},
+	"woolly": {"Chattiness": 3, "Openness": 2, "Conscientiousness": 3, "Extraversion": 4, "Agreeableness": 5, "Neuroticism": 4},
+	"daisy": {"Chattiness": 2, "Openness": 2, "Conscientiousness": 4, "Extraversion": 2, "Agreeableness": 5, "Neuroticism": 1},
 }
 const PROFILE_ABILITIES := {
 	"himp": "Tends carrots, reads notes, and shares berries",
@@ -33,6 +35,8 @@ const PROFILE_ABILITIES := {
 	"scratchy": "Watches the birch trail and catches insects in the marsh",
 	"wolfy": "Keeps watch on Rocky Ridge and forages for berries",
 	"rowan": "Explores the Berry Thicket and forages for berries",
+	"woolly": "Grazes the short-grass pasture by the root-fall commons and stays close to Daisy",
+	"daisy": "Grazes the short-grass pasture by the root-fall commons at an unhurried pace",
 }
 const THOUGHT_VOICES := {
 	"himp": "Practical and neighborly. Notices work that needs doing and small ways to help.",
@@ -44,6 +48,8 @@ const THOUGHT_VOICES := {
 	"scratchy": "Dry and deliberate. Takes an interest in small movements, insects, and quiet lookout spots.",
 	"wolfy": "Steady and protective. Thinks about clear routes and keeping company without crowding anyone.",
 	"rowan": "Quick-witted and curious. Notices bends in trails and likes checking what changed since the last visit.",
+	"woolly": "Soft-hearted and a little nervous. Notices sounds at the pasture edge and likes company close by.",
+	"daisy": "Calm and unhurried. Thinks about good grass, warm sun and the comings and goings at the commons.",
 }
 
 var id: String

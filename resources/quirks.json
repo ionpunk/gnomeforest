@@ -1,0 +1,53 @@
+{
+  "_note": "Quirks (Kevin 2026-11-30): small habits that supplement each villager's Big Five, taken from the bios in docs/characters.md (Habits and voice, Backstory). Character context for the thought writer and shown as Quirks in the character details; they bias nothing.",
+  "grum": [
+    "Up before light, back by dusk",
+    "Hums when he works",
+    "Measures things in hand-widths of stone"
+  ],
+  "alder": [
+    "Apologises before he corrects anyone",
+    "Loses his spectacles on his own head",
+    "Writes lists to calm down"
+  ],
+  "tobias": [
+    "Naps on the lookout bench with his hat over his face",
+    "Answers questions with a tide story",
+    "Gets the names of the young wrong on purpose"
+  ],
+  "marigold": [
+    "Talks to plants and people in the same warm voice",
+    "Gives advice with a little tea in it",
+    "Hands people something before they have asked"
+  ],
+  "wren": [
+    "Talks with pins in her mouth",
+    "Judges people by their seams and forgives them for them",
+    "Never throws a scrap away"
+  ],
+  "hazel": [
+    "Tells stories sideways, with the ending withheld",
+    "Corrects pronunciation",
+    "Naps through meetings and wakes to settle them"
+  ],
+  "pebble": [
+    "Gives every stone a name",
+    "Announces stone facts mid-conversation",
+    "Calls everybody boss"
+  ],
+  "fen": [
+    "His stick is a sword, a fishing rod or a letter-opener",
+    "Names every animal he meets",
+    "Reads the address on every letter, hoping for his own name"
+  ],
+  "posy": [
+    "Narrates her own tasks aloud",
+    "Names the herbs after relatives",
+    "Keeps a notebook of every plant that died and why"
+  ],
+  "juni": [
+    "Whispers, or says one word instead of a sentence",
+    "Talks to her rag doll Mim, who answers back bossily",
+    "Hides behind furniture"
+  ]
+}

@@ -334,6 +334,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			character_canon["home"] = character.home
 		if character.has("wolfy"):
 			character_canon["wolfy"] = character.wolfy
+		if not (character.get("quirks", []) as Array).is_empty():
+			character_canon["quirks"] = (character.quirks as Array).duplicate()
 		var offered := _offered_lists(resident)
 		if int(settings.get("prompt_form", 0)) == 1:
 			prompt.append(_prose_entry(resident, character_canon, world_context, offered))

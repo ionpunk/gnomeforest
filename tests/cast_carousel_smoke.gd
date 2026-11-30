@@ -29,7 +29,12 @@ func _initialize() -> void:
 		"the carousel lists every resident, villagers included")
 	check(carousel.live_label.text.contains("Doing:") and carousel.live_label.text.contains("Latest thought:")
 		and carousel.live_label.text.contains("Needs:"), "a resident entry shows live activity, needs and thought")
-	carousel.show_entry(9)
+	var villager_index := 0
+	for i in carousel.entries.size():
+		if carousel.entries[i].has("resident") and VillagerCast.has((carousel.entries[i].resident as GladeResident).id):
+			villager_index = i
+			break
+	carousel.show_entry(villager_index)
 	check(carousel.name_label.text != "" and carousel.bio_label.text.contains("Wants:")
 		and carousel.live_label.text.contains("Doing:"), "a villager entry shows a bio and live info")
 	var texture := carousel.art.texture

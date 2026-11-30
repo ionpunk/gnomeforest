@@ -123,6 +123,8 @@ var ambience_eq: AudioEffectEQ6
 var tree_art: GladeTreeArt
 var rework_menu: PopupMenu
 var unique_art_chooser: UniqueArtChooser
+var quirks_heading: Label
+var quirks_label: Label
 # What the open "Rework art" menu is about: {asset_id, kind, label}.
 var rework_target := {}
 
@@ -804,6 +806,13 @@ func _build_resident_ui(hud: Control) -> void:
 	var personality := _resident_attribute_grid(attribute_content)
 	for trait_name in GladeResident.PROFILE_TRAITS:
 		_add_resident_attribute(personality, trait_name)
+	quirks_heading = _label("Quirks", 14, GOLD)
+	attribute_content.add_child(quirks_heading)
+	quirks_label = _label("", 13, CREAM)
+	quirks_label.name = "Quirks"
+	quirks_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quirks_label.custom_minimum_size.x = 280
+	attribute_content.add_child(quirks_label)
 
 	thought_scroll = ScrollContainer.new()
 	thought_scroll.name = "Thoughts"
@@ -1601,6 +1610,12 @@ func _refresh() -> void:
 		var phrase := _hunger_cue(resident.hunger) if need == "hunger" 			else NeedsTraits.moodlet_phrase(need, float(need_values[need])) if need in NeedsTraits.MOODLETS 			else NeedsTraits.level_phrase(need, float(need_values[need])) if float(need_values[need]) >= 25.0 			else "comfortable"
 		need_bars[need].tooltip_text = "%s: %s" % [need.capitalize(), phrase]
 	traits_label.text = resident.traits_line()
+	if quirks_label != null:
+		var quirks := VillagerCast.quirks(resident.id)
+		quirks_heading.visible = not quirks.is_empty()
+		quirks_label.visible = not quirks.is_empty()
+		quirks_label.text = "
+".join(quirks.map(func(q: Variant) -> String: return "· " + str(q)))
 	var slot_entries := world.inventory_slot_entries(resident.id)
 	for slot_index in inventory_slots.size():
 		var slot := inventory_slots[slot_index]
@@ -2136,7 +2151,15 @@ func _request_choice() -> bool:
 	chooser_requests[actor.id] = entry
 	return true
 
+const COMPANION_QUESTION := "Who should this resident sit with at the meeting stump?"
+var companion_requests := {}  # resident id -> true while a companion pick is pending
+
 func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
+	if companion_requests.has(resident_id):
+		companion_requests.erase(resident_id)
+		if bool(result.get("ok", false)):
+			world.apply_companion_choice(resident_id, str(result.chosen_id))
+		return
 	var request: Dictionary = chooser_requests.get(resident_id, {})
 	chooser_requests.erase(resident_id)
 	for queued: String in chooser_requests.keys():
@@ -2168,6 +2191,8 @@ func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
 	outcome["probabilities"] = result.get("probabilities", {})
 	if result.has("model_probabilities"):
 		outcome["model_probabilities"] = result.model_probabilities  # before the continue weight
+	if bool(outcome.get("applied", false)) and str(outcome.get("action", "")) == "social":
+		_request_companion(resident_id, request)
 	chooser_outcomes.append(outcome)
 	if chooser_outcomes.size() > CHOOSER_OUTCOME_LIMIT:
 		chooser_outcomes.pop_front()
@@ -2175,6 +2200,20 @@ func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
 	if pending_thoughts.has(resident_id):
 		_request_thoughts()
 	_refresh()
+
+# A second, quick pick after a social choice: who to sit with (only when there is a real choice).
+func _request_companion(resident_id: String, request: Dictionary) -> void:
+	var actor: GladeResident = null
+	for member in world.cast:
+		if member.id == resident_id:
+			actor = member
+	if actor == null:
+		return
+	var options := world.companion_options(actor)
+	if options.size() < 2:
+		return
+	if chooser.request(resident_id, GladeChooser.state_paragraph(request), options, COMPANION_QUESTION):
+		companion_requests[resident_id] = true
 
 # The chooser's latest prompt, reply and outcome, beside the thought writer's trace.
 func _write_chooser_trace(outcome: Dictionary) -> void:

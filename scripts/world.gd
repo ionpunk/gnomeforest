@@ -50,8 +50,16 @@ const HABITAT_RESIDENTS := {
 	"rowan": {"name": "Rowan", "species": "fox", "home": "thicket_shelter",
 		"patrol": "thicket_path", "food": "forage", "nocturnal": true,
 		"stump_offset": Vector2(0, -8)},
+	# Pasture animals (Kevin 2026-11-30): Woolly the sheep and Daisy the cow share the short-grass
+	# pasture beside the root-fall commons.
+	"woolly": {"name": "Woolly", "species": "sheep", "home": "pasture_shelter",
+		"patrol": "pasture", "food": "graze_pasture", "nocturnal": false,
+		"stump_offset": Vector2(8, 4)},
+	"daisy": {"name": "Daisy", "species": "cow", "home": "pasture_shelter",
+		"patrol": "pasture", "food": "graze_pasture", "nocturnal": false,
+		"stump_offset": Vector2(-8, 4)},
 }
-const HABITAT_FAMILIAR_PAIRS := [["scratchy", "rowan"], ["wolfy", "rowan"]]
+const HABITAT_FAMILIAR_PAIRS := [["scratchy", "rowan"], ["wolfy", "rowan"], ["woolly", "daisy"]]
 # Villagers who already know each other well at the start: parents and children, sisters, grandmother
 # and granddaughters, Hazel and Tobias (oldest friends), and the three children who trade stones.
 const VILLAGER_BOND_PAIRS := [["grum", "pebble"], ["alder", "fen"], ["marigold", "posy"], ["wren", "juni"],
@@ -67,6 +75,7 @@ const LANDMARKS := {
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
 	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION,
 	"ferry_dock": Vector2(1232, 208),
+	"pasture": Vector2(16, -144), "pasture_shelter": Vector2(-48, -176),
 	"birch_shelter": Vector2(368, -144), "birch_trail": Vector2(368, -80),
 	"ridge_shelter": Vector2(1040, -176),
 	"thicket_shelter": Vector2(-368, 528), "thicket_path": Vector2(-432, 464),
@@ -88,7 +97,8 @@ const THOUGHT_LANDMARK_NAMES := {
 	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
-	"pond_shore": "pond shore", "ferry_dock": "old ferry dock", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
+	"pond_shore": "pond shore", "ferry_dock": "old ferry dock", "pasture": "short-grass pasture",
+	"pasture_shelter": "pasture corner", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
 	"birch_shelter": "birch shelter", "birch_trail": "birch trail",
 	"ridge_shelter": "Rocky Ridge shelter",
@@ -178,6 +188,7 @@ const ACTIONS := {
 	"den": ["den", "Resting under the roots", 75],
 	"survey_habitat": ["habitat", "Watching the local trail", 20],
 	"catch_mouse": ["habitat", "Stalking a field mouse along the trail", 16],
+	"graze_pasture": ["pasture", "Grazing the short grass in the pasture", 20],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -437,6 +448,8 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	_add_habitat_resident("scratchy", preload("res://art/scratchy.png"))
 	_add_habitat_resident("wolfy", preload("res://art/wolfy.png"))
 	_add_habitat_resident("rowan", preload("res://art/rowan.png"))
+	_add_habitat_resident("woolly", preload("res://art/sheep.png"))
+	_add_habitat_resident("daisy", preload("res://art/cow.png"))
 	for villager_id: String in VillagerCast.ids():
 		var bio := VillagerCast.entry(villager_id)
 		var home_key := VillagerCast.home(villager_id)
@@ -566,7 +579,7 @@ func _build_grid() -> void:
 			var open_trail: bool = route_tiles.has(tile)
 			var bridge_approach := tile.y == 6 and tile.x >= 10 and tile.x <= 12
 			var pond_water := GLADE_TERRAIN.WATER.contains_water(point) and not water_crossings.has(tile)
-			var open_ground: bool = GLADE_TERRAIN.VILLAGE.is_open(tile)
+			var open_ground: bool = GLADE_TERRAIN.VILLAGE.is_open(tile) or GLADE_TERRAIN.PASTURE_RECT.has_point(tile)
 			var blocked := (clearing > 1.0 and not open_trail and not open_ground) 				or (water < 1.1 and not bridge_approach) or pond_water or village_water.has(tile)
 			map_grid.set_point_solid(Vector2i(x, y), blocked)
 	_apply_navigation_obstacles(map_grid, scenery_obstacles)
@@ -1605,6 +1618,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", "catch_mouse", habitat.food]:
 		return false
+	if action == "graze_pasture":
+		return actor.species in ["sheep", "cow"] and actor.hunger >= 20.0
 	if action == "catch_mouse":
 		return not habitat.is_empty() and actor.hunger >= MOUSE_HUNGER_MIN 			and int(prey_stock.get(_mouse_key(actor), 0)) > 0
 	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS \
@@ -1827,6 +1842,35 @@ func _known_social_peer(actor: GladeResident, peer_id: String) -> GladeResident:
 			continue
 		return peer
 	return null
+
+# Companion pick (Kevin 2026-11-30): after a social choice, a second chooser call picks who to sit
+# with. The options are the neighbours this resident knows who could come to the stump; the pick is
+# validated like a model's preferred_companion and only sets the preference (the meeting still
+# needs both to be there).
+func companion_options(actor: GladeResident) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	for peer in cast:
+		if peer == actor or peer is POND_FISH or _bond_score(actor, peer) <= 0:
+			continue
+		if not _can_do(peer, "social") or not _has_action_route(peer, "social"):
+			continue
+		options.append({"id": peer.id, "kind": "companion", "label": "Sit with %s" % peer.label,
+			"detail": "familiarity %d of %d" % [_bond_score(actor, peer), MAX_BOND_SCORE],
+			"weight": 1.0 if peer.id == actor.last_companion_id else 1.5})
+	return options
+
+func apply_companion_choice(actor_id: String, peer_id: String) -> bool:
+	var actor: GladeResident = null
+	for member in cast:
+		if member.id == actor_id:
+			actor = member
+	if actor == null or actor.intent != "social":
+		return false
+	for option: Dictionary in companion_options(actor):
+		if str(option.id) == peer_id:
+			actor.preferred_companion_id = peer_id
+			return true
+	return false
 
 func _social_preference_for_suggestion(actor: GladeResident, entry: Dictionary,
 		action: String, allowed: Array) -> String:
@@ -2181,6 +2225,10 @@ func _arrive(actor: GladeResident) -> void:
 			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
+		"graze_pasture":
+			_eat_relief(actor)
+			trace_action = "graze"
+			record("%s grazed the short grass in the pasture." % actor.label)
 		"catch_mouse":
 			var mouse_key := _mouse_key(actor)
 			if int(prey_stock.get(mouse_key, 0)) <= 0:
@@ -2781,6 +2829,7 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 			"voice": actor.thought_voice(),
 			"personality": actor.profile_personality(),
 			"traits": actor.traits_line(),
+			"quirks": VillagerCast.quirks(actor.id),
 			"usual_activities": actor.profile_abilities()
 		}
 		if actor is OWL_RESIDENT:

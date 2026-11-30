@@ -48,3 +48,16 @@ static func voice(villager_id: String) -> String:
 static func abilities(villager_id: String) -> String:
 	var bio := entry(villager_id)
 	return "%s; wants: %s" % [bio.get("role", "villager"), bio.get("wants", "")]
+
+const QUIRKS_PATH := "res://resources/quirks.json"
+static var _quirks: Dictionary = {}
+
+# Small habits from the bio that supplement the Big Five (Kevin 2026-11-30); [] for anyone else.
+static func quirks(id: String) -> Array:
+	if _quirks.is_empty() and FileAccess.file_exists(QUIRKS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(QUIRKS_PATH))
+		if parsed is Dictionary:
+			_quirks = parsed
+	var found: Variant = _quirks.get(id, [])
+	return (found as Array).duplicate() if found is Array else []
+

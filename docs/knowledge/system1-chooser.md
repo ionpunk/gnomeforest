@@ -73,3 +73,7 @@ Every thought-request entry carries `open_goal` (`{label, step, of, doing}` from
 - **Recollections:** `ITEM_RECOLLECTIONS` are now plain facts ("Berries from the patch were sweet before.") and reach the prompt only one 3-hour window in three (`recent_memories(actor, true)`); the journal still always shows them.
 - Not yet re-measured live; a second live session should show whether crafts and talks now get chosen and whether "last time" fades.
 
+## Companion pick (2026-11-30)
+
+Kevin chose to build the companion micro-decision. When a chooser pick that runs `social` is applied (the action or a goal whose step is `social`) and the resident knows at least two neighbours who could come to the stump, `glade.gd` asks the chooser a second question, "Who should this resident sit with at the meeting stump?", with one option per neighbour ("Sit with Tobias", familiarity shown; weight 1.5 for anyone other than last time's companion). `GladeWorld.apply_companion_choice()` accepts only an offered neighbour while the resident is still going to socialise, and sets `preferred_companion_id`, the same preference a thought-writer reply can set. The meeting itself still needs both to be at the stump. No thought is written for this pick. Test: `tests/companion_pick_smoke.gd`.
+

@@ -188,7 +188,14 @@ const MARSH_TRAIL := [
 const EXTRA_TRAILS := [POND_TRAIL, POND_BANK_TRAIL, BIRCH_TRAIL, BIRCH_SHELTER_TRAIL, DEEP_FOREST_TRAIL,
 	MUSHROOM_HOLLOW_MAIN_TRAIL, MUSHROOM_HOLLOW_SPUR, BERRY_THICKET_MAIN_TRAIL,
 	BERRY_THICKET_SPUR, ROCKY_RIDGE_MAIN_TRAIL, ROCKY_RIDGE_SPUR, MINE_TRAIL, FLOWER_TRAIL,
-	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL]
+	MARSH_TRAIL, MOONLIT_CLEARING_MAIN_TRAIL, MOONLIT_CLEARING_SPUR, FERNLIGHT_GROVE_TRAIL, PASTURE_TRAIL]
+# The short-grass pasture beside the root-fall commons (Kevin 2026-11-30, for Woolly and Daisy) and
+# the path from it into the old clearing.
+const PASTURE_RECT := Rect2i(-2, -6, 5, 3)
+const PASTURE_TRAIL := [
+	Vector2i(3, -4), Vector2i(4, -4), Vector2i(5, -4), Vector2i(6, -4), Vector2i(6, -3), Vector2i(6, -2),
+	Vector2i(6, -1), Vector2i(6, 0), Vector2i(7, 0), Vector2i(8, 0),
+]
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
 	{"id":"lanternfold", "name":"Lanternfold", "bounds":LANTERNFOLD_BOUNDS, "color":Color("#c98f4a"),
@@ -553,6 +560,8 @@ func _seasonal_scenery_fits(area: Rect2i, trails: TileMapLayer, brook: TileMapLa
 func _paint_old_growth(layer: TileMapLayer, trails: TileMapLayer, brook: TileMapLayer) -> void:
 	for index in VETERAN_TREES.size():
 		var cell: Vector2i = VETERAN_TREES[index]
+		if cell == FALLEN_VETERAN:
+			continue  # this veteran has fallen: its root-fall is the commons (Kevin 2026-11-30)
 		var area := Rect2i(cell, Vector2i(3, 3))
 		if not _crosses_route(area, trails, brook) and not _crosses_landmarks(area):
 			if LOCAL_TREES.has(cell):
@@ -917,18 +926,16 @@ func _give_logs_unique_art() -> void:
 # The root-fall commons (Kevin 2026-11-30: at the old clearing by the meeting stump). A big generated
 # redwood root-fall from art/props/rootfall/ (right-click to switch candidates, UniqueArt). It stands
 # on ROOTFALL_RECT (tiles), bottom-aligned; scenery under it is cleared and its lower half is solid.
-const ROOTFALL_RECT := Rect2i(-1, -2, 6, 4)
+const ROOTFALL_RECT := Rect2i(-3, -3, 6, 4)
+# Kevin 2026-11-30: the root-fall is the veteran tree that stood at this cell, fallen.
+const FALLEN_VETERAN := Vector2i(-2, -3)
 const ROOTFALL_POOL := "res://art/props/rootfall/"
 const ROOTFALL_KEY := "rootfall:commons"
 var rootfall_sprite: Sprite2D
 
 func _place_rootfall() -> void:
-	for layer_name: String in ["ForestFloor", "Forest", "OldGrowth"]:
-		var layer := get_node(layer_name) as TileMapLayer
-		for cell: Vector2i in layer.get_used_cells():
-			# Forest and old-growth stamps cover up to 3 x 3 cells from their anchor.
-			if Rect2i(cell - Vector2i(2, 2), Vector2i(3, 3)).intersects(ROOTFALL_RECT) or ROOTFALL_RECT.has_point(cell):
-				layer.erase_cell(cell)
+	_clear_scenery(ROOTFALL_RECT)
+	_clear_scenery(PASTURE_RECT)  # the open short-grass pasture beside it
 	rootfall_sprite = Sprite2D.new()
 	rootfall_sprite.name = "RootfallCommons"
 	rootfall_sprite.centered = false
@@ -936,6 +943,30 @@ func _place_rootfall() -> void:
 	rootfall_sprite.z_index = 1
 	add_child(rootfall_sprite)
 	refresh_rootfall()
+
+func _clear_scenery(rect: Rect2i) -> void:
+	# Old-growth trees and mushrooms were already lifted out of their tile layers into prop sprites.
+	var area := Rect2(Vector2(rect.position * TILE_SIZE), Vector2(rect.size * TILE_SIZE))
+	var kept: Array[Dictionary] = []
+	for prop: Dictionary in prop_feedback.props:
+		var footprint: Rect2 = prop.get("navigation_footprint", Rect2())
+		var pivot := prop.pivot as Node2D
+		var hit := footprint.intersects(area) if footprint.has_area() else area.has_point(pivot.position)
+		if hit:
+			# Drop it from the firefly shadow group first: that list is read every frame.
+			for node in pivot.find_children("*", "LightOccluder2D", true, false):
+				for group in node.get_groups():
+					node.remove_from_group(group)
+			pivot.free()
+		else:
+			kept.append(prop)
+	prop_feedback.props = kept
+	for layer_name: String in ["ForestFloor", "Forest", "OldGrowth"]:
+		var layer := get_node(layer_name) as TileMapLayer
+		for cell: Vector2i in layer.get_used_cells():
+			# Forest and old-growth stamps cover up to 3 x 3 cells right and down from their anchor.
+			if Rect2i(cell, Vector2i(3, 3)).intersects(rect):
+				layer.erase_cell(cell)
 
 func refresh_rootfall() -> void:
 	var assigned := UniqueArt.assign([[ROOTFALL_KEY, ROOTFALL_POOL]])

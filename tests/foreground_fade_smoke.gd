@@ -54,8 +54,9 @@ func _initialize() -> void:
 			tall_tree_count += 1
 			check(pivot.get_parent() == world and pivot.z_index == himp.z_index,
 				"large tree %s sorts with resident feet" % prop.key)
-	check(tall_tree_count == 12 and small_tree_count == 1,
-		"all twelve large trees and the single compact snag are classified")
+	# One veteran fell and became the root-fall commons (Kevin 2026-11-30), so eleven stand.
+	check(tall_tree_count == 11 and small_tree_count == 1,
+		"all eleven standing large trees and the single compact snag are classified (%d, %d)" % [tall_tree_count, small_tree_count])
 
 	himp.position = Vector2(96, 320)
 	check(not world.map_grid.is_point_solid(world._cell(himp.position)),

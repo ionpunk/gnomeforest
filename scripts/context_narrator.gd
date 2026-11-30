@@ -25,6 +25,12 @@ static func situation(character: Dictionary, world_context: Dictionary) -> Strin
 		for trait_name: String in personality:
 			traits.append("%s %s/5" % [trait_name.to_lower(), str(personality[trait_name])])
 		lines.append("Temperament: %s." % ", ".join(traits))
+	var quirks: Array = character.get("quirks", [])
+	if not quirks.is_empty():
+		var habits: Array[String] = []
+		for quirk: Variant in quirks:
+			habits.append(str(quirk).rstrip(".").to_lower())
+		lines.append("Quirks: %s." % "; ".join(habits))
 	if character.has("home"):
 		lines.append("Home: %s." % str(character.home))
 	if character.has("wolfy"):

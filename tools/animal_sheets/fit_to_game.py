@@ -25,7 +25,7 @@ TARGETS = {
     "owl": ("owl.png", 30), "cat": ("scratchy.png", 30), "wolf": ("wolfy.png", 31),
     "fox": ("rowan.png", 30),
 }
-EXTRA = {"fish": ("fish.png", 23)}  # opt-in targets; side views end at row 22, matching the old sheet's pivot
+EXTRA = {"fish": ("fish.png", 23), "sheep": ("sheep.png", 31), "cow": ("cow.png", 31)}  # sheep and cow: pasture residents (2026-11-30)  # opt-in targets; side views end at row 22, matching the old sheet's pivot
 SWIMMERS = {"fish"}
 HOPPERS = {"frog", "rabbit"}
 CELL = 32

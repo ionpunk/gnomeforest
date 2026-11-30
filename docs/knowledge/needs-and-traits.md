@@ -105,3 +105,8 @@ a real shelter or fire signal should replace it when those exist.
 - Should extraversion scale the social decay (an extravert lonelier sooner)? Left out so the table stays the only source.
 - Are the species rates right in spirit, and are a 5 hour fatigue recovery and a 15 hour active day too fast or slow?
 - Resting recovery applies to the existing rest intents only. Should "Resting among the western pines" count?
+
+## Quirks (2026-11-30)
+
+Kevin: supplement the Big Five, and label the new ones "Quirks". `resources/quirks.json` holds two or three habits per villager taken from the bios in `docs/characters.md` (mostly the "Habits and voice" lines). `VillagerCast.quirks(id)` reads them; they are character context for the thought writer (structured `character.quirks`, and a "Quirks:" line in the prose form) and are listed under **Quirks** below Personality in the character details. They bias no goal or choice. Animals have none. Test: `tests/quirks_smoke.gd`.
+

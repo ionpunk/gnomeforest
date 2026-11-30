@@ -60,7 +60,7 @@ func _initialize() -> void:
 	var legacy: GladeWorld = WORLD.new()
 	root.add_child(legacy)
 	legacy.open_world(directory, false)
-	check(legacy._conversation_resident("juni") != null and legacy.cast.size() == 8 + ids.size(),
+	check(legacy._conversation_resident("juni") != null and legacy.cast.size() == 10 + ids.size(),
 		"a legacy save loads and the villagers spawn fresh")
 	legacy.free()
 	await process_frame

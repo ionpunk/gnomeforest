@@ -36,7 +36,8 @@ var L := {
 }
 
 # per-animal target size in final px (largest side-view dimension) -- the "equivalent size" lever
-const PX := {"fox": 30.0, "cat": 27.0, "wolf": 30.0, "hedgehog": 22.0, "rabbit": 24.0, "frog": 21.0, "owl": 24.0, "fish": 24.0}
+const PX := {"fox": 30.0, "cat": 27.0, "wolf": 30.0, "hedgehog": 22.0, "rabbit": 24.0, "frog": 21.0, "owl": 24.0, "fish": 24.0,
+	"sheep": 28.0, "cow": 31.0}
 
 var animals := {}
 var vp: SubViewport
@@ -72,6 +73,15 @@ func _init_animals() -> void:
 			"snout": 0.0, "ears": "eyes", "ear": 0.07, "tail": "none", "hind_big": true, "wide_head": true, "gait": "hop", "spots": true,
 			"c": Color(0.33, 0.6, 0.26), "belly": Color(0.85, 0.9, 0.62), "paw": Color(0.28, 0.5, 0.22), "tip": Color(0.15, 0.32, 0.14),
 			"inner": Color(0.9, 0.7, 0.15), "nose": Color(0.1, 0.25, 0.1), "eye": Color(0.06, 0.05, 0.04)},
+		# Pasture animals (Kevin 2026-11-30): a woolly sheep and a black-and-white cow.
+		"sheep": {"kind": "quad", "body": Vector3(0.26, 0.24, 0.42), "leg": 0.26, "leg_r": 0.04, "leg_x": 0.13, "leg_z": 0.25, "head": 0.14,
+			"snout": 0.07, "ears": "side", "ear": 0.09, "tail": "ball", "tail_r": 0.07, "gait": "trot", "fleece": true,
+			"c": Color(0.9, 0.88, 0.8), "belly": Color(0.82, 0.8, 0.72), "paw": Color(0.2, 0.18, 0.17), "tip": Color(0.95, 0.93, 0.86),
+			"inner": Color(0.6, 0.45, 0.42), "nose": Color(0.12, 0.1, 0.1), "eye": Color(0.05, 0.04, 0.04), "face": Color(0.22, 0.2, 0.19)},
+		"cow": {"kind": "quad", "body": Vector3(0.3, 0.3, 0.6), "leg": 0.36, "leg_r": 0.07, "leg_x": 0.17, "leg_z": 0.36, "head": 0.19,
+			"snout": 0.12, "ears": "side", "ear": 0.1, "tail": "cat", "tail_len": 0.5, "tail_r": 0.03, "gait": "trot", "patches": true, "horns": true,
+			"c": Color(0.95, 0.93, 0.88), "belly": Color(0.93, 0.85, 0.82), "paw": Color(0.25, 0.22, 0.2), "tip": Color(0.16, 0.14, 0.14),
+			"inner": Color(0.85, 0.6, 0.6), "nose": Color(0.85, 0.62, 0.6), "eye": Color(0.05, 0.04, 0.04)},
 		"owl": {"kind": "owl", "gait": "flap",
 			"c": Color(0.6, 0.43, 0.26), "belly": Color(0.93, 0.85, 0.68), "paw": Color(0.85, 0.62, 0.2), "tip": Color(0.36, 0.25, 0.16),
 			"inner": Color(0.97, 0.92, 0.8), "nose": Color(0.9, 0.65, 0.15), "eye": Color(0.95, 0.65, 0.08)},
@@ -238,6 +248,16 @@ func build_quad(cfg: Dictionary) -> Node3D:
 	if detail and cfg.get("stripes", false):
 		for k in 4:
 			_ell(rig, cfg["tip"], Vector3(0, body.y * 0.78, -bl * 0.62 + k * bl * 0.42), Vector3(body.x * 0.97, body.y * 0.3, bl * 0.07))
+	if cfg.get("fleece", false):  # woolly puffs over the back and sides
+		for k in 34:
+			var t := float(k) / 34.0
+			var ang := t * TAU * 5.0
+			var zz := -bl * 0.85 + t * bl * 1.7
+			var p2 := Vector3(cos(ang) * body.x * 0.92, body.y * (0.25 + 0.6 * abs(sin(ang * 0.5))), zz)
+			_ell(rig, cfg["tip"] if k % 3 == 0 else cfg["c"], p2, Vector3(0.09, 0.09, 0.09))
+	if detail and cfg.get("patches", false):  # black patches on a white coat
+		for pc in [Vector3(0.18, 0.12, 0.2), Vector3(-0.2, 0.05, -0.15), Vector3(0.12, 0.2, -0.35), Vector3(-0.1, 0.22, 0.32), Vector3(0.2, -0.02, -0.4)]:
+			_ell(rig, cfg["tip"], pc, Vector3(0.13, 0.12, 0.15))
 	if detail and cfg.get("spots", false):
 		for sp in [Vector3(0.08, 0.1, 0.05), Vector3(-0.1, 0.09, -0.08), Vector3(0.1, 0.07, -0.15), Vector3(-0.06, 0.11, 0.14)]:
 			_ell(rig, cfg["tip"], sp, Vector3(0.05, 0.03, 0.05))
@@ -277,6 +297,11 @@ func build_quad(cfg: Dictionary) -> Node3D:
 					_ell(head, cfg["inner"], Vector3(sx * hr * 0.42, hr * 0.95 + e2 * 0.58, -hr * 0.16), Vector3(0.028, e2 * 0.8, 0.02), Vector3(0, 0, -sx * 9))
 			"round":
 				_ell(head, cfg["c"], Vector3(sx * hr * 0.62, hr * 0.7, -hr * 0.05), Vector3(cfg["ear"], cfg["ear"], cfg["ear"] * 0.6))
+			"side":  # ears sticking out sideways (sheep, cow)
+				var es: float = cfg["ear"]
+				_ell(head, cfg.get("face", cfg["c"]), Vector3(sx * (hr + es * 0.6), hr * 0.35, -hr * 0.1), Vector3(es, es * 0.45, es * 0.6), Vector3(0, 0, sx * 20))
+				if cfg.get("horns", false):
+					_part(head, _cone(), Color(0.85, 0.8, 0.66), Vector3(sx * hr * 0.55, hr * 0.95, -hr * 0.05), Vector3(0.03, 0.08, 0.03), Vector3(0, 0, -sx * 25))
 			"eyes":
 				var ep := Vector3(sx * hr * 0.66, hr * 0.62, hr * 0.12)
 				_ell(head, cfg["c"], ep, Vector3(cfg["ear"], cfg["ear"], cfg["ear"]))
