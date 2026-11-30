@@ -13,6 +13,8 @@ var false_time_button: Button
 var inference_schedule_label: Label
 var inference_trace_label: Label
 var inference_trace_button: Button
+var rework_ledger_label: Label
+var rework_ledger_button: Button
 
 func build_button(left_actions: HBoxContainer) -> void:
 	button = Button.new()
@@ -28,8 +30,8 @@ func build_panel(world_state: GladeWorld, hud: Control,
 
 	panel = PanelContainer.new()
 	panel.name = "DevToolsPanel"
-	panel.size = Vector2(252, 380)
-	panel.custom_minimum_size = Vector2(252, 380)
+	panel.size = Vector2(252, 460)
+	panel.custom_minimum_size = Vector2(252, 460)
 	panel.add_theme_stylebox_override("panel", _box("#26362a", "#465640", 12))
 	hud.add_child(panel)
 	panel.hide()
@@ -58,6 +60,14 @@ func build_panel(world_state: GladeWorld, hud: Control,
 	inference_trace_button = _button("Open latest inference trace")
 	inference_trace_button.pressed.connect(open_inference_trace)
 	content.add_child(inference_trace_button)
+	rework_ledger_label = _label("Rework art ledger: 0 requests", 13, Color("#d6ae70"))
+	rework_ledger_label.name = "DevReworkLedgerLabel"
+	content.add_child(rework_ledger_label)
+	rework_ledger_button = _button("Open ledger file")
+	rework_ledger_button.name = "DevReworkLedgerButton"
+	rework_ledger_button.pressed.connect(open_rework_ledger)
+	content.add_child(rework_ledger_button)
+	sync_rework_ledger()
 	content.add_child(_label("Set sun angle for shadow testing", 13, Color("#b2bb9e")))
 	sun_angle_label = _label("", 13, Color("#d6ae70"))
 	content.add_child(sun_angle_label)
@@ -152,6 +162,22 @@ func open_inference_trace() -> void:
 		inference_trace_label.text = "Trace: unavailable (file missing)"
 		return
 	OS.shell_open(path)
+
+# Shows how many assets are waiting for new art (the ledger is a record only).
+func sync_rework_ledger() -> void:
+	if rework_ledger_label == null:
+		return
+	var total := ReworkArtLedger.count()
+	rework_ledger_label.text = "Rework art ledger: %d request%s" % [total, "" if total == 1 else "s"]
+	var exists := FileAccess.file_exists(ReworkArtLedger.ledger_path)
+	rework_ledger_button.disabled = not exists
+	rework_ledger_button.tooltip_text = ProjectSettings.globalize_path(ReworkArtLedger.ledger_path) \
+		if exists else "No asset has been marked for rework yet."
+
+func open_rework_ledger() -> void:
+	if rework_ledger_button.disabled or not FileAccess.file_exists(ReworkArtLedger.ledger_path):
+		return
+	OS.shell_open(ProjectSettings.globalize_path(ReworkArtLedger.ledger_path))
 
 func cycle_false_time() -> void:
 	world.set_false_time({"": "day", "day": "night", "night": ""}[world.false_time])

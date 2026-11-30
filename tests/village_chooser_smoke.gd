@@ -47,7 +47,7 @@ func _run() -> void:
 	_check(village.prop_at(inside) == ashbark, "a point on the sprite finds the prop")
 	_check(village.prop_at(ashbark.global_position + Vector2(400, 0)) == null, "empty ground finds no prop")
 	_check(village.open_chooser(inside, Vector2i(100, 100)), "right-click opens the chooser")
-	_check(village.chooser.item_count == 3, "chooser lists a header and two looks")
+	_check(village.chooser.item_count == 5, "chooser lists a header, two looks and Rework art")
 	_check(village.chooser.is_item_checked(1) and not village.chooser.is_item_checked(2), "the default look is checked")
 	village.chooser.hide()
 

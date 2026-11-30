@@ -290,6 +290,36 @@ func open_chooser(world_point: Vector2, screen_point: Vector2i) -> bool:
 		chooser.add_icon_radio_check_item(_thumbnail(chooser_sprite_id, candidate), label, position)
 		chooser.set_item_checked(chooser.item_count - 1,
 			candidate == current or (current.is_empty() and candidate == pick))
+	ReworkArtLedger.append_menu_items(chooser, chooser_sprite_id)
+	chooser.popup(Rect2i(screen_point, Vector2i.ZERO))
+	return true
+
+# Frontmost prop under a world point, with or without candidates or art (placeholders included).
+func any_prop_at(world_point: Vector2) -> VillageProp:
+	var best: VillageProp = null
+	for prop in props:
+		var size := prop.sprite_size if prop.texture == null else Vector2(prop.texture.get_size())
+		var local := world_point - prop.global_position
+		if Rect2(Vector2(-size.x * 0.5, -size.y), size).has_point(local):
+			if best == null or prop.global_position.y > best.global_position.y:
+				best = prop
+	return best
+
+# The menu for a prop with no alternate art: its name and the "Rework art" entry only.
+func open_rework_menu(world_point: Vector2, screen_point: Vector2i) -> bool:
+	var prop := any_prop_at(world_point)
+	if prop == null:
+		return false
+	chooser_sprite_id = prop.sprite_id
+	if chooser == null:
+		chooser = PopupMenu.new()
+		chooser.name = "SpriteChooser"
+		chooser.id_pressed.connect(_on_chooser_id_pressed)
+		add_child(chooser)
+	chooser.clear()
+	chooser.add_item("%s: no other looks yet" % chooser_sprite_id.replace("_", " "), -1)
+	chooser.set_item_disabled(0, true)
+	ReworkArtLedger.append_menu_items(chooser, chooser_sprite_id)
 	chooser.popup(Rect2i(screen_point, Vector2i.ZERO))
 	return true
 
@@ -306,6 +336,8 @@ func _thumbnail(sprite_id: String, candidate: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _on_chooser_id_pressed(id: int) -> void:
+	if ReworkArtLedger.handle_menu_id(id, chooser_sprite_id, "village", chooser_sprite_id.replace("_", " ")):
+		return
 	var ids := candidate_ids(chooser_sprite_id)
 	if id < 0 or id >= ids.size():
 		return

@@ -104,6 +104,9 @@ var sfx_volume := 0.224
 var ambience_profile := ""
 var ambience_eq: AudioEffectEQ6
 var tree_art: GladeTreeArt
+var rework_menu: PopupMenu
+# What the open "Rework art" menu is about: {asset_id, kind, label}.
+var rework_target := {}
 
 func _ready() -> void:
 	theme = _theme()
@@ -155,6 +158,8 @@ func _notification(what: int) -> void:
 		world.persist()
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(dev_tools) and dev_tools.panel != null and dev_tools.panel.visible:
+		dev_tools.sync_rework_ledger()
 	if is_instance_valid(dev_tools) and is_instance_valid(thought_timer):
 		var scheduled := int(brain.settings.get("mode", 0)) != 0 and not thought_timer.is_stopped()
 		dev_tools.sync_inference(thought_timer.time_left, scheduled, is_paused,
@@ -194,6 +199,12 @@ func _setup_tree_art() -> void:
 	tree_art.setup(world)
 
 func _handle_map_pointer(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT \
+			and resident_index_at(world.get_global_mouse_position()) >= 0:
+		if open_rework_menu(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
+			camera.suppress_pending_click()
+			return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT 			and world.terrain != null and world.terrain.village != null:
 		var screen_point := Vector2i(get_viewport().get_mouse_position())
 		if world.terrain.village.open_chooser(world.get_global_mouse_position(), screen_point):
@@ -201,6 +212,11 @@ func _handle_map_pointer(event: InputEvent) -> void:
 			return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and tree_art != null:
 		if tree_art.open_chooser(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
+			camera.suppress_pending_click()
+			return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+		if open_rework_menu(world.get_global_mouse_position(), Vector2i(get_viewport().get_mouse_position())):
 			camera.suppress_pending_click()
 			return
 	if world.terrain != null and world.terrain.prop_feedback.handle_pointer(event):
@@ -1124,12 +1140,93 @@ func _toggle_fullscreen() -> void:
 func _update_fullscreen_label() -> void:
 	fullscreen_button.text = "Exit fullscreen (F11)" if get_window().mode == Window.MODE_FULLSCREEN else "Fullscreen (F11)"
 
-func _pick_map_point(point: Vector2) -> void:
+# Index in the cast of the resident under a world point (the left-click hit rectangle), or -1.
+func resident_index_at(point: Vector2) -> int:
 	for i in range(world.cast.size()):
 		var resident := world.cast[i]
 		if Rect2(resident.position + resident.offset + Vector2(-13, -16), Vector2(26, 30)).has_point(point):
-			_open_resident(i)
-			return
+			return i
+	return -1
+
+# Names the asset under a world point for the rework ledger, or {} for bare ground. A resident wins
+# over scenery; then a village prop (any prop, with or without art), a mushroom, then a landmark tile.
+# Trees are named by GladeTreeArt's own chooser.
+func rework_target_at(point: Vector2) -> Dictionary:
+	var resident_index := resident_index_at(point)
+	if resident_index >= 0:
+		var resident := world.cast[resident_index]
+		return {"asset_id": resident.id, "kind": "resident", "label": resident.label}
+	if world.terrain == null:
+		return {}
+	if world.terrain.village != null:
+		var village_prop := world.terrain.village.any_prop_at(point)
+		if village_prop != null:
+			return {"asset_id": village_prop.sprite_id, "kind": "village",
+				"label": village_prop.sprite_id.replace("_", " ")}
+	if tree_art != null:
+		var tree := tree_art.prop_at(point)
+		if not tree.is_empty():
+			var tree_kind := tree_art.kind_of(tree)
+			return {"asset_id": tree_kind, "kind": "tree", "label": tree_kind}
+	var feedback: GladePropFeedback = world.terrain.prop_feedback
+	if feedback != null:
+		var nearest := {}
+		var nearest_distance := GladePropFeedback.CLICK_RADIUS
+		for prop in feedback.props:
+			var distance := (prop.pivot as Node2D).global_position.distance_to(point)
+			if prop.kind != &"tree" and distance <= nearest_distance:
+				nearest = prop
+				nearest_distance = distance
+		if not nearest.is_empty():
+			var region := ((nearest.sprite as Sprite2D).texture as AtlasTexture).region
+			var prop_id := "%s_%d_%d" % [nearest.kind, int(region.position.x) / 32, int(region.position.y) / 32]
+			return {"asset_id": prop_id, "kind": "prop", "label": str(nearest.kind)}
+	var landmarks := world.terrain.get_node_or_null("Landmarks") as TileMapLayer
+	if landmarks != null:
+		var cell := landmarks.local_to_map(landmarks.to_local(point))
+		if landmarks.get_cell_source_id(cell) >= 0:
+			var atlas := landmarks.get_cell_atlas_coords(cell)
+			return {"asset_id": "landmark_%d_%d" % [atlas.x, atlas.y], "kind": "landmark",
+				"label": "landmark tile %d,%d" % [atlas.x, atlas.y]}
+	return {}
+
+# Right-click menu for an asset with no alternate-art chooser: its name and "Rework art".
+# Returns true when a menu opened.
+func open_rework_menu(world_point: Vector2, screen_point: Vector2i) -> bool:
+	if camera.observing:
+		return false
+	var target := rework_target_at(world_point)
+	if target.is_empty():
+		return false
+	if target.kind == "village":
+		return world.terrain.village.open_rework_menu(world_point, screen_point)
+	rework_target = target
+	if rework_menu == null:
+		rework_menu = PopupMenu.new()
+		rework_menu.name = "ReworkArtMenu"
+		rework_menu.id_pressed.connect(_on_rework_menu_id)
+		add_child(rework_menu)
+	rework_menu.clear()
+	rework_menu.add_item(str(target.label), -1)
+	rework_menu.set_item_disabled(0, true)
+	ReworkArtLedger.append_menu_items(rework_menu, str(target.asset_id))
+	rework_menu.popup(Rect2i(screen_point, Vector2i.ZERO))
+	return true
+
+func _on_rework_menu_id(id: int) -> void:
+	ReworkArtLedger.handle_menu_id(id, str(rework_target.get("asset_id", "")),
+		str(rework_target.get("kind", "prop")), str(rework_target.get("label", "")))
+	_refresh_rework_ledger()
+
+func _refresh_rework_ledger() -> void:
+	if is_instance_valid(dev_tools):
+		dev_tools.sync_rework_ledger()
+
+func _pick_map_point(point: Vector2) -> void:
+	var resident_index := resident_index_at(point)
+	if resident_index >= 0:
+		_open_resident(resident_index)
+		return
 	if point.distance_to(Vector2(175, 211)) < 12:
 		_open_note_history()
 

@@ -71,7 +71,7 @@ func _run() -> void:
 	_check(TREE_ART.candidate_ids(kind).is_empty(), "a missing folder has no candidates")
 	var point := _opaque_point(subject.sprite)
 	_check(art.open_chooser(point, Vector2i(50, 50)), "right-click on a tree with no folder still opens a menu")
-	_check(art.chooser.item_count == 2 and art.chooser.is_item_disabled(1), "the menu only reports no candidates")
+	_check(art.chooser.item_count == 4 and art.chooser.is_item_disabled(1), "the menu reports no candidates and offers Rework art")
 	art.chooser.hide()
 	_check(TREE_ART.chosen_candidate(kind) == "", "no folder means no choice")
 	_check(not art.open_chooser(Vector2(-9000, -9000), Vector2i(0, 0)), "empty ground opens no menu")
@@ -88,7 +88,7 @@ func _run() -> void:
 	_check(TREE_ART.candidate_ids(kind) == ["a_red", "b_blue", "c_green"], "candidates are listed in order")
 	_check(art.open_chooser(point, Vector2i(50, 50)), "right-click opens the chooser")
 	# header, original, three looks, separator, three reject items
-	_check(art.chooser.item_count == 9, "the menu lists original, looks and reject items")
+	_check(art.chooser.item_count == 11, "the menu lists original, looks, reject items and Rework art")
 	_check(art.chooser.is_item_checked(1), "the original art is checked by default")
 	art.chooser.hide()
 
@@ -143,7 +143,7 @@ func _run() -> void:
 	art.confirm.hide()
 	_check(TREE_ART.candidate_ids(kind) == ["a_red"], "nothing moves until confirmed")
 	_check(art.reject_candidate(kind, "a_red") and TREE_ART.candidate_ids(kind).is_empty(), "the last look can be rejected")
-	_check(art.open_chooser(point, Vector2i(50, 50)) and art.chooser.item_count == 2, "a folder emptied by rejection reports no candidates")
+	_check(art.open_chooser(point, Vector2i(50, 50)) and art.chooser.item_count == 4, "a folder emptied by rejection reports no candidates")
 	art.chooser.hide()
 
 	# A saved choice whose file has vanished falls back quietly.

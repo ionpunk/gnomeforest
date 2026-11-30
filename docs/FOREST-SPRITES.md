@@ -12,6 +12,21 @@ Open the eight candidates alongside their raw images at 1× on a contrasting che
 
 Run with the GPU free of other inference workloads. The command reuses the approved local ComfyUI server or starts it with scratch directories and a batch log. If interrupted, use the printed batch path with `.\SpriteGenerator\spritegen.cmd --resume "<batch path>"`. The batch runner verifies saved renders and checks ComfyUI history for submitted candidates. If the server lost its history, keep the batch and check its `comfy-output` folder before starting a replacement batch.
 
+## Rework art ledger
+
+Right-click an asset in the grove and choose **Rework art** to record that it needs new art. This works on residents, village props (with or without art), trees, mushrooms and landmark tiles; the tree and village art choosers carry the entry at the bottom of their menus. Asking again for an asset already in the ledger shows "Rework art (already requested)" and a "Withdraw request" entry. Nothing is generated from the game.
+
+The ledger is `user://rework_art_ledger.json` (on Windows `%APPDATA%\Godot\app_userdata\<project>\`). In a debug build, Dev tools shows the request count and an "Open ledger file" button. Each entry has `asset_id`, `kind` (`resident`, `tree`, `landmark`, `prop` or `village`), `label`, `first_requested`, `count` (how often it was asked for) and `note`. A damaged file is kept as `rework_art_ledger.json.corrupt` and the ledger starts empty.
+
+To turn entries into spritegen runs, read the entries oldest first and start with the highest `count`. The `asset_id` tells you where the art lives:
+
+- `village`: the sprite id in `art/village/manifest.json`; candidates go in `art/village/candidates/<id>/` (see `candidates/index.json`).
+- `tree`: the atlas slot, for example `tree_forest_3_0`; candidates go in `art/trees/candidates/<id>/`.
+- `resident`: the resident id; the sheet is the character's own art.
+- `prop` (mushrooms, named `<kind>_<atlas column>_<atlas row>`) and `landmark` (`landmark_<column>_<row>`): atlas tiles, so new art needs the atlas slot reskinned.
+
+Run spritegen at the asset's existing pixel size (never enlarge), put the candidates in the folder above, then remove the entry with "Withdraw request" or by editing the file.
+
 ## Allowed preparation
 
 After generation, do only these steps:

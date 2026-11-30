@@ -212,6 +212,7 @@ func _fill_menu() -> void:
 	if ids.is_empty():
 		chooser.add_item("No candidates yet (art/trees/candidates/%s/)" % chooser_kind, -2)
 		chooser.set_item_disabled(chooser.item_count - 1, true)
+		ReworkArtLedger.append_menu_items(chooser, chooser_kind)
 		return
 	var current := chosen_candidate(chooser_kind)
 	chooser.add_radio_check_item("Original art", DEFAULT_ID)
@@ -223,6 +224,7 @@ func _fill_menu() -> void:
 	chooser.add_separator()
 	for position in ids.size():
 		chooser.add_item("Reject look %s..." % ids[position], REJECT_BASE_ID + position)
+	ReworkArtLedger.append_menu_items(chooser, chooser_kind)
 
 func _thumbnail(kind: String, candidate: String) -> Texture2D:
 	var texture := GladeVillage.load_texture_file(candidate_path(kind, candidate))
@@ -238,6 +240,8 @@ func _thumbnail(kind: String, candidate: String) -> Texture2D:
 
 func _on_chooser_id_pressed(id: int) -> void:
 	var ids := candidate_ids(chooser_kind)
+	if ReworkArtLedger.handle_menu_id(id, chooser_kind, "tree", chooser_kind):
+		return
 	if id == DEFAULT_ID:
 		choose_candidate(chooser_kind, "")
 	elif id >= REJECT_BASE_ID and id - REJECT_BASE_ID < ids.size():
