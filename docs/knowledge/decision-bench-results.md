@@ -49,3 +49,15 @@ Jeff's exact readout still needs its own package (`jeff-serve`); the approximate
 - The server's own prompt evaluation is about 210 ms for 530 tokens (2,500 tokens/s); the rest is HTTP and Godot frame timing. Latency grows with the option count (animals with 3 to 8 options about 180 ms, villagers with 12 to 14 about 265 ms).
 - **The prompt cache does not help this model.** Every request re-evaluated the whole prompt even when the same resident was asked again: Decider 2B is Qwen3.5-based, whose recurrent layers cannot resume from a shared prefix, and each `--cache-ram` entry is 43 to 64 MiB, so 512 MiB holds only about ten prompts. `cache_prompt` stays on (harmless); do not expect a gain from reordering the prompt.
 - With argmax most villagers converged on `core.wander_the_fern` or `fern` by the third pass; the game's default sampling (`chooser_sampling` 1) draws from the calibrated probabilities instead.
+
+## Reviewed gold, 2026-11-30
+
+61 gold scenarios (Kevin reviewed g01 to g13 and accepted the rest; 20 new personal and habitat goal scenarios), prompts re-captured with the world's own goal context (281 prompts). Gold-only runs, 59 scored after 2 warm-up requests, GTX 1080 free of other work:
+
+| Backend | Gold agreement | Invalid picks | Latency p50 | p95 |
+|---|---|---|---|---|
+| Decider 2B Q4_K_M (`llama_logprob_decider`, the in-game chooser) | 52.5 % | 6.8 % | 212 ms | 262 ms |
+| Qwen3 4B Instruct 2507 (`qwen3_baseline`, the game's own request) | 50.8 % | 8.6 % | 1,752 ms | 2,482 ms |
+
+**Recommendation (#225): complement.** Decider 2B chooses (as agreed: same or better agreement, fewer invalid picks, about 8x faster), Qwen3 4B writes the thoughts. This is the setup already in game; keep the 3 s chooser interval. The invalid picks are rejected by the world's validation as before. Raw results: `.development/decision-bench/results/decider-q4-gold-2026-11-30.*`, `qwen3-gold-2026-11-30.*`.
+
