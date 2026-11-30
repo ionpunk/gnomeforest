@@ -463,10 +463,12 @@ func pose(a: Node3D, cfg: Dictionary, col: int) -> void:
 	if cfg["kind"] == "owl":
 		var wl: Node3D = rig.get_node("wing_l")
 		var wr: Node3D = rig.get_node("wing_r")
-		var ang: float = [55.0, 0.0, -50.0][col]
+		# col 3 is the folded rest pose (wings hang along the body); the render loop uses it in place of column 1
+		# when the "owl_fold" lever is set, so the idle owl is not holding its arms out
+		var ang: float = [55.0, 0.0, -50.0, -82.0][col]
 		wr.rotation_degrees = Vector3(0, 0, ang)
 		wl.rotation_degrees = Vector3(0, 0, -ang)
-		rig.position.y += [0.04, 0.1, -0.02][col] * float(L["bob"])
+		rig.position.y += [0.04, 0.1, -0.02, 0.1][col] * float(L["bob"])
 		return
 	if cfg["kind"] == "fish":
 		# swim: the body bends into a C and the tail sweeps; columns are left, straight (idle), right
@@ -628,7 +630,7 @@ func _render_animal(name: String, out_dir: String, tag: String) -> void:
 		cam.global_transform = Transform3D(Basis(right, up, back), pos)
 		for col in 3:
 			a.rotation_degrees = Vector3(0, yaws[row], 0)
-			pose(a, cfg, col)
+			pose(a, cfg, 3 if (col == 1 and cfg["kind"] == "owl" and float(L.get("owl_fold", 0)) > 0.5) else col)
 			await process_frame
 			await RenderingServer.frame_post_draw
 			await process_frame
