@@ -617,6 +617,8 @@ def main() -> int:
     parser.add_argument("--run-name", help="label for the result files (default: backend)")
     parser.add_argument("--decide-dir", default=str(DECIDE_DIR), help="folder with decide_gguf.py and decider_config.json")
     parser.add_argument("--gguf", help="GGUF file for decide_gguf (default: Decider Q8_0)")
+    parser.add_argument("--decide-server", help="decide_gguf: use this llama-server (e.g. http://127.0.0.1:11440) for the logits "
+                        "instead of llama-cpp-python (see decider_server.py)")
     parser.add_argument("--n-gpu-layers", type=int, default=-1, help="decide_gguf: -1 all on GPU, 0 CPU")
     parser.add_argument("--layout", choices=["state_first", "live_last"], help="override the plain prompt layout")
     parser.add_argument("--template", choices=["none", "chatml", "chatml_nothink", "lfm"], help="override the chat template")
@@ -679,7 +681,12 @@ def main() -> int:
         except ImportError as error:
             print(f"decide_gguf needs decider-ai, llama-cpp-python, transformers, numpy: {error}", file=sys.stderr)
             return 3
-        context["decider"] = GGUFDecider(args.gguf or str(MODEL_FILES["decider_q8"]), n_gpu_layers=args.n_gpu_layers)
+        if args.decide_server:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from decider_server import make_server_decider  # type: ignore
+            context["decider"] = make_server_decider(GGUFDecider, args.decide_dir, args.decide_server)
+        else:
+            context["decider"] = GGUFDecider(args.gguf or str(MODEL_FILES["decider_q8"]), n_gpu_layers=args.n_gpu_layers)
 
     control = load_control(args.control)
     run_name = args.run_name or backend
