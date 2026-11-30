@@ -153,7 +153,7 @@ const MOVABLE_ITEM_DEFAULTS := {
 		"radius": FOREST_PEBBLE_MOVE_RADIUS, "name": "small pebble"}
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
-const INVENTORY_SLOT_LIMIT := 2
+const INVENTORY_SLOT_LIMIT := 5
 const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone"]
 const INVENTORY_ITEMS := {
 	"packed_berry": preload("res://resources/items/packed_berry.tres"),

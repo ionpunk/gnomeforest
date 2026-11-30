@@ -125,7 +125,7 @@ func _check_inference_work_and_inventory_coordination() -> void:
 		and world.inventory_slot_count("grum") == 1
 		and world.last_mine_work_day == 0
 		and _has_event(world, "Grum quarried a ridge stone at the Rocky Ridge mine."),
-		"arrival at the mine validates work and awards one ridge stone in the two-slot inventory")
+		"arrival at the mine validates work and awards one ridge stone in the inventory")
 
 	_check(not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
 		"occasional mine work is offered at most once per day")
@@ -133,12 +133,11 @@ func _check_inference_work_and_inventory_coordination() -> void:
 	world.minute = WORLD.DAY + 10 * 60
 	himp.hunger = 20.0
 	world.try_remove_inventory_item("grum", "ridge_stone")
-	world.try_add_inventory_item("grum", "packed_berry")
-	world.try_add_inventory_item("grum", "clover_sprig")
-	_check(world.inventory_slot_count("grum") == WORLD.INVENTORY_SLOT_LIMIT
+	world.try_add_inventory_item("grum", "ridge_stone", 2)
+	_check(world.inventory_count("grum", "ridge_stone") == 2
 		and not world.can_add_inventory_item("grum", "ridge_stone")
 		and not _resident_context(world, "grum").get("offered_actions", []).has("mine_work"),
-		"full two-slot inventory with two distinct items prevents offering or awarding a ridge stone")
+		"a full ridge-stone stack prevents offering or awarding another stone")
 
 	world.try_remove_inventory_item("grum", "clover_sprig")
 	world.try_add_inventory_item("grum", "ridge_stone", 2)

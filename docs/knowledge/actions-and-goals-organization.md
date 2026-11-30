@@ -58,3 +58,15 @@ Fears become *avoidance* rules (the world already knows Wolfy's menace and weath
 1. Author the `core` and `people` packs from the table (about 30 goals), keep legacy actions working through `legacy_action`.
 2. Re-capture the benchmark prompts (`tools/decision_bench/capture_prompts.gd` already uses the villagers) and extend `gold_scenarios.json` with one scenario per personal goal.
 3. Score each candidate model on valid-goal rate, agreement with gold and latency at the capped shortlist size (`run_bench.py`).
+
+## Longer goals with many steps (Kevin, 2026-11-29)
+
+Goals should be able to run to many steps, for example *Eat a meal* (walk to the nearest food, eat it) or *Cook pancakes* (walk to the eggs, pick them up, walk to the flour, pick it up, walk to the stove, cook, put the food down somewhere). What that takes:
+
+- **The ledger format already allows it.** A goal is a list of steps; each action can carry `requires_items`, `preconditions` and `effects`, so intermediate state is simply what the resident is carrying.
+- **A few generic atomic actions replace many special ones.** `go_to <place>`, `take <item> from <source>`, `use <station>` (cook, mill, brew), `put <item> at <place>`; recipes and sources are data (which place yields eggs, which station turns eggs and flour into pancakes). New foods then need data, not code.
+- **World objects with stock.** Sources and stations are places with items (eggs at a coop, flour at a store), like the berry patch's regrowing stock today.
+- **Inventory:** raised to five slots on 2026-11-29 so a recipe can carry its ingredients (three ingredients plus tools).
+- **Who chooses the steps.** The System 1 item says the model picks every step and the world validates it. With long chains that is many calls, which is where a fast chooser (about 0.2 s per decision) matters. The alternative is that the model picks the goal and the world runs the steps, calling the model again only when a step fails or something changes.
+- **Cost:** the shortlist grows with every available step, so the shortlist filter (only the next step of an active goal, plus a few new goals) becomes essential.
+

@@ -467,14 +467,15 @@ func _build_resident_ui(hud: Control) -> void:
 	resident_name = _label("", 22, CREAM)
 	resident_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(resident_name)
-	# Two inventory slots beside the name: small squares, item and quantity, details in the tooltip.
-	for slot_index in 2:
+	# Inventory slots beside the name (GladeWorld.INVENTORY_SLOT_LIMIT): small squares, item and quantity, details in the tooltip.
+	for slot_index in GladeWorld.INVENTORY_SLOT_LIMIT:
 		var slot := PanelContainer.new()
 		slot.name = "InventorySlot%d" % (slot_index + 1)
-		slot.custom_minimum_size = Vector2(40, 40)
+		slot.custom_minimum_size = Vector2(32, 32)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slot.add_theme_stylebox_override("panel", _box("#26362a", "#526248", 2))
-		var slot_label := _label("", 10, CREAM)
+		slot.add_theme_stylebox_override("panel", _box("#26362a", "#526248", 1))
+		var slot_label := _label("", 9, CREAM)
+		slot_label.add_theme_constant_override("line_spacing", 0)
 		slot_label.name = "Label"
 		slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

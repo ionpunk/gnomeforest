@@ -39,7 +39,7 @@ func _initialize() -> void:
 		and not world.try_add_inventory_item("hazel", "unknown_item"),
 		"inventory rejects over-capacity stacks and unregistered items")
 	check(world.try_add_inventory_item("hazel", "clover_sprig")
-		and world.inventory_slot_count("hazel") == GladeWorld.INVENTORY_SLOT_LIMIT,
+		and world.inventory_slot_count("hazel") == 2,
 		"a different item consumes a separate slot")
 
 	pip.spot = GladeWorld.LANDMARKS.clover
@@ -70,7 +70,7 @@ func _initialize() -> void:
 	var inventory: Dictionary = pip_context.get("inventory", {})
 	var held_items: Array = inventory.get("items", [])
 	var sprig: Dictionary = held_items[0] if not held_items.is_empty() else {}
-	check(inventory.get("slots_used", 0) == 1 and inventory.get("slot_capacity", 0) == 2
+	check(inventory.get("slots_used", 0) == 1 and inventory.get("slot_capacity", 0) == GladeWorld.INVENTORY_SLOT_LIMIT
 		and sprig.get("id", "") == "clover_sprig"
 		and sprig.get("name", "") == "Clover sprig"
 		and sprig.get("quantity", 0) == 2
@@ -201,13 +201,13 @@ func _initialize() -> void:
 		root.size = size
 		await process_frame
 		await process_frame
-		check(slots.size() == 2 and slots[0].tooltip_text.contains("Packed berry   ×2 / 2")
+		check(slots.size() == GladeWorld.INVENTORY_SLOT_LIMIT and slots[0].tooltip_text.contains("Packed berry   ×2 / 2")
 			and slots[1].tooltip_text.contains("Clover sprig   ×1 / 2")
 			and slots[0].tooltip_text.contains("Use: "),
 			"Inventory slots show names, quantities and use rules at %s" % size)
 		check(slots[0].is_visible_in_tree() and slots[1].is_visible_in_tree()
 			and slots[0].size == slots[1].size and absf(slots[0].size.x - slots[0].size.y) < 1.0 and slots[0].size.x <= 40.0,
-			"the two slots are small squares beside the name at %s (slot %s)" % [size, slots[0].size])
+			"the slots are small squares beside the name at %s (slot %s)" % [size, slots[0].size])
 	ui.queue_free()
 	await process_frame
 	root.size = saved_window_size

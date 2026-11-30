@@ -19,3 +19,10 @@ How to read it:
 Not run yet: Jeff 0.8B (needs its own server code), Decider through its own `decide_gguf` code (python modules `decider` and `torch` are missing), and JSON-enum or grammar-constrained generation on the current Qwen3 4B.
 
 To repeat: start `llama-server` on port 11440 with a model, then `python tools/decision_bench/run_bench.py --backend llama_logprob_decider --server http://127.0.0.1:11440 --run-name NAME --max-gpu-used-mib 9000` (add `--template chatml_nothink` or `lfm` and `--backend llama_logprob_chat` for generic instruct models). `.development/run_models.ps1` ran the last three.
+
+## Reading the table correctly (Kevin, 2026-11-29)
+
+The two kinds of model do different jobs and should not be ranked against each other. **Qwen3 4B writes the thoughts** (prose that gives the grove depth); a **Decider-style model decides goals and actions**. Qwen3 4B appears in the table only because today it does both in one request, so its row shows what the deciding costs now. The fair comparisons are: the deciders against each other (Decider 2B Q4 and Q8, Qwen3.5-2B, LFM2.5-1.2B), and, separately, the thought writer on thought quality and speed once it no longer has to choose.
+
+Constrained decisions on the same Qwen3 4B (grammar or JSON-schema limited to the offered ids, short prompt, reply is only the action): p50 568 ms, 26% invalid on the decoy-filled lists, 39% gold agreement; both constraint styles gave identical picks. It is faster than the free reply (1,943 ms) but 3 times slower than Decider and no better at choosing, so a general model forced to pick is not a substitute for a trained chooser.
+

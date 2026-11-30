@@ -2,7 +2,7 @@
 
 `GladeWorld` owns resident inventory state. Each resident maps item IDs to positive integer quantities. Item definitions are `ResidentItemData` Resources in `resources/items/`; they provide a stable ID, display name, per-item stack limit, acquisition rule, use rule, and optional model action ID. Runtime saves contain only item IDs and quantities, not nested Resources.
 
-Each resident has **two slots**, with one occupied slot per distinct item ID. The item-specific maximum stack is two for the current items. Use `can_add_inventory_item()` before consuming a world resource, then `try_add_inventory_item()`; a full slot or stack rejects the whole addition. Use `try_remove_inventory_item()` for consumption. The resident Inventory tab and inference context show slot use, item names, quantities, and use rules.
+Each resident has **five slots** (raised from two on 2026-11-29 so recipe-style goals can carry several ingredients), with one occupied slot per distinct item ID. The item-specific maximum stack is two for the current items. Use `can_add_inventory_item()` before consuming a world resource, then `try_add_inventory_item()`; a full slot or stack rejects the whole addition. Use `try_remove_inventory_item()` for consumption. The resident Inventory tab and inference context show slot use, item names, quantities, and use rules.
 
 ## Current items
 
