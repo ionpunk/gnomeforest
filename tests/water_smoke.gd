@@ -39,6 +39,15 @@ func _check_bake() -> void:
 		and WATER.kind_at(Vector2(45.0, 8.0) * 32.0) == WATER.Kind.CALM
 		and WATER.kind_at(Vector2(824, 60)) == WATER.Kind.POND
 		and WATER.kind_at(Vector2(200, 300)) == WATER.Kind.LAND, "rapids, channel, pond and land are told apart")
+	var bank: Array = index.get("bank", [])
+	var bank_ok := bank.size() > 40
+	for spot: Array in bank:
+		var point := Vector2(float(spot[1]), float(spot[2]))
+		var near_water := false
+		for offset: Vector2 in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+			near_water = near_water or WATER.contains_water(point + offset)
+		bank_ok = bank_ok and not WATER.contains_water(point) and near_water 			and str(spot[0]) in ["roots", "tangle", "stones", "ferns", "reeds"]
+	check(bank_ok, "%d bank-art spots sit on dry land right at the water's edge" % bank.size())
 	# The rivers connect: walking the mask from the top edge reaches the pond, the east edge and the
 	# south edge without leaving the water.
 	var reached := _flood(Vector2i(Vector2(25.6, -12.8) * 32.0))

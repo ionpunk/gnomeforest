@@ -37,12 +37,13 @@ def source_size(width, height):
     return step[0] * multiplier, step[1] * multiplier
 
 
-def new_batch(size, description, count, background):
+def new_batch(size, description, count, background, negative_extra=""):
     width, height = source_size(*size)
     directory = Path(tempfile.mkdtemp(prefix="batch-", dir=BATCHES))
     manifest = json.loads((TOOLS / "comfyui_sprite_probe.json").read_text(encoding="utf-8"))
     negative = (manifest["items"][0]["negative"]
-                + ", sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame")
+                + ", sprite sheet, tileset, grid, rows, repeated subjects, pattern, border, frame"
+                + (f", {negative_extra}" if negative_extra else ""))
     prompt = (
         f"{description}, pixel art, one standalone woodland game asset, "
         "single complete subject in the center of the canvas, generous empty margins, "
@@ -172,10 +173,11 @@ def main():
     parser.add_argument("description", nargs="?")
     parser.add_argument("count", type=int, nargs="?", help="number of different seeds (default: 8)")
     parser.add_argument("--background", metavar="COLOR", help="flat color contrasting with the subject (default: light cream)")
+    parser.add_argument("--negative", metavar="TEXT", help="extra things the image must not show, appended to the negative prompt")
     parser.add_argument("--resume", type=Path, metavar="BATCH", help="resume the batch at this path")
     args = parser.parse_args()
     if args.resume is not None:
-        if any(value is not None for value in (args.width, args.height, args.description, args.count, args.background)):
+        if any(value is not None for value in (args.width, args.height, args.description, args.count, args.background, args.negative)):
             parser.error("Use --resume with only the previous batch directory")
         directory = args.resume.resolve()
         if directory.parent != BATCHES or not (directory / "batch.json").is_file():
@@ -193,7 +195,7 @@ def main():
             raise RuntimeError("Another spritegen batch is running. Wait for it to finish") from error
         if args.resume is None:
             directory = new_batch((args.width, args.height), args.description.strip(), args.count or 8,
-                                  args.background or "light cream")
+                                  args.background or "light cream", (args.negative or "").strip())
         launcher = Path(__file__).with_suffix(".cmd").resolve()
         print(f'Batch: {directory}\nResume in PowerShell: & "{launcher}" --resume "{directory}"', flush=True)
         finish(directory)

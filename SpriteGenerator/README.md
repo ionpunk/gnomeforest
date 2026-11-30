@@ -10,7 +10,7 @@ The arguments are pixel width, pixel height, quoted sprite description, and cand
 
 The command waits for a finite batch on the project's portable ComfyUI installation. It prints the batch path under `.development/sprite-generator/`, with large originals in `raw/`, exact-size transparent PNGs in `final/`, and seeds in `batch.json`. Open the candidates at actual size and choose the one you want to use. If the run is interrupted, use the printed PowerShell resume command.
 
-The default background is light cream. Add `--background "bright cyan"` if your sprite uses similar colors. The render canvas must match the target aspect ratio and fit the local GPU budget.
+Add `--negative "tree trunk, leaves"` to keep things out of the image (appended to the negative prompt). The default background is light cream. Add `--background "bright cyan"` if your sprite uses similar colors. The render canvas must match the target aspect ratio and fit the local GPU budget.
 
 `spritegen` refines the keyed edge at final size to remove leftover background color. It uses NumPy and SciPy from the portable ComfyUI install. Resuming a completed batch regenerates its final PNGs from the saved originals with the current cleanup steps.
 

@@ -11,6 +11,12 @@ Recorded 2026-11-30. Kevin's call the same day, after the pond prototype: keep t
 - **Animation (Kevin 2026-11-28: baked frame cycles):** rapids 4 phases at 8 fps, brook and channel 4 phases at 4 fps, pond a 2-state shimmer at 2 fps, all in one 8-frame cycle. Flow uses downstream-moving dashes in 1 px lanes across the flow; each lane's dash pattern repeats every `steps * step` pixels so the loop has no jump.
 - **Watercourse:** upper rapids from the top edge (two bridges at cells 24-26 on rows -6 and -3) into the pond; the pond drains west into the old brook (ford at 20,-2), which now runs on past the west bridge to the south edge, and east through fords at 31,4 and 32,7 into the village brook to the east edge (ferry dock and village bridge kept).
 
+## Bank art (2026-11-30)
+
+- The bake picks shore spots (`bank` in `water_chunks.json`): at most one per 28 px grid square, on dry land 1 to 1.5 px from the water, never on a trail, crossing or village prop cell. Kind by the nearest water: pond banks get roots, root tangles, reeds, ferns and stones; rapids mostly stones and ferns; calm rivers are sparser (about half the spots stay bare).
+- `glade_water_layer.gd` draws every PNG in `art/water/bank/<kind>/` (Kevin's picks) at those spots, bottom-centred 2 px into the water, sorted by their bottom edge; roots and tangles mirror to face the water. A kind with no art is skipped, so the bank stays the thin code-drawn wet edge until art is picked.
+- Bank art is decoration only: walking ignores it.
+
 ## Gotchas
 
 - Edit geometry, then re-run the bake; `tests/water_smoke.gd` fails on a stale hash.
@@ -20,6 +26,6 @@ Recorded 2026-11-30. Kevin's call the same day, after the pond prototype: keep t
 
 ## Still open
 
-- Generated root-bank art laid over the code-drawn water (Kevin's decision), then reeds and bank plants with it.
+- Picking the generated bank art (candidates in `.development/sprite-generator/`); the placement is ready.
 - The old pond bank tile props (`POND_BANK_PROPS`) stay until that art exists.
 - The forest floor item will replace the grass the thin wet bank now fades into.

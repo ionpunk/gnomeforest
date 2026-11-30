@@ -420,12 +420,81 @@ func _write() -> void:
 		"note": "Baked by tools/water/bake_water.gd from scripts/glade_water.gd. Do not edit.",
 		"origin": [origin.x, origin.y], "size": [size.x, size.y], "chunk": CHUNK,
 		"frames": WATER.FRAME_COUNT, "fps": WATER.FPS, "geometry_hash": WATER.geometry_hash(),
-		"chunks": placements, "brook_cells": _brook_cells(),
+		"chunks": placements, "brook_cells": _brook_cells(), "bank": _bank_spots(),
 	}
 	var file := FileAccess.open(OUT_DIR.path_join("water_chunks.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(index, "\t"))
 	file.close()
 	print("%d chunks, atlas %s" % [chunks.size(), atlas_size])
+
+# Spots along the shore for the generated bank art (Kevin 2026-11-30: roots, stones, ferns, reeds as
+# spritegen art over the code-drawn water). One spot per 28 px grid square at most, on dry land right
+# at the water's edge, never on a trail, crossing or village prop. Each spot: [kind, x, y, water_side]
+# where water_side is -1 when the water lies to the left (the art flips to face it), else 1.
+func _bank_spots() -> Array:
+	var blocked := {}
+	for route: Array in TERRAIN.all_routes():
+		for cell: Vector2i in route:
+			blocked[cell] = true
+	for cell: Vector2i in WATER.crossing_cells():
+		blocked[cell] = true
+	for placement: Dictionary in TERRAIN.VILLAGE.data().get("placements", []):
+		for cell: Vector2i in TERRAIN.VILLAGE.footprint_cells(placement):
+			blocked[cell] = true
+	var spots: Array = []
+	var step := 28
+	for gy in range(0, size.y, step):
+		for gx in range(0, size.x, step):
+			var best := -1
+			var best_d := 1e9
+			for y in range(gy, mini(gy + step, size.y)):
+				for x in range(gx, mini(gx + step, size.x)):
+					var i := y * size.x + x
+					if kind[i] != 0 or dout[i] < 1.0 or dout[i] > 1.5:
+						continue
+					var d := Vector2(x - gx - step / 2, y - gy - step / 2).length_squared()
+					if d < best_d:
+						best_d = d
+						best = i
+			if best < 0:
+				continue
+			var p := Vector2i(best % size.x, best / size.x)
+			var world := p + origin
+			if blocked.has(Vector2i(floori(world.x / 32.0), floori(world.y / 32.0))):
+				continue
+			var water_kind := _nearest_water_kind(p)
+			var water_dir := _water_direction(p)
+			var roll := _hash(world.x, world.y, 120)
+			var kind_name := ""
+			match water_kind:
+				WATER.Kind.POND:
+					kind_name = "roots" if roll < 0.3 else "tangle" if roll < 0.42 else "reeds" if roll < 0.66 						else "ferns" if roll < 0.82 else "stones"
+				WATER.Kind.RAPIDS:
+					kind_name = "stones" if roll < 0.45 else "ferns" if roll < 0.65 else "roots" if roll < 0.8 else ""
+				_:
+					kind_name = "" if roll < 0.45 else "reeds" if roll < 0.6 else "ferns" if roll < 0.75 						else "roots" if roll < 0.88 else "stones"
+			if kind_name.is_empty():
+				continue
+			spots.append([kind_name, world.x, world.y, -1 if water_dir.x < 0.0 else 1])
+	return spots
+
+func _nearest_water_kind(p: Vector2i) -> int:
+	for r in range(1, 4):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := p + Vector2i(dx, dy)
+				if q.x >= 0 and q.y >= 0 and q.x < size.x and q.y < size.y and kind[q.y * size.x + q.x] != 0:
+					return kind[q.y * size.x + q.x]
+	return WATER.Kind.CALM
+
+func _water_direction(p: Vector2i) -> Vector2:
+	var sum := Vector2.ZERO
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var q := p + Vector2i(dx, dy)
+			if q.x >= 0 and q.y >= 0 and q.x < size.x and q.y < size.y and kind[q.y * size.x + q.x] != 0:
+				sum += Vector2(dx, dy)
+	return sum.normalized()
 
 func _chunk_has_art(cx: int, cy: int) -> bool:
 	for y in range(cy, mini(cy + CHUNK, size.y)):
