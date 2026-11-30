@@ -2,7 +2,15 @@
   "_comment": "Personal goals for wren; each is offered to wren only (owner).",
   "schema_version": 1,
   "pack": "wren",
-  "actions": [],
+  "actions": [
+    {
+      "id": "wren.stitch_square",
+      "label": "Stitch a quilt square",
+      "place": "den",
+      "minutes": 40,
+      "legacy_action": "stitch_quilt"
+    }
+  ],
   "goals": [
     {
       "id": "wren.rest_before_the_temper_frays",
@@ -35,6 +43,40 @@
         }
       ],
       "cooldown_minutes": 180
+    },
+    {
+      "id": "wren.stitch_a_square",
+      "label": "Stitch a square of the quilt",
+      "category": "personal",
+      "description": "Sit at home and stitch the next square of the Quilt of the Year, one for every villager and a blank one for whoever the forest has not met yet.",
+      "tags": [
+        "craft",
+        "home"
+      ],
+      "owner": "wren",
+      "steps": [
+        {
+          "action": "wren.stitch_square"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "fact",
+          "key": "craft.unfinished",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 240,
+      "daily_limit": 2,
+      "trait_bias": {
+        "Conscientiousness": 1.0
+      }
     }
   ]
 }

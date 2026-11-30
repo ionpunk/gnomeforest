@@ -134,7 +134,7 @@ The ledger has no per-resident avoid rule, but a precondition can combine `any`,
 
 ### Waiting on a new action (rows marked New in the draft table)
 
-`marigold.grow_through_winter` (winter crop), `alder.write_a_story` (writing), `wren.stitch_a_square` (sewing the quilt square), `pebble.find_warm_stone` (stone finding). Also waiting: Hazel's "hear every villager's true story", Juni's "say something to make her mother laugh" (a talk-to-a-named-resident action), `sable.survey_the_nest` (no resident named sable exists), per-resident avoid rules for the remaining fears, an "either action" step type, and a `commons` landmark. Two shipped steps still have no executor: `core.pack_berry` and `core.rest_by_pond`.
+`marigold.grow_through_winter` (winter crop). Built 2026-11-30 as personal crafts ([villager-crafts.md](villager-crafts.md)): `alder.write_a_story`, `wren.stitch_a_square`, `pebble.find_warm_stone`. Also waiting: Hazel's "hear every villager's true story", Juni's "say something to make her mother laugh" (a talk-to-a-named-resident action), `sable.survey_the_nest` (no resident named sable exists), per-resident avoid rules for the remaining fears, an "either action" step type, and a `commons` landmark. Two shipped steps still have no executor: `core.pack_berry` and `core.rest_by_pond`.
 
 ## Goal history and the Goals tab (2026-11-29)
 

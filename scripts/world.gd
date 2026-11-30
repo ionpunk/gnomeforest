@@ -108,7 +108,20 @@ const THOUGHT_LANDMARK_NAMES := {
 # The ten Wild Deep villagers are residents with a home at a homestead door (VillagerCast holds their
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
-const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"]}
+const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone"], "marigold": ["sort_seeds"],
+	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"]}
+# Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
+# to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
+# the model; nothing here decides when a villager crafts.
+const VILLAGER_CRAFTS := {
+	"stitch_quilt": {"owner": "wren", "key": "quilt_squares", "max": 11, "name": "Quilt of the Year",
+		"progress": "%d of %d squares stitched", "event": "%s stitched square %d of the Quilt of the Year."},
+	"write_story": {"owner": "alder", "key": "story_pages", "max": 0, "name": "the story Alder is writing",
+		"progress": "%d pages written", "event": "%s wrote page %d of a story."},
+	"find_stone": {"owner": "pebble", "key": "warm_stones", "max": 0, "name": "Pebble's warm-stone collection",
+		"progress": "%d smooth stones found", "event": "%s found smooth stone number %d along the fern trail."},
+}
+const CRAFT_HUNGER_LIMIT := 65.0  # too hungry to settle to a craft
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
 const ACTIONS := {
 	"rest": ["home", "Resting in the old clearing", 85],
@@ -136,6 +149,9 @@ const ACTIONS := {
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", 20],
 	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", 24],
 	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", 18],
+	"stitch_quilt": ["den", "Stitching a square for the Quilt of the Year", 40],
+	"write_story": ["den", "Writing a story at home", 30],
+	"find_stone": ["fern", "Looking for smooth warm stones along the fern trail", 25],
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
 	"push_pebble_east": ["forest_pebble", "Pushing a small pebble east", 8],
@@ -274,6 +290,7 @@ var manual_sun_angle_degrees := 0.0
 var visits := 0
 var last_social := -120
 var last_mine_work_day := -1
+var villager_crafts := {}  # VILLAGER_CRAFTS key -> count, saved with the world
 var last_western_visit_day := -1
 var last_lookout_visit_day := -1
 var accumulator := 0.0
@@ -580,7 +597,8 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 		"weather": weather,
 		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
 			"garden.ready_count": _garden_ready_for(actor), "garden.empty_bed": _garden_has_empty_bed_for(actor),
-			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar},
+			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar,
+			"craft.unfinished": _craft_unfinished(actor)},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
 		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}
@@ -672,6 +690,7 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	state["commitment"] = float(finished) / float(maxi(1, required))
 	if pending.is_empty():
 		residents.erase(actor.id)
+		_goal_friends_near.erase(actor.id)
 		# The goal counts as done for the ledger now, but the Goals tab keeps it open until the resident
 		# has actually finished the last step, so a one-step goal is visible while it runs.
 		_goal_finish_pending[actor.id] = true
@@ -763,6 +782,7 @@ func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> vo
 	goal_history.finish(actor.id, "replaced" if reason == GOAL_REPLACED_REASON else "abandoned", reason, minute)
 	goal_checkin_due.erase(actor.id)
 	goal_checked_at.erase(actor.id)
+	_goal_friends_near.erase(actor.id)
 	var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
 	last[goal_id] = minute
 	goal_progress.last_done[actor.id] = last
@@ -774,14 +794,48 @@ func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> vo
 # pick goes through the same checks as a model reply, and a refused pick changes nothing.
 
 # Why an open goal should pause for a chooser check-in at this step boundary, or "". Soft reasons
-# only (hard ones abandon in _goal_interrupt): the sky changed since the last check, or a long while passed.
+# only (hard ones abandon in _goal_interrupt): the sky changed since the last check, night fell (dawn
+# for night residents), a friend came close, or a long while passed.
 func _goal_checkin_reason(actor: GladeResident, state: Dictionary) -> String:
 	var checked := int(goal_checked_at.get(actor.id, int(state.get("started", minute))))
-	if goal_checkin_on_weather and not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked:
-		return "the weather changed"
+	var friend := _friend_arrived(actor)  # Always looked at, so the next boundary compares with now.
+	# goal_checkin_on_weather is the Settings "On events" box: weather, nightfall and friends.
+	if goal_checkin_on_weather:
+		if not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked:
+			return "the weather changed"
+		var nocturnal := bool(actor.get_meta("nocturnal_schedule", false))
+		if crossed_minute_of_day(checked, minute, DAWN_MINUTE if nocturnal else NIGHTFALL_MINUTE):
+			return "dawn came" if nocturnal else "night fell"
+		if not friend.is_empty():
+			return "%s came by" % friend
 	if goal_checkin_minutes > 0 and minute - checked >= goal_checkin_minutes:
 		return "a while has passed"
 	return ""
+
+const NIGHTFALL_MINUTE := 20 * 60  # Day residents get a goal check-in when night falls,
+const DAWN_MINUTE := 6 * 60        # night residents when dawn comes.
+const FRIEND_BOND := 3             # bond score from which a neighbour counts as a friend
+const FRIEND_NEAR_DISTANCE := 96.0 # pixels: a friend this close has "come by"
+var _goal_friends_near := {}       # resident id -> {friend id: true} at the last goal step boundary
+
+# True when the world clock passed `minute_of_day` after `from` and up to `to`.
+static func crossed_minute_of_day(from: int, to: int, minute_of_day: int) -> bool:
+	return to > from and floori(float(to - minute_of_day) / DAY) > floori(float(from - minute_of_day) / DAY)
+
+# The name of a friend (bond FRIEND_BOND+) who came within FRIEND_NEAR_DISTANCE since this resident's
+# last goal step boundary, or "". The first look for a goal only records who is near.
+func _friend_arrived(actor: GladeResident) -> String:
+	var near := {}
+	var arrived := ""
+	for peer in cast:
+		if peer == actor or peer is POND_FISH or _bond_score(actor, peer) < FRIEND_BOND:
+			continue
+		if peer.spot.distance_to(actor.spot) <= FRIEND_NEAR_DISTANCE:
+			near[peer.id] = true
+			if arrived.is_empty() and _goal_friends_near.has(actor.id) 					and not (_goal_friends_near[actor.id] as Dictionary).has(peer.id):
+				arrived = peer.label
+	_goal_friends_near[actor.id] = near
+	return arrived
 
 # --- Sleep check-ins ---------------------------------------------------------------------------
 # A sleeper is asked for no thoughts, but with the chooser answering it gets a soft decision point
@@ -860,7 +914,8 @@ func _answer_sleep_checkin(actor: GladeResident) -> void:
 # "Continue: <goal>, step n of m" for a resident at a check-in, or {} when there is nothing to continue.
 func _continue_option(actor: GladeResident) -> Dictionary:
 	if sleep_checkin_due.has(actor.id):
-		return {"id": CHOOSER_CONTINUE, "kind": "continue", "goal": "", "sleep": true, "label": "Keep sleeping"}
+		return {"id": CHOOSER_CONTINUE, "kind": "continue", "goal": "", "sleep": true, "label": "Keep sleeping",
+			"weight": CONTINUE_SWITCH_COST}
 	if not goal_checkin_due.has(actor.id):
 		return {}
 	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
@@ -873,7 +928,18 @@ func _continue_option(actor: GladeResident) -> Dictionary:
 			required += int(step.get("repeat", 1))
 	var done := mini((state.get("done", []) as Array).size(), required)
 	return {"id": CHOOSER_CONTINUE, "kind": "continue", "goal": str(goal.id),
-		"label": "Continue: %s, step %d of %d" % [str(goal.label), done + 1, maxi(required, done + 1)]}
+		"label": "Continue: %s, step %d of %d" % [str(goal.label), done + 1, maxi(required, done + 1)],
+		"weight": continue_weight(float(state.get("commitment", 0.0)))}
+
+# Hysteresis for "continue": the chooser's probability for carrying on is multiplied by this before
+# the pick (GladeChooser.weigh), so a resident does not drop what it is doing for an option it barely
+# prefers. A switching cost for every continue, growing with the share of the goal already done.
+# PROPOSALS to tune in play.
+const CONTINUE_SWITCH_COST := 1.5
+const CONTINUE_COMMITMENT_WEIGHT := 2.0
+
+static func continue_weight(commitment: float) -> float:
+	return CONTINUE_SWITCH_COST * (1.0 + CONTINUE_COMMITMENT_WEIGHT * clampf(commitment, 0.0, 1.0))
 
 # The chooser's option list for one perception() entry: continue first (at a check-in), then the
 # legal offered actions, then the goal-ledger shortlist. Nothing outside those lists is offered.
@@ -1124,6 +1190,7 @@ func _arrive_homestead_garden(actor: GladeResident, action: String) -> String:
 	if bed_index >= 0 and lifecycle.tend_existing_crop(lifecycle.bed_ids[bed_index],
 			GardenLifecycle.crop_for_season(current_season())):
 		record("%s tended the %s garden." % [actor.label, key.capitalize()])
+		NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 		return "garden"
 	return ""
 
@@ -1317,7 +1384,8 @@ func advance() -> void:
 			actor.glow_until = 0
 			actor.set_glow(false)
 		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
-			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
+			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,
+			current_season())
 		NeedsTraits.advance_felt(actor.needs, actor.spot.distance_to(_wanderlust_home_position(actor)),
 			posmod(minute, DAY), _near_menace(actor), not actor.trail.is_empty(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
@@ -1325,9 +1393,32 @@ func advance() -> void:
 			if actor.advance_trail(STEP):
 				_arrive(actor)
 	_check_social()
+	if not _catching_up and minute % CURIOSITY_LOOK_MINUTES == 0:
+		look_around_for_new_things()
 	_continue_active_goals()  # An offline model still lets a started goal finish.
 	_observe_weather_memories()
 	_observe_weather_change()
+
+# Every resident looks around: things close by that they have not seen in this part of the forest
+# raise curiosity (NeedsTraits.notice_things). Neighbours do not count; recent signs do. Skipped
+# during offline catch-up, which nobody watched. Returns resident id -> new things noticed.
+func look_around_for_new_things() -> Dictionary:
+	var sightings := _awareness_sightings()
+	var noticed := {}
+	for actor in cast:
+		if actor is POND_FISH or is_sleeping(actor):
+			continue  # Ripple has no curiosity bar, and sleepers see nothing.
+		var summary := SituationalAwareness.summarize(sightings, actor.spot,
+			SituationalAwareness.KINDS, actor.id)
+		var things: Array = []
+		for section: String in ["close_by", "recent_signs"]:
+			for entry: Variant in summary.get(section, []):
+				things.append(str((entry as Dictionary).get("what", "")))
+		var area := Vector2i((actor.spot / NeedsTraits.CURIOUS_AREA_PIXELS).floor())
+		var quiet := actor.seen_things.is_empty() and not actor.has_looked_around
+		actor.has_looked_around = true
+		noticed[actor.id] = NeedsTraits.notice_things(actor.needs, actor.seen_things, things, area, quiet)
+	return noticed
 
 # Notes when the sky changes so residents can feel "rain started a little while ago". The first
 # observation after a fresh start or an old save only records the current weather.
@@ -1377,6 +1468,17 @@ func _observe_weather_memories() -> void:
 		present_residents.append({"id": actor.id, "intent": actor.intent, "outdoors": true,
 			"region": terrain.region_name_at(actor.spot)})
 	weather_memory_system.observe_minute(minute, present_residents, weather_memory_facts)
+
+# True when the resident has a personal craft that is not finished (an endless craft never is).
+func _craft_unfinished(actor: GladeResident) -> bool:
+	for action: String in VILLAGER_CRAFTS:
+		var craft: Dictionary = VILLAGER_CRAFTS[action]
+		if str(craft.owner) == actor.id:
+			return int(craft.max) == 0 or craft_count(action) < int(craft.max)
+	return false
+
+func craft_count(action: String) -> int:
+	return int(villager_crafts.get(str(VILLAGER_CRAFTS.get(action, {}).get("key", "")), 0))
 
 func _can_do(actor: GladeResident, action: String) -> bool:
 	if actor is POND_FISH or not ACTIONS.has(action):
@@ -1430,6 +1532,9 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 			and homestead_gardens.lifecycle(seed_key).next_empty_bed() >= 0
 	if action == "sort_seeds":
 		return false
+	if VILLAGER_CRAFTS.has(action):
+		var craft: Dictionary = VILLAGER_CRAFTS[action]
+		return actor.id == str(craft.owner) and actor.hunger < CRAFT_HUNGER_LIMIT 			and (int(craft.max) == 0 or craft_count(action) < int(craft.max))
 	if action == "mine_work":
 		var hour := posmod(minute, DAY) / 60.0
 		var day := int(minute / DAY)
@@ -1846,6 +1951,8 @@ func _arrive(actor: GladeResident) -> void:
 			if _sort_garden_seeds(actor) < 0:
 				actor.until = minute + 4
 				actor.last_action_result = "Seed sorting was unavailable on arrival."
+			else:
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 		"read":
 			var index := _unread_note(actor.id)
 			if index >= 0:
@@ -1870,6 +1977,7 @@ func _arrive(actor: GladeResident) -> void:
 					and actor.spot.distance_to(LANDMARKS.flower_opening) <= 4.0 \
 					and flower_stewardship.advance_to_day(int(minute / DAY)):
 				record("Pip spread seeds in the Flower Opening.")
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 		"snap_prey":
 			var prey := _prey_choice()
 			if prey.is_empty() or actor.spot.distance_to(LANDMARKS.pond_shore) > 48.0:
@@ -1905,6 +2013,17 @@ func _arrive(actor: GladeResident) -> void:
 			record("%s paused to listen after a nearby tree rustled." % actor.label)
 		"pond_play":
 			record("%s played beside the pond." % actor.label)
+		"stitch_quilt", "write_story", "find_stone":
+			var craft_place := LANDMARKS.get(_habitat_target(actor, action) if not _habitat_target(actor, action).is_empty()
+				else str(ACTIONS[action][0]), actor.spot) as Vector2
+			if not _can_do(actor, action) or actor.spot.distance_to(craft_place) > 48.0:
+				actor.until = minute + 4
+				return
+			var craft: Dictionary = VILLAGER_CRAFTS[action]
+			var count := craft_count(action) + 1
+			villager_crafts[str(craft.key)] = count
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
+			record(str(craft.event) % [actor.label, count])
 		"mine_work":
 			if _quarry_ridge_stone(actor):
 				actor.last_item_action = action
@@ -1913,6 +2032,7 @@ func _arrive(actor: GladeResident) -> void:
 		"lay_ridge_stone":
 			if _lay_ridge_stone_on_shared_path(actor):
 				actor.last_item_action = action
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 			else:
 				actor.until = minute + 4
 	if not trace_action.is_empty():
@@ -2500,6 +2620,13 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 					"crop": GardenLifecycle.crop_for_season(current_season()),
 					"state": "empty; seeds unsorted",
 				}
+		for craft_action: String in VILLAGER_CRAFTS:
+			var craft: Dictionary = VILLAGER_CRAFTS[craft_action]
+			if actor.id == str(craft.owner):
+				var progress := str(craft.progress) % ([craft_count(craft_action), int(craft.max)]
+					if int(craft.max) > 0 else [craft_count(craft_action)])
+				context["craft"] = {"name": str(craft.name), "progress": progress,
+					"finished": int(craft.max) > 0 and craft_count(craft_action) >= int(craft.max)}
 		if actions.has("mine_work"):
 			var partner := _preferred_familiar_partner(actor)
 			context["mine_work"] = {
@@ -2536,6 +2663,9 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	targets["explore"] = "distant woodland"
 	if VillagerCast.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
+		for craft_action: String in VILLAGER_EXTRA_ACTIONS.get(actor.id, []):
+			if VILLAGER_CRAFTS.has(craft_action) and ACTIONS[craft_action][0] == "den":
+				targets[craft_action] = targets["den"]
 		if not _garden_key(actor).is_empty():
 			targets["garden"] = _habitat_target(actor, "garden")
 			targets["harvest"] = targets["garden"]
@@ -2551,7 +2681,7 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 
 func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
-	if VillagerCast.has(actor.id) and action == "den":
+	if VillagerCast.has(actor.id) and (action == "den" or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
 		return VillagerCast.home(actor.id)
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest", "sort_seeds"] and not _garden_key(actor).is_empty():
 		return "%s_garden" % _garden_key(actor)
@@ -2612,6 +2742,7 @@ const AWARENESS_SMALL_PROPS := {
 	12: &"rocks", 13: &"rocks", 14: &"cattails",
 }
 const AWARENESS_TREE_COLUMNS := [6, 8, 10, 12]
+const CURIOSITY_LOOK_MINUTES := 30  # how often residents look around for new things
 const SKY_CHANGE_MINUTES := 120  # How long a weather change is still worth mentioning.
 const SIGN_MINUTES := 90  # How long a neighbour's trace counts as a recent sign.
 const SIGN_PHRASES := {
@@ -3151,6 +3282,7 @@ func persist() -> bool:
 			"wanderlust_stay_until": actor.wanderlust_stay_until,
 			"wanderlust_trips": actor.wanderlust_trips,
 			"needs": actor.needs.duplicate(),
+			"seen_things": actor.seen_things.duplicate(),
 			"glow_until": actor.glow_until,
 			"relationships": actor.relationships.duplicate(true)}
 		if actor is POND_FISH:
@@ -3169,6 +3301,7 @@ func persist() -> bool:
 		"chosen_conversation_topics": chosen_conversation_topics.duplicate(true),
 		"shared_path_project": shared_path_project.duplicate(true),
 		"last_mine_work_day": last_mine_work_day,
+		"villager_crafts": villager_crafts.duplicate(),
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
@@ -3197,6 +3330,13 @@ func _restore(saved: Dictionary) -> void:
 	# Older saves kept Himp's own garden ("garden", "garden_plots", "carrot_growth", "garden_lifecycle"); it is dropped.
 	last_social = int(saved.get("last_social", -120))
 	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
+	villager_crafts.clear()
+	var saved_crafts: Variant = saved.get("villager_crafts")
+	if saved_crafts is Dictionary:
+		for craft: Dictionary in VILLAGER_CRAFTS.values():
+			var value: Variant = (saved_crafts as Dictionary).get(str(craft.key))
+			if _is_exact_integer_variant(value) and int(value) > 0:
+				villager_crafts[str(craft.key)] = int(value) if int(craft.max) == 0 else mini(int(value), int(craft.max))
 	last_western_visit_day = int(saved.get("last_western_visit_day", -1))
 	last_lookout_visit_day = int(saved.get("last_lookout_visit_day", -1))
 	weather_memory_facts = weather_memory_system.restore_state(saved.get("weather_memories", {}))
@@ -3259,6 +3399,12 @@ func _restore(saved: Dictionary) -> void:
 		actor.until = int(state.until)
 		actor.hunger = float(state.hunger)
 		actor.needs = NeedsTraits.restore_stored(state.get("needs"))
+		actor.seen_things.clear()
+		var saved_seen: Variant = state.get("seen_things")
+		if saved_seen is Array:
+			for thing: Variant in saved_seen:
+				if thing is String and actor.seen_things.size() < NeedsTraits.CURIOUS_MEMORY:
+					actor.seen_things.append(thing)
 		var saved_glow: Variant = state.get("glow_until")
 		actor.glow_until = int(saved_glow) if _is_exact_integer_variant(saved_glow) and int(saved_glow) > minute else 0
 		actor.set_glow(actor.glow_until > 0)

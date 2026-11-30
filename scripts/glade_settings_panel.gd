@@ -173,10 +173,10 @@ func build() -> void:
 	chooser_checkin_field.tooltip_text = "Game minutes before a resident in the middle of a goal pauses for a continue-or-change check. 0 never pauses on time."
 	chooser_checkin_weather_field = CheckBox.new()
 	chooser_checkin_weather_field.name = "ChooserCheckinWeatherField"
-	chooser_checkin_weather_field.text = "Weather check"
-	chooser_checkin_weather_field.tooltip_text = "A resident in the middle of a goal also pauses for a check when the weather changes."
+	chooser_checkin_weather_field.text = "Weather, nightfall, friends"
+	chooser_checkin_weather_field.tooltip_text = "A resident in the middle of a goal also pauses for a check when the weather changes, night falls (dawn for night residents) or a friend comes by."
 	var chooser_row := HBoxContainer.new()
-	for chooser_pair: Array in [["Fast chooser", chooser_enabled_field], ["Chooser URL", chooser_url_field], ["Chooser picks", chooser_sampling_field], ["Time between choices", chooser_interval_field], ["Goal check-in", chooser_checkin_field], ["On weather", chooser_checkin_weather_field]]:
+	for chooser_pair: Array in [["Fast chooser", chooser_enabled_field], ["Chooser URL", chooser_url_field], ["Chooser picks", chooser_sampling_field], ["Time between choices", chooser_interval_field], ["Goal check-in", chooser_checkin_field], ["On events", chooser_checkin_weather_field]]:
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_setting(column, chooser_pair[0], chooser_pair[1])

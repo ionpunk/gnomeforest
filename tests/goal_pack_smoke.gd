@@ -9,7 +9,7 @@ const GOALS_DIRECTORY := "res://resources/goals"
 const DAY := 1440
 const HEALTHY_NEEDS := {"hunger": 20.0, "fatigue": 10.0, "social": 50.0, "wanderlust": 70.0, "thirst": 0.0}
 const OPEN_FACTS := {"forage.berries_available": 4, "garden.ready_count": 1, "garden.empty_bed": true,
-	"mailbox.unread": true, "bond.familiar_neighbor": true}
+	"mailbox.unread": true, "bond.familiar_neighbor": true, "craft.unfinished": true}
 
 # Steps authored before this slice that still have no world executor (see goal-ledger.md).
 const PLACEHOLDER_STEPS := ["core.pack_berry", "core.rest_by_pond"]

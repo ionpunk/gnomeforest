@@ -165,6 +165,8 @@ static func state_paragraph(context: Dictionary, active_goal := "", has_goals :=
 			lines.append("Knows %s (familiarity %d)." % [str(relationship.get("resident", "")), int(relationship.get("familiarity", 0))])
 	if context.has("mailbox"):
 		lines.append("Letter post: %d unread note(s)." % int(context.mailbox.get("unread_count", 0)))
+	if context.has("craft"):
+		lines.append("Own craft: %s, %s." % [str(context.craft.get("name", "")), str(context.craft.get("progress", ""))])
 	if not context.get("visitor_disturbance", {}).is_empty():
 		lines.append("A nearby tree just rustled after a visitor touched it.")
 	if not active_goal.is_empty():
@@ -258,6 +260,24 @@ static func parse_response(payload: Variant, option_ids: Array, temperature := T
 	result.ok = true
 	return result
 
+# Multiplies each probability by its option's "weight" (default 1; the world's continue hysteresis)
+# and renormalises. Returns the new ordered list; an all-zero result keeps the input.
+static func weigh(ordered: Array, options: Array) -> Array:
+	if ordered.size() != options.size():
+		return ordered
+	var weighted: Array = []
+	var total := 0.0
+	for index in ordered.size():
+		var weight := maxf(0.0, float((options[index] as Dictionary).get("weight", 1.0)))
+		var value := float(ordered[index]) * weight
+		weighted.append(value)
+		total += value
+	if total <= 0.0:
+		return ordered
+	for index in weighted.size():
+		weighted[index] = float(weighted[index]) / total
+	return weighted
+
 # Argmax, or one draw from the calibrated probabilities when sampling is on.
 func pick(ordered: Array, option_ids: Array) -> String:
 	if ordered.is_empty() or ordered.size() != option_ids.size():
@@ -319,8 +339,13 @@ func _finish(result: int, code: int, body: String) -> void:
 			outcome.error = str(parsed.error)
 		else:
 			outcome.ok = true
-			outcome.probabilities = parsed.probabilities
-			outcome.chosen_id = pick(parsed.ordered, ids)
+			var weighted := weigh(parsed.ordered, job.options)
+			outcome.probabilities = {}
+			for index in ids.size():
+				outcome.probabilities[str(ids[index])] = float(weighted[index])
+			if weighted != parsed.ordered:
+				outcome["model_probabilities"] = parsed.probabilities
+			outcome.chosen_id = pick(weighted, ids)
 			var chosen_index := ids.find(outcome.chosen_id)
 			outcome["kind"] = str(job.options[chosen_index].get("kind", "action")) if chosen_index >= 0 else ""
 	available = bool(outcome.ok)

@@ -3,7 +3,8 @@ extends SceneTree
 var failed := 0
 
 func _initialize() -> void:
-	var base := "user://build-revision-%d" % Time.get_ticks_usec()
+	# Engine ticks repeat from run to run, and a folder left by an earlier run would still hold its .git.
+	var base := "user://build-revision-%d-%d" % [int(Time.get_unix_time_from_system() * 1000.0), randi()]
 	var abs := ProjectSettings.globalize_path(base)
 	DirAccess.make_dir_recursive_absolute(abs)
 	var hash := "80a025ed9c89005b18036822f31c634342c44d02"

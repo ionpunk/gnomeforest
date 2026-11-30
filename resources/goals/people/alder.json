@@ -2,7 +2,15 @@
   "_comment": "Personal goals for alder; each is offered to alder only (owner).",
   "schema_version": 1,
   "pack": "alder",
-  "actions": [],
+  "actions": [
+    {
+      "id": "alder.write_page",
+      "label": "Write a page of a story",
+      "place": "den",
+      "minutes": 30,
+      "legacy_action": "write_story"
+    }
+  ],
   "goals": [
     {
       "id": "alder.sort_the_post",
@@ -32,6 +40,35 @@
         }
       ],
       "cooldown_minutes": 120
+    },
+    {
+      "id": "alder.write_a_story",
+      "label": "Write a story",
+      "category": "personal",
+      "description": "Go home and write the next page of a story, the good news Alder wishes the post would bring.",
+      "tags": [
+        "craft",
+        "home"
+      ],
+      "owner": "alder",
+      "steps": [
+        {
+          "action": "alder.write_page"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        }
+      ],
+      "cooldown_minutes": 240,
+      "daily_limit": 2,
+      "trait_bias": {
+        "Openness": 1.0
+      }
     }
   ]
 }

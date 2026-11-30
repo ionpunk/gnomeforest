@@ -19,6 +19,7 @@ func _run() -> void:
 	_check_decay(world)
 	_check_relief(world)
 	_check_context(world)
+	_check_curiosity_world(world)
 	_check_persistence(world, directory)
 	await _check_legacy_and_panel(directory)
 	print("Needs and traits smoke: %d failed" % failed)
@@ -147,6 +148,8 @@ func _check_persistence(world: GladeWorld, directory: String) -> void:
 	root.add_child(reopened)
 	reopened.open_world(directory, false)
 	var restored := _actor(reopened, "hazel")
+	check(restored.seen_things == hazel.seen_things and not restored.seen_things.is_empty(),
+		"things a resident has seen are saved for curiosity")
 	check(restored.needs.thirst >= 41.0 and restored.needs.fatigue >= 0.0 and restored.needs.social >= 63.0,
 		"saved needs come back after reopening (plus any offline catch-up)")
 	reopened.free()
@@ -178,7 +181,7 @@ func _check_legacy_and_panel(directory: String) -> void:
 	glade._refresh()
 	await process_frame
 	await process_frame
-	check(glade.need_bars.size() == 11 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
+	check(glade.need_bars.size() == 12 and is_equal_approx(glade.need_bars.fatigue.value, 80.0)
 		and glade.need_bars.fatigue.is_visible_in_tree(), "the Stats tab shows a bar per need")
 	var bar_sizes := {}
 	for need: String in glade.need_bars:
@@ -191,6 +194,25 @@ func _check_legacy_and_panel(directory: String) -> void:
 		"the resident panel still fits the window")
 	viewport.free()
 	_check_moodlets()
+
+func _check_curiosity_world(world: GladeWorld) -> void:
+	var hazel := _actor(world, "hazel")
+	hazel.seen_things.clear()
+	hazel.has_looked_around = false
+	world.look_around_for_new_things()
+	var remembered := hazel.seen_things.size()
+	hazel.needs["curiosity"] = 0.0
+	world.look_around_for_new_things()
+	check(is_equal_approx(float(hazel.needs.curiosity), 0.0), "looking at the same place twice adds no curiosity")
+	var spot := hazel.spot
+	world._awareness_sightings()  # registers the default sources first
+	world.register_awareness_source(&"test_marker", func() -> Array[Dictionary]:
+		return [{"kind": &"food", "pos": spot + Vector2(8, 0), "name": "strange glowing cap"}])
+	var noticed: Dictionary = world.look_around_for_new_things()
+	world.awareness_sources.erase(&"test_marker")
+	check(int(noticed.get("hazel", 0)) == 1 and float(hazel.needs.curiosity) > 10.0,
+		"a new thing close by raises curiosity in the world (%d remembered first)" % remembered)
+	check(hazel.seen_things.size() > remembered, "the new thing is remembered as seen")
 
 func _check_moodlets() -> void:
 	var wet := NeedsTraits.default_stored()
@@ -222,6 +244,28 @@ func _check_moodlets() -> void:
 	check(float(glad.contentment) > 50.0, "a meal or a shared visit adds contentment")
 	check(NeedsTraits.NEEDS.size() == 5 and not NeedsTraits.NEEDS.has("damp"),
 		"moodlets stay outside the goal ledger need vocabulary")
+	var winter := NeedsTraits.default_stored()
+	var summer := NeedsTraits.default_stored()
+	for i in 240:
+		NeedsTraits.advance_moodlets(winter, 60, false, false, "Winter")
+		NeedsTraits.advance_moodlets(summer, 60, false, false, "Summer")
+	check(float(winter.warmth) > float(summer.warmth) + 30.0, "a winter night is much colder than a summer night")
+	var curious := NeedsTraits.default_stored()
+	var seen: Array = []
+	check(NeedsTraits.notice_things(curious, seen, ["ripe carrot", "recent sign"], Vector2i(1, 1), true) == 0
+		and is_equal_approx(float(curious.curiosity), NeedsTraits.MOODLET_START.curiosity) and seen.size() == 2,
+		"the first look after a start only remembers what is there")
+	check(NeedsTraits.notice_things(curious, seen, ["ripe carrot", "mushroom ring"], Vector2i(1, 1)) == 1
+		and float(curious.curiosity) > NeedsTraits.MOODLET_START.curiosity + 10.0,
+		"something new close by makes a resident curious; things already seen do not")
+	check(NeedsTraits.notice_things(curious, seen, ["ripe carrot"], Vector2i(5, 1)) == 1,
+		"the same kind of thing in another part of the forest is new again")
+	var before_walk := float(curious.curiosity)
+	for i in 60:
+		NeedsTraits.advance_felt(curious, 10.0, 720, false, true, false)
+	check(float(curious.curiosity) < before_walk - 5.0, "curiosity fades, faster while walking")
+	check(NeedsTraits.MOODLETS.has("curiosity") and NeedsTraits.moodlet_phrase("curiosity", 50.0) == "curious",
+		"curiosity is a moodlet that reads as curious")
 	check(NeedsTraits.restore_stored({"damp": 33.0, "warmth": 200.0}).warmth == 100.0
 		and NeedsTraits.restore_stored({}).has("damp"), "moodlets restore, clamp and default")
 

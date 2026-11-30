@@ -32,11 +32,11 @@ func _initialize() -> void:
 		var offered: Array = context.get("offered_actions", [])
 		var allowed := true
 		for action: String in offered:
-			if not action in GladeWorld.VILLAGER_ACTIONS:
+			if not action in GladeWorld.VILLAGER_ACTIONS 					and not action in GladeWorld.VILLAGER_EXTRA_ACTIONS.get(villager_id, []):
 				allowed = false
 		check(context.has("character") and context.character.has("home") and allowed
 			and not offered.has("rest") and not offered.has("read"),
-			"%s is offered only villager actions and a named home" % villager_id)
+			"%s is offered only villager actions (plus their own) and a named home" % villager_id)
 	check(seen.size() >= 6, "villagers start at their own homesteads, not in one spot")
 	_extra_checks(world)
 	# Saves keep them, and a legacy save without them spawns them fresh.

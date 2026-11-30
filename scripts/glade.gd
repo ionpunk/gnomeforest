@@ -2129,6 +2129,8 @@ func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
 		chooser_status = "Chooser %s (%d ms)" % ["ready" if bool(outcome.applied) else "pick refused", int(result.latency_ms)]
 	outcome["latency_ms"] = int(result.get("latency_ms", 0))
 	outcome["probabilities"] = result.get("probabilities", {})
+	if result.has("model_probabilities"):
+		outcome["model_probabilities"] = result.model_probabilities  # before the continue weight
 	chooser_outcomes.append(outcome)
 	if chooser_outcomes.size() > CHOOSER_OUTCOME_LIMIT:
 		chooser_outcomes.pop_front()

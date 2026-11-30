@@ -2,7 +2,15 @@
   "_comment": "Personal goals for pebble; each is offered to pebble only (owner).",
   "schema_version": 1,
   "pack": "pebble",
-  "actions": [],
+  "actions": [
+    {
+      "id": "pebble.search_stones",
+      "label": "Search for a warm stone",
+      "place": "fern",
+      "minutes": 25,
+      "legacy_action": "find_stone"
+    }
+  ],
   "goals": [
     {
       "id": "pebble.wander_for_stones",
@@ -41,6 +49,41 @@
         }
       ],
       "cooldown_minutes": 90
+    },
+    {
+      "id": "pebble.find_warm_stone",
+      "label": "Find a warm stone",
+      "category": "personal",
+      "description": "Search the fern trail for a smooth stone that keeps the sun's warmth, and add it to the collection.",
+      "tags": [
+        "outdoors",
+        "stones"
+      ],
+      "owner": "pebble",
+      "steps": [
+        {
+          "action": "pebble.search_stones"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 60
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        }
+      ],
+      "cooldown_minutes": 180,
+      "daily_limit": 2,
+      "trait_bias": {
+        "Openness": 1.0
+      }
     }
   ]
 }

@@ -72,11 +72,24 @@ Proposed for the ten villagers in [characters.md](../characters.md), data only i
 - **Goal ledger shape:** `world.need_values(actor)` returns `{hunger, thirst, fatigue, wanderlust, social}` as floats 0-100, and `world.trait_ratings(actor)` returns `{Chattiness, Openness, ...}` as integers 1-5, exactly the `needs` and `traits` keys `GoalLedger` reads (`vocabulary.json` names match). Wiring them in is `ctx.needs = world.need_values(actor)` and `ctx.traits = world.trait_ratings(actor)` when `_goal_context` is written.
 - **Saves:** each actor saves `needs: {thirst, fatigue, social}`. A save without it, or with malformed values, loads with the starting values (thirst 15, fatigue 15, social 20). Offline catch-up on reopen is the existing code path and now advances the new needs as well.
 
-## Moodlets (damp, warmth, unease, homesickness, boredom, contentment)
+## Moodlets (damp, warmth, unease, homesickness, boredom, contentment, curiosity)
 
 Unease uses Wolfy's proximity (non-friends only; fox, owl and wolf excluded) and night away from
-home. Contentment is the one positive moodlet (higher = more content) and fades slowly; meals and
-shared visits raise it. Curiosity is not built: it needs a "something new nearby" signal.
+home. Contentment and curiosity are the positive moodlets (higher = more) and fade slowly; meals,
+shared visits, tending a garden, sorting seed, sowing the Flower Opening and laying ridge stone
+raise contentment.
+
+Warmth has a seasonal term outdoors (`SEASON_COLD`: winter +0.2 a minute, autumn +0.05, summer
+-0.1), so a winter night is far colder than a summer one. Fires are not modelled: the forest has
+no fire, hearth or stove yet; add a warmth source beside "sheltered" when one exists.
+
+Curiosity's "something new nearby" signal: every 30 game minutes (`CURIOSITY_LOOK_MINUTES`, not
+during offline catch-up) each resident runs the same `SituationalAwareness.summarize` the prompt
+uses and takes the `close_by` and `recent_signs` names. Each name is keyed to a 16x16-tile area
+("ripe carrot@3,5"); keys not yet in `resident.seen_things` add 12 curiosity (at most three per look)
+and are remembered (80 kept, oldest dropped, saved with the world). Neighbours do not count. The
+first look after a fresh start only remembers, so a new world does not start everyone curious.
+Walking fades curiosity faster, which is when a resident has gone to look.
 
 
 Kept in `NeedsTraits.MOODLETS`, separate from `NEEDS` on purpose: the goal ledger vocabulary

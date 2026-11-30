@@ -69,12 +69,14 @@ const VILLAGER_TRAITS := {
 # Moodlets: themed pressures shown as equal bars beside the needs and offered to the model as
 # context. Same 0-100 scale, higher more urgent (damp = wetter, warmth = colder). They are kept
 # apart from NEEDS so the goal ledger vocabulary is unchanged. All numbers are PROPOSALS to tune.
-const MOODLETS: Array[String] = ["damp", "warmth", "unease", "homesickness", "boredom", "contentment"]
-# Contentment is the one positive moodlet: a higher value means more content, and it fades.
+const MOODLETS: Array[String] = ["damp", "warmth", "unease", "homesickness", "boredom", "contentment",
+	"curiosity"]
+# Contentment and curiosity are the positive moodlets: a higher value means more content or more
+# curious, and both fade.
 const MOODLET_START := {"damp": 0.0, "warmth": 10.0, "unease": 0.0, "homesickness": 0.0,
-	"boredom": 10.0, "contentment": 30.0}
+	"boredom": 10.0, "contentment": 30.0, "curiosity": 10.0}
 const MOODLET_WORDS := {"damp": "damp", "warmth": "cold", "unease": "uneasy",
-	"homesickness": "homesick", "boredom": "bored", "contentment": "content"}
+	"homesickness": "homesick", "boredom": "bored", "contentment": "content", "curiosity": "curious"}
 const HOMESICK_DISTANCE := 350.0   # pixels from home before homesickness grows
 const HOME_NEAR_DISTANCE := 80.0
 const MENACE_DISTANCE := 260.0     # pixels within which Wolfy unsettles non-friends
@@ -88,6 +90,15 @@ const BORED_MOVING_RELIEF := 0.25
 const CONTENT_FADE := 0.03
 const CONTENT_EAT_GAIN := 25.0
 const CONTENT_VISIT_GAIN := 20.0
+const CONTENT_TEND_GAIN := 15.0    # tending a garden, sowing, sorting seed or mending the path
+# Curiosity: something new close by (a thing not seen in this part of the forest before) raises it;
+# it fades slowly and faster while walking, which is when a resident goes and looks.
+const CURIOUS_NEW_GAIN := 12.0
+const CURIOUS_MAX_NEW_PER_LOOK := 3
+const CURIOUS_FADE := 0.04
+const CURIOUS_MOVING_RELIEF := 0.15
+const CURIOUS_AREA_PIXELS := 256.0 # "this part of the forest": 16 by 16 tiles
+const CURIOUS_MEMORY := 80         # things remembered as seen, oldest forgotten first
 const DAMP_RAIN_RATE := 1.5        # per minute caught in rain outdoors
 const DAMP_DRY_RATE := 0.4         # per minute drying outdoors without rain
 const DAMP_SHELTER_DRY_RATE := 1.0 # per minute drying while settled in a rest spot
@@ -95,9 +106,14 @@ const COLD_NIGHT_RATE := 0.15      # per minute outdoors at night
 const COLD_RAIN_RATE := 0.1        # extra per minute while rained on
 const WARM_RATE := 0.3             # per minute recovered by day
 const WARM_SHELTER_RATE := 0.6     # per minute recovered while settled in a rest spot
+# Extra cold per minute outdoors by season (negative warms). Winter nights bite and winter days
+# barely warm; summer nights are mild. Fires would warm too, but the forest has none yet.
+const SEASON_COLD := {"Spring": 0.0, "Summer": -0.1, "Autumn": 0.05, "Winter": 0.2}
 
 # One minute for the moodlets. `sheltered` means settled in a rest spot (den, nest, rest).
-static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: bool, sheltered: bool) -> void:
+# `season` is a GladeCalendar season name; "" leaves the seasonal term out.
+static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: bool, sheltered: bool,
+		season := "") -> void:
 	var damp := float(needs.get("damp", 0.0))
 	var cold := float(needs.get("warmth", MOODLET_START["warmth"]))
 	var night := in_active_window(minute_of_day, true)
@@ -112,6 +128,8 @@ static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: boo
 		cold += COLD_NIGHT_RATE
 	else:
 		cold -= WARM_RATE
+	if not sheltered:
+		cold += float(SEASON_COLD.get(season, 0.0))
 	needs["damp"] = clampf(damp, 0.0, 100.0)
 	needs["warmth"] = clampf(cold, 0.0, 100.0)
 
@@ -142,6 +160,31 @@ static func advance_felt(needs: Dictionary, home_distance: float, minute_of_day:
 	needs["homesickness"] = clampf(homesick, 0.0, 100.0)
 	needs["boredom"] = clampf(bored, 0.0, 100.0)
 	needs["contentment"] = clampf(float(needs.get("contentment", 0.0)) - CONTENT_FADE, 0.0, 100.0)
+	var curious := float(needs.get("curiosity", MOODLET_START["curiosity"]))
+	curious -= CURIOUS_MOVING_RELIEF if moving else CURIOUS_FADE
+	needs["curiosity"] = clampf(curious, 0.0, 100.0)
+
+# A look around: `things` are short names of what is close by ("ripe carrot", "recent sign"), `area`
+# the part of the forest the resident stands in. Things not yet in `seen` for that area raise
+# curiosity and are remembered. With `quiet` (the first look after a start) they are only remembered.
+# Returns how many new things raised curiosity.
+static func notice_things(needs: Dictionary, seen: Array, things: Array, area: Vector2i,
+		quiet := false) -> int:
+	var noticed := 0
+	for thing: Variant in things:
+		var key := "%s@%d,%d" % [str(thing), area.x, area.y]
+		if seen.has(key):
+			continue
+		seen.append(key)
+		noticed += 1
+	while seen.size() > CURIOUS_MEMORY:
+		seen.pop_front()
+	if quiet:
+		return 0
+	if noticed > 0:
+		var gain := CURIOUS_NEW_GAIN * mini(noticed, CURIOUS_MAX_NEW_PER_LOOK)
+		needs["curiosity"] = clampf(float(needs.get("curiosity", 0.0)) + gain, 0.0, 100.0)
+	return noticed
 
 static func add_contentment(needs: Dictionary, amount: float) -> void:
 	needs["contentment"] = clampf(float(needs.get("contentment", 0.0)) + amount, 0.0, 100.0)

@@ -25,6 +25,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Architecture map](architecture.md): current ownership of the main runtime systems.
 - [Resident inventory contract](resident-inventory.md): item definitions, slots, use validation, persistence, and the GNOME-97 boundary.
 - [Goal ledger](goal-ledger.md): data-driven goals and actions, schema, shortlist scaling, step validation, trait bias proposal, integration point.
+- [Villager crafts](villager-crafts.md): Wren's quilt, Alder's story pages, Pebble's warm stones; owner-only actions with saved counts as model context.
 - [Needs and traits](needs-and-traits.md): five needs and Big Five traits as data, proposed decay table, trait values, context and ledger shapes.
 - [Garden soil and crop cadence](garden-soil.md): bed mapping, moisture cadence, seasonal crop identities, and saved offline simulation.
 - [Village layout and placeholders](village-layout.md): Lanternfold and Dewmeadow manifest, coloured footprint placeholders, art swap-in, open areas, gotchas.

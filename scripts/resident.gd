@@ -60,6 +60,9 @@ var hunger := 24.0
 # Thirst, fatigue and social need (0-100, higher is more urgent). Wanderlust stays derived from
 # wanderlust_progress; see NeedsTraits.
 var needs: Dictionary = NeedsTraits.default_stored()
+# Things this resident has seen, "what@area" keys for the curiosity moodlet (saved with the world).
+var seen_things: Array = []
+var has_looked_around := false
 var thought := ""
 var thought_history: Array[String] = []
 const THOUGHT_BUBBLE_WIDTH := 176.0
