@@ -4,7 +4,8 @@ background. Dev tool on the local ComfyUI (comfy.py, port 8189); references in
 .development/rootfall-refs/full/ (licences in docs/THIRD-PARTY.md). Outputs are candidates only:
 the sprite prep (colour key, whole-image downsample, never enlarged) happens afterwards.
 
-Usage: python tools/biped_sheets/rootfall_from_refs.py <ref tags comma-separated|all> <seeds>
+Usage: python tools/biped_sheets/rootfall_from_refs.py <ref tags comma-separated|all> <seeds> [--size W H]
+(the default 1152x768 is 3:2 for the 192x128 root-fall; use 1152 576 for a 64x32 log)
 """
 import argparse
 import shutil
@@ -24,7 +25,7 @@ PROMPT = ("Redraw only the big fallen tree root mass from Picture 1 as a single 
           "and ground around it. No text, no shadow on the background.")
 
 
-def graph(image_name, seed):
+def graph(image_name, seed, size=(1152, 768)):
     return {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "qwen-image-edit-2511-Q4_K_M.gguf"}},
         "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "strength_model": 1.0,
@@ -35,7 +36,7 @@ def graph(image_name, seed):
         "6": {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["3", 0], "prompt": PROMPT, "vae": ["4", 0], "image1": ["5", 0]}},
         "7": {"class_type": "TextEncodeQwenImageEditPlus", "inputs": {"clip": ["3", 0], "prompt": "", "vae": ["4", 0], "image1": ["5", 0]}},
         "8": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["2", 0], "shift": 3.1}},
-        "9": {"class_type": "EmptySD3LatentImage", "inputs": {"width": 1152, "height": 768, "batch_size": 1}},
+        "9": {"class_type": "EmptySD3LatentImage", "inputs": {"width": size[0], "height": size[1], "batch_size": 1}},
         "10": {"class_type": "KSampler", "inputs": {"model": ["8", 0], "positive": ["6", 0], "negative": ["7", 0],
                "latent_image": ["9", 0], "seed": seed, "steps": 4, "cfg": 1.0, "sampler_name": "euler",
                "scheduler": "simple", "denoise": 1.0}},
@@ -48,6 +49,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tags")
     ap.add_argument("seeds")
+    ap.add_argument("--size", type=int, nargs=2, default=[1152, 768], metavar=("W", "H"))
     a = ap.parse_args()
     files = sorted(REFS.glob("*.jpg"))
     if a.tags != "all":
@@ -60,9 +62,10 @@ def main():
         shutil.copyfile(ref, COMFY_INPUT / name)
         for seed in [int(s) for s in a.seeds.split(",")]:
             t0 = time.time()
-            paths, _ = run(graph(name, seed), OUT / "raw", f"{ref.stem}_s{seed}")
-            paths[0].replace(OUT / f"{ref.stem}_s{seed}.png")
-            print(ref.stem, seed, round(time.time() - t0), "s", flush=True)
+            tag = f"{ref.stem}_s{seed}" + ("" if a.size == [1152, 768] else f"_{a.size[0]}x{a.size[1]}")
+            paths, _ = run(graph(name, seed, a.size), OUT / "raw", tag)
+            paths[0].replace(OUT / f"{tag}.png")
+            print(tag, round(time.time() - t0), "s", flush=True)
 
 
 if __name__ == "__main__":
