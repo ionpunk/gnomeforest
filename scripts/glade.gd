@@ -130,6 +130,7 @@ func _ready() -> void:
 	_set_brook_ambience(brook_ambience_enabled)
 	add_child(brain)
 	brain.finished.connect(_on_thoughts)
+	brain.worker_finished.connect(_on_worker_thoughts)
 	brain.source_changed.connect(_on_brain_source_changed)
 	var fallback: Dictionary = config.fallback
 	var has_cloud_source := int(config.mode) == 2 or int(fallback.get("mode", 0)) == 2
@@ -1553,6 +1554,7 @@ func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
 	ambience_volume = float(audio_settings.ambience_volume)
 	sfx_volume = float(audio_settings.sfx_volume)
 	world.set_inference_available(false)
+	_worker_requests.clear()
 	_apply_thinking_style()
 	_set_brook_ambience(brook_ambience_enabled)
 	_apply_bus_volume(&"Ambience", ambience_volume)
@@ -1570,6 +1572,11 @@ var _thinking_chain := 0
 func _on_thought_timer() -> void:
 	_thinking_chain = 0
 	_request_thoughts()
+	# With several requests at once, fill the other slots straight away; each still counts toward the chain.
+	for _slot in brain.effective_concurrency() - 1:
+		if _thinking_chain >= world.cast.size() - 1 or not _request_thoughts():
+			break
+		_thinking_chain += 1
 
 func _thinking_sequential() -> bool:
 	return int(brain.settings.get("thinking_style", 0)) == 0
@@ -1577,18 +1584,46 @@ func _thinking_sequential() -> bool:
 func _apply_thinking_style() -> void:
 	world.inference_batch_limit = 1 if _thinking_sequential() else GladeWorld.MAX_INFERENCE_BATCH
 
-func _request_thoughts() -> void:
-	if is_paused or brain.in_flight:
-		return
+# Per-request resident context for the helper brains, keyed by the helper that carries the request.
+var _worker_requests := {}
+
+func _in_flight_ids() -> Dictionary:
+	var ids := {}
+	if brain.in_flight:
+		for resident_id: String in thought_requests:
+			ids[resident_id] = true
+	for worker: Variant in _worker_requests:
+		if is_instance_valid(worker) and worker.in_flight:
+			for resident_id: String in _worker_requests[worker]:
+				ids[resident_id] = true
+	return ids
+
+# Starts one request on the main brain, or on an idle helper when several are allowed at once.
+func _request_thoughts() -> bool:
+	if is_paused:
+		return false
+	var carrier := brain
+	if brain.in_flight:
+		carrier = brain.idle_worker()
+		if carrier == null:
+			return false
+	world.inference_excluded = _in_flight_ids()
 	var context := world.perception(bool(brain.settings.share_note), true)
+	world.inference_excluded = {}
 	if context.is_empty():
-		return
-	if brain.request_thoughts(context):
-		thought_requests.clear()
-		for entry in context:
-			thought_requests[entry.id] = entry
-		brain_status = "Residents are thinking…"
-		_refresh()
+		return false
+	if not carrier.request_thoughts(context):
+		return false
+	var requests := {}
+	for entry in context:
+		requests[entry.id] = entry
+	if carrier == brain:
+		thought_requests = requests
+	else:
+		_worker_requests[carrier] = requests
+	brain_status = "Residents are thinking…"
+	_refresh()
+	return true
 
 func _on_brain_source_changed(source: String, detail: String) -> void:
 	brain_source_indicator.text = "Inference: " + source
@@ -1610,7 +1645,12 @@ func _freshness_text(entry: Dictionary) -> String:
 # Records how each resident's thought fared on this cycle, from outcomes the world already computed.
 func _record_thought_freshness(requests: Dictionary, outcomes: Array[Dictionary], kept_first: Array[String],
 		failure := "") -> void:
-	thought_freshness.clear()
+	# With several requests at once, each reply only replaces the records of its own residents.
+	if brain.effective_concurrency() > 1:
+		for resident_id: String in requests:
+			thought_freshness.erase(resident_id)
+	else:
+		thought_freshness.clear()
 	for resident_id: String in requests:
 		thought_freshness[resident_id] = {"state": "failed", "detail": failure}
 	for resident_outcome: Dictionary in outcomes:
@@ -1631,6 +1671,17 @@ func _record_thought_freshness(requests: Dictionary, outcomes: Array[Dictionary]
 func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var requests := thought_requests
 	thought_requests = {}
+	_handle_reply(brain, requests, result, outcome)
+
+func _on_worker_thoughts(worker: GladeBrain, result: Dictionary, outcome: String) -> void:
+	var requests: Dictionary = _worker_requests.get(worker, {})
+	_worker_requests.erase(worker)
+	_handle_reply(worker, requests, result, outcome)
+	# The trace file holds the latest reply, so the dev tools status follows whichever brain wrote it.
+	brain.trace_status = worker.trace_status
+	brain.trace_path = worker.trace_path
+
+func _handle_reply(source: GladeBrain, requests: Dictionary, result: Dictionary, outcome: String) -> void:
 	if is_paused:
 		if outcome != "Model connected":
 			world.set_inference_available(false)
@@ -1640,8 +1691,8 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 		for resident_id: String in requests:
 			paused_outcomes.append({"resident": resident_id, "applied": false,
 				"result": "rejected", "reason": "World was paused before application"})
-		brain.report_resident_update(paused_outcomes)
-		world.set_inference_available(brain.available)
+		source.report_resident_update(paused_outcomes)
+		world.set_inference_available(source.available)
 		return
 	brain_status = outcome
 	if outcome == "Model connected" and _thinking_sequential() and _thinking_chain < world.cast.size() - 1:
@@ -1650,7 +1701,7 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 	var resident_outcomes: Array[Dictionary] = []
 	if outcome == "Model connected":
 		world.apply_thoughts(result, {}, requests, resident_outcomes)
-		_record_thought_freshness(requests, resident_outcomes, brain.kept_first_answer)
+		_record_thought_freshness(requests, resident_outcomes, source.kept_first_answer)
 		for resident_outcome: Dictionary in resident_outcomes:
 			if not bool(resident_outcome.get("applied", false)):
 				continue
@@ -1661,12 +1712,12 @@ func _on_thoughts(result: Dictionary, outcome: String) -> void:
 				resident_outcome.reason += "; selected thought panel updated"
 			else:
 				resident_outcome.reason += "; available in resident thought panel"
-		brain.report_resident_update(resident_outcomes)
+		source.report_resident_update(resident_outcomes)
 		if resident_outcomes.all(func(item: Dictionary) -> bool: return not bool(item.applied) and not item.has("action")):
 			brain_status = "No new current thoughts"
 	if outcome != "Model connected":
 		_record_thought_freshness(requests, [], [], outcome)
-	world.set_inference_available(brain.available)
+	world.set_inference_available(source.available)
 	if outcome == "Model connected" and resident_outcomes.is_empty():
 		brain_status = "No new current thoughts"
 	_refresh()

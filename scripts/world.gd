@@ -1959,12 +1959,13 @@ func _shared_path_completion_memory(actor: GladeResident) -> String:
 const MAX_INFERENCE_BATCH := 10
 var inference_batch_limit := MAX_INFERENCE_BATCH  # Tests that need the whole cast in one request raise it.
 var _inference_cursor := 0
+var inference_excluded := {}  # Resident ids that already have a request in flight; they are not asked again.
 
 func _inference_batch_ids() -> Dictionary:
 	var ready: Array[GladeResident] = []
 	for offset in cast.size():
 		var actor: GladeResident = cast[(_inference_cursor + offset) % cast.size()]
-		if ready_for_decision(actor):
+		if ready_for_decision(actor) and not inference_excluded.has(actor.id):
 			ready.append(actor)
 	var ids := {}
 	for actor in ready.slice(0, inference_batch_limit):

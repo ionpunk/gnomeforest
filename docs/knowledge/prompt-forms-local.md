@@ -28,4 +28,12 @@ Qwen3 4B, 15 one-resident requests, Ollama started with `OLLAMA_NUM_PARALLEL=4` 
 | 2 | 1.44 s | 40 |
 | 4 | 1.03 s | 51 |
 
-Four at once is about 45% faster per resident, and VRAM rose from about 3.9 GB to 5.6 GB (four context slots). The game's brain currently allows one request in flight, so it cannot use this yet, and the server must be started with `OLLAMA_NUM_PARALLEL` set (the game cannot set it).
+Four at once is about 45% faster per resident, and VRAM rose from about 3.9 GB to 5.6 GB (four context slots). The server must be started with `OLLAMA_NUM_PARALLEL` set (the game cannot set it).
+
+### How to use it (Settings > Requests at once)
+
+1. Start Ollama with `OLLAMA_NUM_PARALLEL=4` (and `OLLAMA_FLASH_ATTENTION=1`), using the same number you pick in the game.
+2. In Settings choose "One at a time" and set "Requests at once" (1 to 4; 1 is the default and sends strictly one request at a time). The box is disabled for "All together".
+3. Each timer tick the game starts up to that many one-resident requests, then starts the next as each reply arrives. A resident with a request in flight is not asked again. Replies are applied to their own resident in any order, and one failing request does not cancel the others. Asking for more than the server allows just queues the extra requests on the server, with no gain.
+
+Design: `GladeBrain` keeps its single-request machinery and owns up to three helper `GladeBrain` nodes (`workers`, from `idle_worker()`), each with its own request state, retry and fallback chain. Glade keeps each request's resident context beside the request (`thought_requests` for the main brain, `_worker_requests` for helpers). The trace file holds whichever reply was written last.

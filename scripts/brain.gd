@@ -3,6 +3,7 @@ extends Node
 
 signal finished(result: Dictionary, status: String)
 signal source_changed(source: String, detail: String)
+signal worker_finished(worker: GladeBrain, result: Dictionary, status: String)
 
 const LOCAL_STARTER_MODEL := "qwen3:4b-instruct-2507-q4_K_M"
 const LOCAL_HISTORY_EXCERPT_LENGTH := 96
@@ -13,7 +14,8 @@ const DEFAULTS := {
 	"model": "", "fallback": {"mode": 0, "url": "", "model": ""},
 	"interval": 30, "share_note": false,
 	"thinking_style": 0,  # 0 one resident per request in quick succession, 1 many residents in one request
-	"prompt_form": 0  # 0 structured JSON context, 1 each resident's situation written as short prose
+	"prompt_form": 0,  # 0 structured JSON context, 1 each resident's situation written as short prose
+	"request_concurrency": 1  # 1 to 4 one-resident requests in flight at once (one-at-a-time style only)
 }
 const PROSE_NOTE := "\nIn this request each resident's character, needs, surroundings, memories and recent thoughts are written together as plain prose in the situation field. Read it as the world_context and character described above. offered_actions, offered_goals and goal_ledger are exact: use only their ids."
 const SYSTEM := """Decide the next activity for each waiting resident of a cozy forest. First choose one action ID from offered_actions, then write a short first-person thought consistent with that choice. The simulation handles travel and interaction. Use last_action_result to continue what the resident was doing.
@@ -57,6 +59,8 @@ var http := HTTPRequest.new()
 var settings := DEFAULTS.duplicate()
 var secret := ""
 var in_flight := false
+# Helper brains that carry extra simultaneous one-resident requests. Each has its own request state.
+var workers: Array[GladeBrain] = []
 var active_source := "Unavailable"
 var available := false
 var trace_status := "Unavailable"
@@ -99,6 +103,11 @@ func valid_endpoint(values: Dictionary) -> bool:
 func configure(values: Dictionary, session_key: String) -> void:
 	in_flight = false
 	http.cancel_request()
+	for worker in workers:
+		worker.http.cancel_request()
+		worker.in_flight = false
+		worker.queue_free()
+	workers.clear()
 	settings = DEFAULTS.duplicate(true)
 	settings.merge(values, true)
 	if not settings.get("fallback") is Dictionary:
@@ -112,6 +121,32 @@ func configure(values: Dictionary, session_key: String) -> void:
 	_trace_sensitive_prompt_values.clear()
 	active_source = "Unavailable"
 	source_changed.emit(active_source, "No inference source has produced a response yet.")
+
+# How many requests may be in flight at once: more than one only for the one-resident-per-request style.
+func effective_concurrency() -> int:
+	if int(settings.get("thinking_style", 0)) != 0 or int(settings.get("mode", 0)) not in [1, 2]:
+		return 1
+	return clampi(int(settings.get("request_concurrency", 1)), 1, 4)
+
+# An idle helper brain for one more simultaneous request, or null when every slot is busy.
+func idle_worker() -> GladeBrain:
+	for worker in workers:
+		if not worker.in_flight:
+			return worker
+	if workers.size() >= effective_concurrency() - 1:
+		return null
+	var worker := GladeBrain.new()
+	add_child(worker)
+	worker.settings = settings.duplicate(true)
+	worker.secret = secret
+	worker.retry_repeated_thoughts = retry_repeated_thoughts
+	worker.http.timeout = http.timeout
+	worker.finished.connect(func(result: Dictionary, status: String) -> void:
+		worker_finished.emit(worker, result, status))
+	worker.source_changed.connect(func(source: String, detail: String) -> void:
+		source_changed.emit(source, detail))
+	workers.append(worker)
+	return worker
 
 func request_thoughts(context: Array[Dictionary]) -> bool:
 	if in_flight:

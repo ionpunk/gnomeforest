@@ -34,6 +34,7 @@ var interval_field: SpinBox
 var share_field: CheckBox
 var thinking_style_field: OptionButton
 var prompt_form_field: OptionButton
+var request_concurrency_field: SpinBox
 var brook_ambience_field: CheckBox
 var ambience_volume_field: HSlider
 var sfx_volume_field: HSlider
@@ -123,8 +124,14 @@ func build() -> void:
 		prompt_form_field.add_item(form_text)
 	thinking_style_field.tooltip_text = "One at a time suits local models; all together suits stronger cloud models."
 	prompt_form_field.tooltip_text = "Structured data is exact JSON; written as prose is about a third of the size."
+	request_concurrency_field = SpinBox.new()
+	request_concurrency_field.name = "RequestConcurrencyField"
+	request_concurrency_field.min_value = 1
+	request_concurrency_field.max_value = 4
+	request_concurrency_field.rounded = true
+	request_concurrency_field.tooltip_text = "How many residents are asked at once (one at a time style only). The server must allow it: for Ollama set OLLAMA_NUM_PARALLEL to the same number before starting it."
 	var style_row := HBoxContainer.new()
-	for style_pair: Array in [["How residents think", thinking_style_field], ["How residents are described", prompt_form_field]]:
+	for style_pair: Array in [["How residents think", thinking_style_field], ["How residents are described", prompt_form_field], ["Requests at once", request_concurrency_field]]:
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_setting(column, style_pair[0], style_pair[1])
@@ -166,6 +173,7 @@ func open() -> void:
 	share_field.button_pressed = bool(values.share_note)
 	thinking_style_field.select(clampi(int(values.get("thinking_style", 0)), 0, 1))
 	prompt_form_field.select(clampi(int(values.get("prompt_form", 0)), 0, 1))
+	request_concurrency_field.value = clampi(int(values.get("request_concurrency", 1)), 1, 4)
 	brook_ambience_field.button_pressed = brook_ambience_enabled
 	ambience_volume_field.value = ambience_volume
 	sfx_volume_field.value = sfx_volume
@@ -237,6 +245,7 @@ func _update_mode_fields() -> void:
 	share_field.disabled = not enabled
 	thinking_style_field.disabled = not enabled
 	prompt_form_field.disabled = not enabled
+	request_concurrency_field.editable = enabled and thinking_style_field.selected == 0
 
 func _submit_settings() -> void:
 	if mode_field.selected != 0:
@@ -255,7 +264,8 @@ func _submit_settings() -> void:
 		"model": model_id, "fallback": fallback,
 		"interval": int(brain.settings.interval) if mode_field.selected == 0 else roundi(interval_field.value),
 		"share_note": share_field.button_pressed,
-		"thinking_style": thinking_style_field.selected, "prompt_form": prompt_form_field.selected}
+		"thinking_style": thinking_style_field.selected, "prompt_form": prompt_form_field.selected,
+		"request_concurrency": roundi(request_concurrency_field.value) if thinking_style_field.selected == 0 else int(brain.settings.get("request_concurrency", 1))}
 	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
 		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
 		return
