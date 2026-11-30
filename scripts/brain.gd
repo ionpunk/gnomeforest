@@ -273,6 +273,8 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			"current_activity": resident.get("activity", ""),
 			"last_action_result": resident.get("last_action_result", ""),
 			"current_goal": resident.get("goal", {}).duplicate(true),
+			"open_goal": resident.get("open_goal", {"label": "no open goal"}).duplicate(true),
+			"current_action": resident.get("current_action", "none"),
 			"needs": needs.duplicate(true),
 			"mood": resident.get("mood", ""),
 			"weather": resident.get("weather", ""),
@@ -622,6 +624,11 @@ func _redact_trace_text(value: String) -> String:
 	var safe := value
 	for sensitive_value: String in _trace_sensitive_prompt_values:
 		safe = safe.replace(sensitive_value, "[REDACTED PROMPT CONTENT]")
+	return redact_credentials(safe)
+
+# Strips the API key and any bearer token from text shown in the game (trace, Environment tab).
+func redact_credentials(value: String) -> String:
+	var safe := value
 	if not secret.is_empty():
 		safe = safe.replace(secret, "[REDACTED]")
 	var authorization := RegEx.new()

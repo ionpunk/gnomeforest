@@ -96,7 +96,7 @@ func _check_tabs(viewport: Viewport, glade: Control) -> void:
 	var titles: Array[String] = []
 	for index in tabs.get_tab_count():
 		titles.append(tabs.get_tab_title(index))
-	check(titles == ["Stats", "Attributes", "Thoughts", "Journal"],
+	check(titles == ["Stats", "Attributes", "Thoughts", "Journal", "Goals", "Environment"],
 		"ephemeral stats and resident attributes have separate tabs")
 	var bar := tabs.get_tab_bar()
 	tabs.current_tab = 0

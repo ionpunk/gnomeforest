@@ -47,6 +47,12 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 Character details has an Environment tab (tiny text, grouped by thought writer and chooser, credentials redacted), and thought requests now carry the open goal (step n of m) and current action in both prompt forms (`tests/environment_context_smoke.gd`).
+- [x] 2026-11-29 Sable's wings are folded when she stands still: the idle frame (column 1) of the down and up rows now shows folded wings (re-rendered with the same k preset, same ground row); the walk still flaps 0, 1, 2, 1 and the side rows are unchanged. Renderer lever `owl_fold`.
+
+- [x] 2026-11-29 Character details has a Goals tab: the current goal as a ticked checklist, then earlier goals (completed, abandoned with the reason, or replaced) and plain action picks, newest first, last 20 per resident, saved with the world (`scripts/goal_history.gd`, `tests/goal_history_smoke.gd`).
+- [x] 2026-11-29 Sleepers write no thoughts but get chooser check-ins every 30 game minutes and at once for Wolfy near, rain, sharp hunger, a note or morning; the chooser sees "Keep sleeping" first (`tests/sleep_checkin_smoke.gd`).
+- [x] 2026-11-29 A lightning-bolt button beside Dev tools shows the portrait of the resident the chooser decides next, outlined while deciding; click opens them (`tests/next_decision_button_smoke.gd`).
 - [x] 2026-11-29 New fish art in game: Ripple is now a rendered swimming fish (teal back, pale belly, orange fins, four directions, three swim poses) from the 3D animal pipeline, picked by Kevin; the fish sprite test covers the sheet. Old art in git history.
 
 - [x] 2026-11-29 Goal packs: the ledger loads core, people and animals packs (36 goals, `owner` key for personal goals, `core.night_gathering`), tested in `tests/goal_pack_smoke.gd`; goals waiting on new actions are listed in `docs/knowledge/goal-ledger.md`.

@@ -504,7 +504,7 @@ func _check_resident_portraits(parent_directory: String) -> void:
 				"clicking %s opens their details at %s" % [resident.label, size])
 			await process_frame
 			check(safe_area.encloses(glade.resident_panel.get_global_rect()), "resident details fit at %s" % size)
-			for tab in 4:
+			for tab in 6:
 				_click_control(viewport, tabs.global_position + tabs.get_tab_rect(tab).get_center())
 				check(tabs.current_tab == tab and glade.resident_tabs.get_current_tab_control().visible,
 					"mouse opens %s for %s at %s" % [tabs.get_tab_title(tab), resident.label, size])
@@ -525,11 +525,11 @@ func _check_resident_portraits(parent_directory: String) -> void:
 			check(glade.activity.text == glade.world.activity(resident)
 				and is_equal_approx(glade.hunger_bar.value, resident.hunger),
 				"Stats shows %s's activity and hunger" % resident.label)
-			for tab in [1, 2, 3]:
+			for tab in [1, 2, 3, 4, 5]:
 				_press_key(viewport, KEY_RIGHT)
 				check(tabs.current_tab == tab and glade.resident_tabs.get_current_tab_control().visible,
 					"keyboard opens %s for %s at %s" % [tabs.get_tab_title(tab), resident.label, size])
-			for tab in 3:
+			for tab in 5:
 				_press_key(viewport, KEY_LEFT)
 			check(tabs.current_tab == 0 and glade.activity.is_visible_in_tree(), "keyboard returns to Stats")
 			_press_key(viewport, KEY_TAB, true)
@@ -1534,7 +1534,7 @@ func _check_thought_history(parent_directory: String) -> void:
 	check(glade.thought_history_label.text.contains("A silver moth drifted"),
 		"the Thoughts panel shows prior thoughts newest first")
 	check(glade.world.persist(), "save recent thought history")
-	await create_timer(3.2).timeout
+	await create_timer(5.0).timeout
 	check(not resident.thought_bubble.visible, "thought bubbles fade after a short display")
 	glade.queue_free()
 	viewport.queue_free()

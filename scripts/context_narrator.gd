@@ -51,6 +51,17 @@ static func situation(character: Dictionary, world_context: Dictionary) -> Strin
 			pressing.append("%s is high" % need_name)
 	if not pressing.is_empty():
 		lines.append("Needs: %s." % ", ".join(pressing))
+	var open_goal: Dictionary = world_context.get("open_goal", {})
+	if not open_goal.is_empty():
+		if open_goal.has("step"):
+			var doing := str(open_goal.get("doing", ""))
+			lines.append("Open goal: %s, step %s of %s%s." % [str(open_goal.get("label", "")).to_lower(),
+				str(open_goal.step), str(open_goal.get("of", "?")), " (" + doing.to_lower() + ")" if not doing.is_empty() else ""])
+		else:
+			lines.append("No open goal.")
+	var current_action := str(world_context.get("current_action", ""))
+	if not current_action.is_empty() and current_action != "none":
+		lines.append("Current action: %s." % current_action.to_lower().rstrip("."))
 	var nearby: Dictionary = world_context.get("nearby", {})
 	var places: Array = nearby.get("places", [])
 	if not places.is_empty():

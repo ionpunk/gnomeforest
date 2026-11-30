@@ -79,6 +79,13 @@ var brain_status := "Unavailable"
 var last_render := ""
 var last_scrapbook_render := ""
 var thought_scroll: ScrollContainer
+var goals_scroll: ScrollContainer
+var goals_content: VBoxContainer  # Goals tab rows, rebuilt when the resident's goal view changes.
+var goals_stamp := ""
+var environment_scroll: ScrollContainer
+var environment_content: VBoxContainer  # Environment tab: the values the thought writer and the chooser receive.
+var environment_stamp := ""
+var _environment_refreshed_ms := 0
 var thought_content: VBoxContainer
 var thought: Label
 var thought_history_label: Label
@@ -172,7 +179,167 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and world.is_inside_tree() and not world.cast.is_empty():
 		world.persist()
 
+const BOLT_POINTS := [Vector2(10, 0), Vector2(1, 14), Vector2(8, 14), Vector2(5, 25),
+	Vector2(17, 9), Vector2(10, 9), Vector2(14, 0)]
+var next_decision_button: Button
+var next_decision_bolt: Control
+var next_decision_portrait: TextureRect
+var next_decision_id := ""
+var next_decision_state := "none"  # none, next or deciding
+var _next_decision_tip := ""
+
+# A lightning bolt (drawn in code) and, beside it, the portrait of the resident the chooser decides next.
+func _build_next_decision_button(left_actions: HBoxContainer) -> void:
+	next_decision_button = _button("")
+	next_decision_button.name = "NextDecisionButton"
+	next_decision_button.custom_minimum_size = Vector2(70, 37)
+	next_decision_button.focus_mode = Control.FOCUS_ALL
+	next_decision_button.pressed.connect(_open_next_decision_resident)
+	next_decision_bolt = Control.new()
+	next_decision_bolt.name = "Bolt"
+	next_decision_bolt.position = Vector2(8, 6)
+	next_decision_bolt.size = Vector2(18, 25)
+	next_decision_bolt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	next_decision_bolt.draw.connect(_draw_next_decision_bolt)
+	next_decision_button.add_child(next_decision_bolt)
+	next_decision_portrait = TextureRect.new()
+	next_decision_portrait.name = "Portrait"
+	next_decision_portrait.position = Vector2(32, 2)
+	next_decision_portrait.size = Vector2(32, 32)
+	next_decision_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	next_decision_portrait.stretch_mode = TextureRect.STRETCH_KEEP
+	next_decision_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	next_decision_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	next_decision_portrait.visible = false
+	next_decision_button.add_child(next_decision_portrait)
+	left_actions.add_child(next_decision_button)
+	next_decision_button.disabled = true
+	next_decision_button.tooltip_text = "Next decision: nothing is waiting."
+
+func _draw_next_decision_bolt() -> void:
+	var lit := next_decision_state != "none"
+	next_decision_bolt.draw_colored_polygon(PackedVector2Array(BOLT_POINTS), GOLD if lit else Color(MUTED, 0.35))
+
+# Who the chooser decides now or next, as {"id", "state": none|next|deciding}. Reads the same selection
+# the next chooser tick makes (world.peek_next_decision) and changes nothing.
+func peek_next_choice() -> Dictionary:
+	if is_paused or not chooser_enabled():
+		return {"id": "", "state": "none"}
+	if chooser.busy():
+		return {"id": chooser.current_id(), "state": "deciding"}
+	var excluded := _in_flight_ids()
+	excluded.merge(chooser.pending_ids())
+	var actor := world.peek_next_decision(excluded)
+	return {"id": "", "state": "none"} if actor == null else {"id": actor.id, "state": "next"}
+
+func _refresh_next_decision() -> void:
+	if next_decision_button == null:
+		return
+	var peek := peek_next_choice()
+	var actor: GladeResident = null
+	for member: GladeResident in world.cast:
+		if member.id == str(peek.id):
+			actor = member
+	var state := str(peek.state) if actor != null else "none"
+	var seconds := ceili(chooser_timer.time_left) if is_instance_valid(chooser_timer) and not chooser_timer.is_stopped() else 0
+	var tip := "Next decision: nothing is waiting."
+	if not chooser_enabled():
+		tip = "Next decision: the chooser is off."
+	elif actor != null:
+		tip = "%s · %s\n%s" % [actor.label, "deciding now" if state == "deciding" else "next in about %d s" % seconds,
+			chooser_status if not chooser_status.is_empty() else "Chooser ready"]
+	if state != next_decision_state or str(peek.id) != next_decision_id or tip != _next_decision_tip:
+		next_decision_state = state
+		next_decision_id = str(peek.id) if actor != null else ""
+		_next_decision_tip = tip
+		next_decision_button.tooltip_text = tip
+		next_decision_button.disabled = actor == null
+		next_decision_portrait.visible = actor != null
+		next_decision_portrait.texture = actor.portrait_texture() if actor != null else null
+		next_decision_bolt.queue_redraw()
+		if state == "deciding":
+			next_decision_button.add_theme_stylebox_override("normal", _box("#3a4a38", "#d6ae70", 10))
+		else:
+			next_decision_button.remove_theme_stylebox_override("normal")
+
+func _open_next_decision_resident() -> void:
+	for index in world.cast.size():
+		if world.cast[index].id == next_decision_id:
+			_open_resident(index)
+			return
+
+# The Environment tab's data: the resident's real perception() entry, as the thought writer's prompt
+# builds it from that entry (GladeBrain._prompt_context, in the current prompt form) and as the chooser
+# receives it (chooser_options and GladeChooser.state_paragraph). Nothing is copied or re-derived.
+# Returns {"writer": Array[String], "chooser": Array[String]} of "key: value" lines, credentials removed.
+func environment_lines(resident: GladeResident) -> Dictionary:
+	var entry: Dictionary = world.perception(bool(brain.settings.get("share_note", false)), false, {resident.id: true})[0]
+	var entries: Array[Dictionary] = [entry]
+	var prompt: Dictionary = brain._prompt_context(entries, maxi(1, int(brain.settings.get("mode", 1))))[0]
+	var writer: Array[String] = []
+	_flatten_environment("", prompt, writer)
+	var options := world.chooser_options(resident, entry)
+	var chooser: Array[String] = []
+	var active_goal := ""
+	var has_goals := false
+	for option: Dictionary in options:
+		has_goals = has_goals or option.kind == "goal"
+		if option.kind == "continue" and not bool(option.get("sleep", false)):
+			active_goal = str(option.label).trim_prefix("Continue: ")
+	var state_lines := GladeChooser.state_paragraph(entry, active_goal, has_goals).split("\n")
+	for index in state_lines.size():
+		if not state_lines[index].strip_edges().is_empty():
+			chooser.append("state %d: %s" % [index + 1, state_lines[index]])
+	for index in options.size():
+		var option: Dictionary = options[index]
+		chooser.append("option %d: %s (%s) %s" % [index + 1, option.id, option.kind, option.label])
+	for list: Array[String] in [writer, chooser]:
+		for index in list.size():
+			list[index] = brain.redact_credentials(list[index])
+	return {"writer": writer, "chooser": chooser}
+
+func _flatten_environment(prefix: String, value: Variant, lines: Array[String]) -> void:
+	if value is Dictionary:
+		for key: Variant in (value as Dictionary):
+			_flatten_environment("%s.%s" % [prefix, key] if not prefix.is_empty() else str(key), value[key], lines)
+	elif value is Array and not (value as Array).is_empty() and (value as Array)[0] is Dictionary:
+		for index in (value as Array).size():
+			_flatten_environment("%s[%d]" % [prefix, index], value[index], lines)
+	elif value is Array:
+		lines.append("%s: %s" % [prefix, ", ".join((value as Array).map(func(item: Variant) -> String: return str(item)))])
+	else:
+		lines.append("%s: %s" % [prefix, str(value)])
+
+func _refresh_environment_tab(force := false) -> void:
+	if environment_content == null or not resident_panel.visible or world.cast.is_empty() \
+			or resident_tabs.get_current_tab_control() != environment_scroll:
+		return
+	var now := Time.get_ticks_msec()
+	if not force and now - _environment_refreshed_ms < 500:
+		return
+	_environment_refreshed_ms = now
+	var resident := world.cast[selected]
+	var lines := environment_lines(resident)
+	var stamp := "%s|%s" % [resident.id, JSON.stringify(lines)]
+	if stamp == environment_stamp:
+		return
+	environment_stamp = stamp
+	for child in environment_content.get_children():
+		environment_content.remove_child(child)
+		child.queue_free()
+	for group: Array in [["Thought writer receives", lines.writer], ["Chooser receives", lines.chooser]]:
+		var header := _label(group[0], 11, GOLD)
+		environment_content.add_child(header)
+		for line: String in group[1]:
+			var row := _label(line, 9, MUTED)
+			row.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.custom_minimum_size.x = 280
+			environment_content.add_child(row)
+
 func _process(_delta: float) -> void:
+	_refresh_next_decision()
+	_refresh_environment_tab()
 	if is_instance_valid(dev_tools) and dev_tools.panel != null and dev_tools.panel.visible:
 		dev_tools.sync_rework_ledger()
 	if is_instance_valid(dev_tools) and is_instance_valid(thought_timer):
@@ -321,6 +488,7 @@ func _build_ui() -> void:
 	dev_tools = DEV_TOOLS.new()
 	dev_tools.toggle_requested.connect(_set_dev_tools_visible)
 	dev_tools.build_button(left_actions)
+	_build_next_decision_button(left_actions)
 	brain_source_indicator = _label("Inference: Unavailable", 14, MUTED)
 	brain_source_indicator.name = "BrainSourceStatus"
 	brain_source_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -685,6 +853,33 @@ func _build_resident_ui(hud: Control) -> void:
 	conversation_topic_list = VBoxContainer.new()
 	conversation_topic_list.add_theme_constant_override("separation", 4)
 	memory_content.add_child(conversation_topic_list)
+
+	goals_scroll = ScrollContainer.new()
+	goals_scroll.name = "Goals"
+	goals_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	goals_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
+	goals_scroll.get_v_scroll_bar().gui_input.connect(_scroll_history.bind(goals_scroll.get_v_scroll_bar()))
+	resident_tabs.add_child(goals_scroll)
+	goals_content = VBoxContainer.new()
+	goals_content.name = "GoalsContent"
+	goals_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goals_content.custom_minimum_size.x = 300
+	goals_content.add_theme_constant_override("separation", 3)
+	goals_scroll.add_child(goals_content)
+
+	environment_scroll = ScrollContainer.new()
+	environment_scroll.name = "Environment"
+	environment_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	environment_scroll.get_v_scroll_bar().focus_mode = Control.FOCUS_ALL
+	environment_scroll.get_v_scroll_bar().gui_input.connect(_scroll_history.bind(environment_scroll.get_v_scroll_bar()))
+	resident_tabs.add_child(environment_scroll)
+	environment_content = VBoxContainer.new()
+	environment_content.name = "EnvironmentContent"
+	environment_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	environment_content.custom_minimum_size.x = 300
+	environment_content.add_theme_constant_override("separation", 1)
+	environment_scroll.add_child(environment_content)
+	resident_tabs.tab_changed.connect(func(_tab: int) -> void: _refresh_environment_tab(true))
 
 	var map_actions := HBoxContainer.new()
 	details.add_child(map_actions)
@@ -1151,7 +1346,7 @@ func _on_observation_changed(enabled: bool) -> void:
 	if not is_instance_valid(observation_button):
 		return
 	observation_button.text = "Exit observation (O)" if enabled else "Observe (O)"
-	var passive_controls: Array[Control] = [info_panel, minimap, portrait_toggle, portrait_panel, resident_panel, journal_panel]
+	var passive_controls: Array[Control] = [info_panel, minimap, portrait_toggle, portrait_panel, resident_panel, journal_panel, next_decision_button]
 	if enabled:
 		observation_hud_colors.clear()
 		for control: Control in passive_controls:
@@ -1400,6 +1595,8 @@ func _refresh() -> void:
 	var memories := world.recent_memories(resident)
 	memory_text.text = "No memories yet." if memories.is_empty() else "\n".join(memories)
 	_refresh_conversation_topics()
+	_refresh_goals_tab(resident)
+	_refresh_environment_tab()
 	clock.text = "Day %d  ·  %s" % [_glade_day(world.minute), world.clock_text()]
 	var forecast := WEATHER_CYCLE.forecast_for_minute(world.minute)
 	if world.weather_cycle.manual_override:
@@ -1434,6 +1631,83 @@ func _refresh() -> void:
 		var text := _label("%s  %s" % [world.clock_text(int(entry.minute)), entry.text], 14, MUTED)
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		log_list.add_child(text)
+
+func _goal_time(minute: int) -> String:
+	return "Day %d · %s" % [_glade_day(minute), world.clock_text(minute)]
+
+func _goal_row(value: String, pixels: int, color: Color, indent := 0) -> Label:
+	var row := _label(value, pixels, color)
+	row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.custom_minimum_size.x = 280 - indent
+	if indent > 0:
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", indent)
+		margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		margin.add_child(row)
+		goals_content.add_child(margin)
+	else:
+		goals_content.add_child(row)
+	return row
+
+func _goal_steps(steps: Array, indent: int, big: bool) -> void:
+	for step: Dictionary in steps:
+		var mark := "[x]" if step.state == "done" else "[>]" if step.state == "current" else "[ ]"
+		var text := "%s %s" % [mark, step.label]
+		if int(step.repeat) > 1:
+			text += " (%d of %d)" % [int(step.count), int(step.repeat)]
+		if bool(step.optional):
+			text += " · optional"
+		if step.state == "current":
+			text += " · now"
+		_goal_row(text, 14 if big else 12, GOLD if step.state == "current" else CREAM if step.state == "done" else MUTED, indent)
+
+# The outcome line of a finished goal: how it ended, when, and the step it reached.
+func _goal_outcome(entry: Dictionary) -> String:
+	var ended := "%s · %d of %d steps done" % [_goal_time(int(entry.ended)), int(entry.reached), int(entry.total)]
+	match str(entry.status):
+		"completed":
+			return "Completed · %s" % _goal_time(int(entry.ended))
+		"replaced":
+			return "Replaced by another pick · %s" % ended
+		_:
+			var reason := str(entry.reason)
+			return "Abandoned: %s · %s" % [reason if not reason.is_empty() else "set aside", ended]
+
+# Goals tab: the open goal as a checklist, then earlier goals and plain action picks, newest first.
+func _refresh_goals_tab(resident: GladeResident) -> void:
+	var view: Dictionary = world.goal_history.view(resident.id, world.goal_ledger)
+	var stamp := "%s|%s" % [resident.id, JSON.stringify(view)]
+	if stamp == goals_stamp:
+		return
+	goals_stamp = stamp
+	for child in goals_content.get_children():
+		goals_content.remove_child(child)
+		child.queue_free()
+	var current: Dictionary = view.current
+	var past: Array = view.past
+	if current.is_empty() and past.is_empty():
+		_goal_row("No goals or actions chosen yet.", 14, MUTED)
+		return
+	_goal_row("Current goal", 15, GOLD)
+	if current.is_empty():
+		_goal_row("No goal right now.", 14, MUTED)
+	else:
+		_goal_row(str(current.label), 15, CREAM)
+		_goal_row("Started %s · step %d of %d" % [_goal_time(int(current.started)),
+			mini(int(current.reached) + 1, int(current.total)), int(current.total)], 12, MUTED)
+		_goal_steps(current.steps, 0, true)
+	if past.is_empty():
+		return
+	goals_content.add_child(HSeparator.new())
+	_goal_row("Earlier", 15, GOLD)
+	for entry: Dictionary in past:
+		if str(entry.kind) == "action":
+			_goal_row("%s  Action: %s" % [_goal_time(int(entry.started)), str(entry.label).to_lower()], 13, MUTED)
+			continue
+		_goal_row("%s  %s" % [_goal_time(int(entry.started)), entry.label], 14, CREAM)
+		_goal_row(_goal_outcome(entry), 12, GOLD, 12)
+		_goal_steps(entry.steps, 12, false)
 
 func _refresh_conversation_topics() -> void:
 	if conversation_topic_list == null:
@@ -1817,7 +2091,7 @@ func _request_choice() -> bool:
 	var active_goal := ""
 	var has_goals := false
 	for option: Dictionary in options:
-		if option.kind == "continue":
+		if option.kind == "continue" and not bool(option.get("sleep", false)):
 			active_goal = str(option.label).trim_prefix("Continue: ")
 		has_goals = has_goals or option.kind == "goal"
 	if not chooser.request(actor.id, GladeChooser.state_paragraph(entry, active_goal, has_goals), options):
@@ -1843,7 +2117,9 @@ func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
 			"chosen": str(result.chosen_id), "reason": "World was paused before application"}
 	else:
 		outcome = world.apply_choice(resident_id, {"id": result.chosen_id, "kind": result.get("kind", "action")}, request)
-		if bool(outcome.applied) and str(outcome.kind) != "continue":
+		# A pick that sends the resident to sleep gets no thought: sleepers write none.
+		if bool(outcome.applied) and str(outcome.kind) != "continue" \
+				and not world.is_sleep_action(str(outcome.get("action", ""))):
 			var label := str(result.chosen_id)
 			for option: Dictionary in result.get("options", []):
 				if str(option.id) == str(result.chosen_id):
@@ -1885,7 +2161,14 @@ func _chosen_thought_context() -> Array[Dictionary]:
 		return context
 	var in_flight := _in_flight_ids()
 	var ids := {}
-	for resident_id: String in pending_thoughts:
+	for resident_id: String in pending_thoughts.keys():
+		var sleeper: GladeResident = null
+		for member: GladeResident in world.cast:
+			if member.id == resident_id:
+				sleeper = member
+		if sleeper != null and world.is_sleeping(sleeper):
+			pending_thoughts.erase(resident_id)  # No thought for a sleeper, and none shown as stale.
+			continue
 		if not in_flight.has(resident_id):
 			ids[resident_id] = true
 			if ids.size() >= world.inference_batch_limit:

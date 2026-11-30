@@ -177,6 +177,7 @@ const MAX_BOND_SCORE := 5
 const GLADE_TERRAIN := preload("res://scripts/glade_terrain.gd")
 const WEATHER_CYCLE := preload("res://scripts/weather_cycle.gd")
 const GOAL_LEDGER := preload("res://scripts/goal_ledger.gd")
+const GOAL_HISTORY := preload("res://scripts/goal_history.gd")
 const GOAL_PACK_DIRECTORY := "res://resources/goals"
 const WEATHER_MEMORIES := preload("res://scripts/weather_memories.gd")
 const REGION_SIGHTINGS := preload("res://scripts/region_sightings.gd")
@@ -250,10 +251,12 @@ var homestead_gardens = HOMESTEAD_GARDENS.new()
 # Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
 var goal_ledger = GOAL_LEDGER.new()
 var goal_progress := {"residents": {}, "last_done": {}, "abandoned": {}, "dormant": []}
+var goal_history = GOAL_HISTORY.new()  # Goals and plain action picks per resident, for the Goals tab; saved.
 # The active-goal step runner (see actions-and-goals-organization.md, "How a long chain is run").
 const GOAL_URGENT_HUNGER := 70.0  # A non-food goal is dropped when hunger reaches this.
 const GOAL_MAX_OPEN_MINUTES := 360  # A goal open longer than this (world minutes) is dropped.
-const GOAL_MAX_FAILURES := 2  # Consecutive ticks the next step fails validation before the goal is dropped.
+const GOAL_REPLACED_REASON := "something else came up"  # An abandon for this reason is shown as "replaced".
+const GOAL_MAX_FAILURES := 2 # Consecutive ticks the next step fails validation before the goal is dropped.
 const GOAL_ABANDON_MEMORY_MINUTES := 720  # How long "I left X unfinished" stays in recent memories.
 const GOAL_CHECKIN_MINUTES := 120  # With the chooser on, an open goal pauses for a "continue?" check this often.
 const CHOOSER_CONTINUE := "continue"  # The chooser option id that keeps the open goal going.
@@ -612,6 +615,15 @@ func _ledger_action_for(actor: GladeResident, entry: Dictionary, outcome: Dictio
 	outcome["ledger_step"] = step_id
 	return legacy
 
+# A plain action the model or the chooser picked (not a goal) goes into the Goals tab history.
+func _record_action_pick(actor: GladeResident, action: String) -> void:
+	var label := action
+	if ACTIONS.has(action):
+		label = str(ACTIONS[action][1])
+	elif actor is POND_FISH and actor.ROUTINES.has(action):
+		label = str(actor.ROUTINES[action][0])
+	goal_history.action(actor.id, action, label, minute)
+
 # Records the accepted step as progress; completing the last required step closes the goal.
 func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	var verdict: Dictionary = outcome.get("ledger", {})
@@ -623,7 +635,9 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	var state: Dictionary = residents.get(actor.id, {})
 	if str(state.get("goal", "")) != goal_id:
 		state = {"goal": goal_id, "done": [], "started": minute, "failures": 0, "commitment": 0.0}
+		goal_history.begin(actor.id, goal_id, str(goal_ledger.goals[goal_id].label), minute)
 	(state.done as Array).append(step_id)
+	goal_history.sync_steps(actor.id, goal_id, state.done)
 	state["failures"] = 0  # Progress clears the run of failed validations.
 	residents[actor.id] = state
 	var pending: Array = []
@@ -643,6 +657,7 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	state["commitment"] = float(finished) / float(maxi(1, required))
 	if pending.is_empty():
 		residents.erase(actor.id)
+		goal_history.finish(actor.id, "completed", "", minute)
 		var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
 		last[goal_id] = minute
 		goal_progress.last_done[actor.id] = last
@@ -663,6 +678,7 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 # residents whose goal went on (they are not offered to the model this tick).
 func _continue_active_goals() -> Dictionary:
 	var handled := {}
+	_update_sleep_checkins()
 	if not chooser_checkins:
 		goal_checkin_due.clear()
 	var residents: Dictionary = goal_progress.residents
@@ -727,6 +743,7 @@ func _continue_goal_step(actor: GladeResident, state: Dictionary) -> String:
 func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> void:
 	var goal_id := str(goal.id)
 	(goal_progress.residents as Dictionary).erase(actor.id)
+	goal_history.finish(actor.id, "replaced" if reason == GOAL_REPLACED_REASON else "abandoned", reason, minute)
 	goal_checkin_due.erase(actor.id)
 	goal_checked_at.erase(actor.id)
 	var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
@@ -749,8 +766,84 @@ func _goal_checkin_reason(actor: GladeResident, state: Dictionary) -> String:
 		return "a while has passed"
 	return ""
 
+# --- Sleep check-ins ---------------------------------------------------------------------------
+# A sleeper is asked for no thoughts, but with the chooser answering it gets a soft decision point
+# every SLEEP_CHECKIN_MINUTES and at once when something wakes-worthy happens. The chooser sees
+# "Keep sleeping" first; keeping it changes nothing, any other legal pick wakes the resident through
+# the normal validation. There is no authored wake-up routine.
+
+const SLEEP_CHECKIN_MINUTES := 30
+const SLEEP_MORNING_MINUTE := 6 * 60  # Day sleepers get a check-in at this time of day.
+var sleep_checkin_due := {}  # resident id -> why the check-in is due
+var _sleep_since := {}
+var _sleep_checked_at := {}
+var _sleep_threat_answered := {}
+
+# True while the resident rests or sleeps in place (the intents the sleep cue shows), not travelling.
+func is_sleeping(actor: GladeResident) -> bool:
+	return actor.intent in NeedsTraits.REST_INTENTS and actor.trail.is_empty() and not ready_for_decision(actor)
+
+func is_sleep_action(action: String) -> bool:
+	return action in NeedsTraits.REST_INTENTS
+
+func _update_sleep_checkins() -> void:
+	if not chooser_checkins:
+		sleep_checkin_due.clear()
+		_sleep_since.clear()
+		_sleep_checked_at.clear()
+		_sleep_threat_answered.clear()
+		return
+	for actor in cast:
+		if not is_sleeping(actor):
+			for table: Dictionary in [sleep_checkin_due, _sleep_since, _sleep_checked_at, _sleep_threat_answered]:
+				table.erase(actor.id)
+			continue
+		if not _sleep_since.has(actor.id):
+			_sleep_since[actor.id] = minute
+		if not sleep_checkin_due.has(actor.id):
+			var reason := _sleep_checkin_reason(actor)
+			if not reason.is_empty():
+				sleep_checkin_due[actor.id] = reason
+
+func _sleep_threat(actor: GladeResident) -> String:
+	if _near_menace(actor):
+		return "Wolfy came near"
+	if actor.hunger >= GOAL_URGENT_HUNGER:
+		return "hunger grew sharp"
+	return ""
+
+func _sleep_checkin_reason(actor: GladeResident) -> String:
+	var checked := int(_sleep_checked_at.get(actor.id, _sleep_since.get(actor.id, minute)))
+	var threat := _sleep_threat(actor)
+	if threat.is_empty():
+		_sleep_threat_answered.erase(actor.id)
+	elif not _sleep_threat_answered.has(actor.id):
+		return threat
+	if goal_checkin_on_weather and not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked \
+			and int(weather_changed.get("to", -1)) == WEATHER_CYCLE.WeatherType.DRIZZLE:
+		return "the rain began"
+	for note: Dictionary in notes:
+		if not note.get("read", false) and _note_is_for(note, actor.id) and int(note.get("minute", -1)) > checked:
+			return "a note arrived"
+	if not bool(actor.get_meta("nocturnal_schedule", false)):
+		var morning := int(minute / DAY) * DAY + SLEEP_MORNING_MINUTE
+		if checked < morning and minute >= morning:
+			return "morning came"
+	if minute - checked >= SLEEP_CHECKIN_MINUTES:
+		return "a while has passed"
+	return ""
+
+# The chooser answered (or the world no longer needs) this sleeper's check-in.
+func _answer_sleep_checkin(actor: GladeResident) -> void:
+	sleep_checkin_due.erase(actor.id)
+	_sleep_checked_at[actor.id] = minute
+	if not _sleep_threat(actor).is_empty():
+		_sleep_threat_answered[actor.id] = true
+
 # "Continue: <goal>, step n of m" for a resident at a check-in, or {} when there is nothing to continue.
 func _continue_option(actor: GladeResident) -> Dictionary:
+	if sleep_checkin_due.has(actor.id):
+		return {"id": CHOOSER_CONTINUE, "kind": "continue", "goal": "", "sleep": true, "label": "Keep sleeping"}
 	if not goal_checkin_due.has(actor.id):
 		return {}
 	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
@@ -814,8 +907,16 @@ func apply_choice(actor_id: String, choice: Dictionary, request: Dictionary) -> 
 	if actor == null:
 		outcome.reason = "Unknown resident"
 		return outcome
-	if not ready_for_decision(actor):
+	var sleeper_checkin := sleep_checkin_due.has(actor.id) and is_sleeping(actor)
+	if not ready_for_decision(actor) and not sleeper_checkin:
 		outcome.reason = "Resident state changed while the chooser was running"
+		return outcome
+	if sleeper_checkin and kind == "continue":
+		_answer_sleep_checkin(actor)  # Keep sleeping: nothing changes, the sleep carries on.
+		outcome.applied = true
+		outcome.result = "applied"
+		outcome.reason = "Kept sleeping"
+		outcome["action"] = actor.intent
 		return outcome
 	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
 	var open_goal: Dictionary = goal_ledger.goals.get(str(state.get("goal", "")), {})
@@ -842,6 +943,7 @@ func apply_choice(actor_id: String, choice: Dictionary, request: Dictionary) -> 
 		if kind != "action" or not chosen in allowed or not actor.ROUTINES.has(chosen):
 			return _chooser_reject(actor, outcome, "not one of Ripple's offered pond routines")
 		_choose(actor, chosen)
+		_record_action_pick(actor, chosen)
 		return _chooser_applied(actor, outcome, chosen)
 	if kind == "goal":
 		if not goal_ledger.goals.has(chosen):
@@ -864,12 +966,18 @@ func apply_choice(actor_id: String, choice: Dictionary, request: Dictionary) -> 
 	if not _can_do(actor, action) or not _has_action_route(actor, action):
 		return _chooser_reject(actor, outcome, "the world no longer allows %s here" % action)
 	if not open_goal.is_empty():
-		_abandon_goal(actor, open_goal, "something else came up")
+		_abandon_goal(actor, open_goal, GOAL_REPLACED_REASON)
 	goal_checkin_due.erase(actor.id)
+	if sleeper_checkin:
+		_answer_sleep_checkin(actor)
+		if not is_sleep_action(action):
+			actor.until = -1  # A different pick wakes the sleeper; the new action sets its own timing.
 	if kind == "goal":
 		_ledger_record_step(actor, ledger_outcome)
 		goal_checked_at[actor.id] = minute
 		outcome["ledger_step"] = ledger_outcome.get("ledger_step", "")
+	else:
+		_record_action_pick(actor, action)
 	actor.preferred_companion_id = ""
 	_choose(actor, action)
 	return _chooser_applied(actor, outcome, action)
@@ -2263,15 +2371,33 @@ var inference_batch_limit := MAX_INFERENCE_BATCH  # Tests that need the whole ca
 var _inference_cursor := 0
 var inference_excluded := {}  # Resident ids that already have a request in flight; they are not asked again.
 
+# The residents waiting for a decision, in the order the next request would take them (the rotation
+# starts after the last one asked). Shared by _inference_batch_ids() and peek_next_decision().
+func _waiting_in_order(continuing: Dictionary, excluded: Dictionary) -> Array[GladeResident]:
+	var ready: Array[GladeResident] = []
+	for offset in cast.size():
+		var actor: GladeResident = cast[(_inference_cursor + offset) % cast.size()]
+		if (ready_for_decision(actor) or sleep_checkin_due.has(actor.id)) \
+				and not excluded.has(actor.id) and not continuing.has(actor.id):
+			ready.append(actor)
+	return ready
+
+# Who the next one-at-a-time decision (the chooser's) would ask, without changing anything: no goal
+# is continued and the rotation does not move. Residents mid-goal that are not at a check-in are
+# skipped, as the real request skips the ones whose goal runs on.
+func peek_next_decision(excluded := {}) -> GladeResident:
+	var continuing := {}
+	for resident_id: Variant in goal_progress.residents:
+		if not goal_checkin_due.has(resident_id):
+			continuing[resident_id] = true
+	var ready := _waiting_in_order(continuing, excluded)
+	return null if ready.is_empty() else ready[0]
+
 # limit: how many to take (-1 uses inference_batch_limit). The chooser asks for one at a time.
 func _inference_batch_ids(limit := -1) -> Dictionary:
 	var take := inference_batch_limit if limit < 0 else limit
-	var ready: Array[GladeResident] = []
 	var continuing := _continue_active_goals()  # Residents mid-goal carry on without a model call.
-	for offset in cast.size():
-		var actor: GladeResident = cast[(_inference_cursor + offset) % cast.size()]
-		if ready_for_decision(actor) and not inference_excluded.has(actor.id) and not continuing.has(actor.id):
-			ready.append(actor)
+	var ready := _waiting_in_order(continuing, inference_excluded)
 	var ids := {}
 	for actor in ready.slice(0, take):
 		ids[actor.id] = true
@@ -2705,6 +2831,8 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"movable_items": _movable_item_context(actor),
 		"ground_clues": _thought_ground_clues(actor),
 		"goal": {"activity": actor.goal_activity, "target": actor.goal_target},
+		"open_goal": open_goal_summary(actor),
+		"current_action": current_action_label(actor),
 		"last_action_result": actor.last_action_result,
 		"location": _thought_location(actor),
 		"region": terrain.region_name_at(actor.spot),
@@ -2714,6 +2842,34 @@ func _thought_situation(actor: GladeResident) -> Dictionary:
 		"recent_events": recent_memories(actor),
 		"visitor_disturbance": _visitor_disturbance_context(actor)
 	}
+
+# The resident's open ledger goal for the thought writer: {label, step, of, doing}, or
+# {label: "no open goal"} when none is open. "doing" is the step the goal is on now.
+func open_goal_summary(actor: GladeResident) -> Dictionary:
+	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
+	var goal: Dictionary = goal_ledger.goals.get(str(state.get("goal", "")), {})
+	if goal.is_empty():
+		return {"label": "no open goal"}
+	var done: Array = state.get("done", [])
+	var required := 0
+	var doing := ""
+	for step: Dictionary in goal.steps:
+		if bool(step.get("optional", false)):
+			continue
+		var wanted := int(step.get("repeat", 1))
+		required += wanted
+		if doing.is_empty() and done.count(step.action) < wanted:
+			doing = str(goal_ledger.actions.get(str(step.action), {}).get("label", step.action))
+	return {"label": str(goal.label), "step": mini(done.size(), required - 1) + 1 if required > 0 else 1,
+		"of": maxi(required, 1), "doing": doing}
+
+# What the resident is doing right now, by the action's own label ("none" when idle).
+func current_action_label(actor: GladeResident) -> String:
+	if ACTIONS.has(actor.intent):
+		return str(ACTIONS[actor.intent][1])
+	if actor is POND_FISH and actor.ROUTINES.has(actor.intent):
+		return str(actor.ROUTINES[actor.intent][0])
+	return "none"
 
 func _visitor_disturbance_context(actor: GladeResident) -> Dictionary:
 	if not _visitor_tree_rustle_is_active() \
@@ -2779,6 +2935,7 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				proposed = goal.get("activity")
 			if proposed is String and proposed in allowed and actor.ROUTINES.has(proposed):
 				_choose(actor, proposed)
+				_record_action_pick(actor, proposed)
 				outcome["action"] = proposed
 			continue
 		var ledger_action := _ledger_action_for(actor, entry, outcome)
@@ -2797,6 +2954,8 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 				and _has_action_route(actor, action):
 			if action == ledger_action:
 				_ledger_record_step(actor, outcome)
+			else:
+				_record_action_pick(actor, action)
 			actor.preferred_companion_id = _social_preference_for_suggestion(actor, entry, action, allowed) if action == "social" else ""
 			_choose(actor, action)
 			outcome["action"] = action
@@ -2990,6 +3149,7 @@ func persist() -> bool:
 		"forage_patches": forage_ecology.capture_state(foods),
 		"resident_inventory": resident_inventory.duplicate(true),
 		"goal_ledger": goal_ledger.progress_for_save(goal_progress),
+		"goal_history": goal_history.capture(),
 		"homestead_gardens": homestead_gardens.capture_state(),
 		"prey_stock": prey_stock.duplicate(), "prey_regrow_at": prey_regrow_at.duplicate(),
 		"world_items": _capture_movable_world_items(),
@@ -3029,6 +3189,8 @@ func _restore(saved: Dictionary) -> void:
 		saved.get("shared_path_project", {}), valid_project_residents)
 	_restore_resident_inventory(saved.get("resident_inventory", null), saved)
 	goal_progress = goal_ledger.restore_progress(saved.get("goal_ledger", null))
+	goal_history.restore(saved.get("goal_history", null))
+	goal_history.reconcile(goal_progress.residents, goal_ledger, minute)
 	homestead_gardens.restore_state(saved.get("homestead_gardens", null))
 	var saved_prey: Variant = saved.get("prey_stock")
 	prey_stock = PREY_MAX.duplicate()

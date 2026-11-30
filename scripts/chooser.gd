@@ -60,6 +60,10 @@ static func valid_url(value: String) -> bool:
 func busy() -> bool:
 	return not _current.is_empty()
 
+# The resident being decided now, or "".
+func current_id() -> String:
+	return str(_current.get("resident", ""))
+
 # Resident ids queued or in flight.
 func pending_ids() -> Dictionary:
 	var ids := {}

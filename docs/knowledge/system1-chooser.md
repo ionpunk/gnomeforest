@@ -16,6 +16,12 @@
 
 The world still runs an open goal's steps itself (`_continue_active_goals`, every tick, no model). With the chooser on and answering (`world.chooser_checkins`), an open goal pauses at a step boundary for a soft check-in when the sky changed since the last check or `GOAL_CHECKIN_MINUTES` (120 world minutes) passed since the goal started or was last checked. The resident is then left ready and listed in `goal_checkin_due`, and the chooser sees "Continue: ..." first. Continue runs the next step through `_continue_goal_step` (same validation) and restarts the check-in clock; any other accepted pick abandons the goal cleanly (`_abandon_goal`, reason "something else came up", cooldown and memory line) before the new pick runs. Hard interrupts (hunger 70+, Wolfy, 6 hours open, two failed steps) still abandon in the world before any check-in. When the chooser is off or failing, `chooser_checkins` is false, `goal_checkin_due` is cleared and goals run on as before.
 
+## Sleep check-ins and the next-decision button
+
+A sleeper (`world.is_sleeping`: a rest intent from `NeedsTraits.REST_INTENTS`, not travelling, still resting) is not asked for thoughts: a pick that sends someone to rest queues no thought, and `_chosen_thought_context()` drops pending thoughts of sleepers, so no bubble, no stale mark and no failed freshness. With the chooser answering, the world still opens a soft check-in (`sleep_checkin_due`) every `SLEEP_CHECKIN_MINUTES` (30, a constant) and at once for Wolfy near, hunger at the interrupt level (each threat asks once until it clears), the rain beginning, an unread note arriving, or 06:00 for day sleepers. The chooser sees "Keep sleeping" (the continue option, `sleep: true`) first, then the legal actions. Keeping it changes nothing; any other pick goes through `apply_choice` validation and wakes the resident, with no authored wake routine. Test: `tests/sleep_checkin_smoke.gd`.
+
+The bolt button beside Dev tools shows the next target using `world.peek_next_decision()`, which shares `_waiting_in_order()` with the real request but continues no goal and does not move the rotation (it approximates residents whose open goal runs on by their having an open goal and no check-in due), or the resident being decided when a request is in flight (`chooser.current_id()`). Test: `tests/next_decision_button_smoke.gd`.
+
 ## Fallback and failures (nothing invented)
 
 - **Chooser off** (default): the old Qwen-only path is untouched; Qwen picks and writes as before.
@@ -42,3 +48,7 @@ One decision per 3 s and about 0.2 s per decision leaves the GPU mostly to Qwen 
 - Soft check-ins on night falling, a friend arriving or a menace short of the hard rule; per-goal interrupt rules in data.
 - A Settings "test chooser" button and an on-screen probability view; picks show only in the trace.
 - A full play session with the chooser and Qwen running together in the windowed game (the live check ran the chooser path headless, without Qwen); see the In-game chooser section of [decision-bench-results.md](decision-bench-results.md).
+
+## Open goal and current action in the thought request; the Environment tab
+
+Every thought-request entry carries `open_goal` (`{label, step, of, doing}` from `world.open_goal_summary()`, or `{label: "no open goal"}`) and `current_action` (the action's label, or "none"). `GladeBrain._prompt_context` keeps both in `world_context` in every mode and prompt form; the prose form (`ContextNarrator`) writes "Open goal: <label>, step n of m (<step>)." or "No open goal." plus "Current action: <label>.". The Environment tab in character details (`glade.environment_lines()`) lists, in size 9 text, what the thought writer's prompt builder and the chooser receive for the selected resident: `perception()` for that resident, run through `_prompt_context` in the current prompt form, and `chooser_options()` plus `GladeChooser.state_paragraph()`. Credentials are removed with `GladeBrain.redact_credentials()` (the trace redaction). Test: `tests/environment_context_smoke.gd`.

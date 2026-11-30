@@ -41,3 +41,7 @@ Design: `GladeBrain` keeps its single-request machinery and owns up to three hel
 ## Wider repeat (72 residents per form, same day)
 
 Qwen3 4B, 72 one-resident requests per form (18 residents at four times of day), same settings: structured median 1.84 s, valid JSON 71/72, action offered 71/72, thought present 71/72; prose median 1.90 s, valid JSON 72/72, action offered 71/72, thought present 72/72. The two forms are indistinguishable for one-at-a-time requests, so prose stays an opt-in setting (its saving is in batches, where each resident's context is repeated). Ollama's flash-attention setting made no difference to a single stream (1.80 s to 1.87 s).
+
+## Open goal and current action (2026-11-29)
+
+Both prompt forms now state the resident's open ledger goal and current action. Structured form: `world_context.open_goal` (`label`, `step`, `of`, `doing`, or only `label: "no open goal"`) and `world_context.current_action`. Prose form: "Open goal: <label>, step n of m (<step>)." or "No open goal.", then "Current action: <label>." Not yet measured against thought quality with the local model; see `tests/environment_context_smoke.gd` for the shape.

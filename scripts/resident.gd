@@ -62,6 +62,8 @@ var hunger := 24.0
 var needs: Dictionary = NeedsTraits.default_stored()
 var thought := ""
 var thought_history: Array[String] = []
+const THOUGHT_BUBBLE_WIDTH := 176.0
+const THOUGHT_BUBBLE_MAX_CHARACTERS := 140
 var thought_bubble: PanelContainer
 var thought_bubble_label: Label
 var directional_shadow: Sprite2D
@@ -275,10 +277,13 @@ func add_thought(value: String, show_bubble: bool) -> void:
 	if thought_history.size() > THOUGHT_HISTORY_LIMIT:
 		thought_history.resize(THOUGHT_HISTORY_LIMIT)
 	if show_bubble:
-		thought_bubble_label.text = value.left(54) + ("…" if value.length() > 54 else "")
+		thought_bubble_label.text = value.left(THOUGHT_BUBBLE_MAX_CHARACTERS)
 		thought_bubble.modulate.a = 1.0
 		thought_bubble.show()
-		_thought_bubble_remaining = 3.0
+		thought_bubble.reset_size()
+		_place_thought_bubble()
+		# Longer thoughts stay up a little longer so they can be read.
+		_thought_bubble_remaining = clampf(2.0 + value.length() / 20.0, 3.0, 8.0)
 	else:
 		thought_bubble.hide()
 		_thought_bubble_remaining = 0.0
@@ -303,8 +308,8 @@ func _process(delta: float) -> void:
 func _build_thought_bubble() -> void:
 	thought_bubble = PanelContainer.new()
 	thought_bubble.name = "ThoughtBubble"
-	thought_bubble.position = Vector2(-64, -57)
-	thought_bubble.custom_minimum_size = Vector2(128, 32)
+	thought_bubble.position = Vector2(-THOUGHT_BUBBLE_WIDTH / 2.0, -57)
+	thought_bubble.custom_minimum_size = Vector2(THOUGHT_BUBBLE_WIDTH, 22)
 	thought_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	thought_bubble.z_index = 10
 	var style := StyleBoxFlat.new()
@@ -315,14 +320,18 @@ func _build_thought_bubble() -> void:
 	thought_bubble.add_theme_stylebox_override("panel", style)
 	thought_bubble_label = Label.new()
 	thought_bubble_label.add_theme_color_override("font_color", Color("#30372c"))
-	thought_bubble_label.add_theme_font_size_override("font_size", 12)
+	thought_bubble_label.add_theme_font_size_override("font_size", 9)
 	thought_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	thought_bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	thought_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	thought_bubble_label.max_lines_visible = 2
+	thought_bubble_label.custom_minimum_size = Vector2(THOUGHT_BUBBLE_WIDTH - 8, 0)
 	thought_bubble.add_child(thought_bubble_label)
 	add_child(thought_bubble)
 	thought_bubble.hide()
+
+# The bubble grows upward from just above the head, so a long thought never covers the resident.
+func _place_thought_bubble() -> void:
+	thought_bubble.position = Vector2(-thought_bubble.size.x / 2.0, -35.0 - thought_bubble.size.y)
 
 func begin_visual_step(next_spot: Vector2) -> void:
 	_visual_step_start = spot
