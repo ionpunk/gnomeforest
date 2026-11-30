@@ -1,0 +1,47 @@
+{
+  "_comment": "Personal goals for fen; each is offered to fen only (owner).",
+  "schema_version": 1,
+  "pack": "fen",
+  "actions": [
+    {
+      "id": "fen.stalk_the_bank",
+      "label": "Creep along the brook bank",
+      "place": "brook",
+      "minutes": 25,
+      "legacy_action": "brook"
+    }
+  ],
+  "goals": [
+    {
+      "id": "fen.hunt_the_big_frog",
+      "label": "Hunt the big frog",
+      "category": "personal",
+      "description": "Creep along the brook for a frog bigger than his hat.",
+      "tags": [
+        "outdoors",
+        "water"
+      ],
+      "owner": "fen",
+      "steps": [
+        {
+          "action": "fen.stalk_the_bank"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 19
+        }
+      ],
+      "cooldown_minutes": 90
+    }
+  ]
+}

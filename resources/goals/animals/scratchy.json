@@ -1,0 +1,34 @@
+{
+  "_comment": "Habitat goals for scratchy; offered to scratchy only (owner).",
+  "schema_version": 1,
+  "pack": "scratchy",
+  "actions": [
+    {
+      "id": "scratchy.patrol",
+      "label": "Watch the local trail",
+      "place": "birch_trail",
+      "minutes": 20,
+      "legacy_action": "survey_habitat"
+    }
+  ],
+  "goals": [
+    {
+      "id": "scratchy.patrol_the_birch",
+      "label": "Patrol the birch",
+      "category": "habitat",
+      "description": "Patrol the birch trail.",
+      "tags": [
+        "patrol",
+        "outdoors"
+      ],
+      "owner": "scratchy",
+      "steps": [
+        {
+          "action": "scratchy.patrol"
+        }
+      ],
+      "weight": 0.5,
+      "cooldown_minutes": 60
+    }
+  ]
+}

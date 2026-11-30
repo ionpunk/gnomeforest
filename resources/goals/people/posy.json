@@ -1,0 +1,47 @@
+{
+  "_comment": "Personal goals for posy; each is offered to posy only (owner).",
+  "schema_version": 1,
+  "pack": "posy",
+  "actions": [
+    {
+      "id": "posy.tend_the_flower",
+      "label": "Tend the winter flower bed",
+      "place": "garden",
+      "minutes": 23,
+      "legacy_action": "garden"
+    }
+  ],
+  "goals": [
+    {
+      "id": "posy.plant_a_winter_flower",
+      "label": "Plant a winter flower",
+      "category": "personal",
+      "description": "Tend a bed in the hope of the first flower that blooms in deep winter.",
+      "tags": [
+        "work",
+        "garden"
+      ],
+      "owner": "posy",
+      "steps": [
+        {
+          "action": "posy.tend_the_flower"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 19
+        }
+      ],
+      "cooldown_minutes": 90
+    }
+  ]
+}

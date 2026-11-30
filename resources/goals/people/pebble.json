@@ -1,0 +1,46 @@
+{
+  "_comment": "Personal goals for pebble; each is offered to pebble only (owner).",
+  "schema_version": 1,
+  "pack": "pebble",
+  "actions": [],
+  "goals": [
+    {
+      "id": "pebble.wander_for_stones",
+      "label": "Wander for stones",
+      "category": "personal",
+      "description": "Walk the fern trail looking for a stone worth naming.",
+      "tags": [
+        "outdoors",
+        "stones"
+      ],
+      "owner": "pebble",
+      "steps": [
+        {
+          "action": "core.walk_fern"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 7,
+          "to_hour": 19
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "weight": 1.5
+        }
+      ],
+      "cooldown_minutes": 90
+    }
+  ]
+}

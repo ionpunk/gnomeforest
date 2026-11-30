@@ -1,0 +1,73 @@
+{
+  "_comment": "Habitat goals for bramble; offered to bramble only (owner).",
+  "schema_version": 1,
+  "pack": "bramble",
+  "actions": [
+    {
+      "id": "bramble.walk_pines",
+      "label": "Rest among the western pines",
+      "place": "western_pines",
+      "minutes": 16,
+      "legacy_action": "western_walk"
+    },
+    {
+      "id": "bramble.rest_in_den",
+      "label": "Rest in the root den",
+      "place": "den",
+      "minutes": 75,
+      "legacy_action": "den"
+    }
+  ],
+  "goals": [
+    {
+      "id": "bramble.walk_the_pines",
+      "label": "Walk the western pines",
+      "category": "habitat",
+      "description": "Walk out to the western pines in the late afternoon.",
+      "tags": [
+        "outdoors",
+        "calm"
+      ],
+      "owner": "bramble",
+      "steps": [
+        {
+          "action": "bramble.walk_pines"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 16,
+          "to_hour": 19
+        }
+      ],
+      "daily_limit": 1
+    },
+    {
+      "id": "bramble.rest_in_the_den",
+      "label": "Rest in the den",
+      "category": "habitat",
+      "description": "Curl up in the root den.",
+      "tags": [
+        "calm",
+        "home"
+      ],
+      "owner": "bramble",
+      "steps": [
+        {
+          "action": "bramble.rest_in_den"
+        }
+      ],
+      "weight": 0.25,
+      "drives": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "weight": 3.0
+        }
+      ],
+      "cooldown_minutes": 120
+    }
+  ]
+}

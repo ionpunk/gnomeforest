@@ -1,0 +1,78 @@
+{
+  "_comment": "Habitat goals for moss; offered to moss only (owner).",
+  "schema_version": 1,
+  "pack": "moss",
+  "actions": [
+    {
+      "id": "moss.catch_insects",
+      "label": "Catch insects in the reeds",
+      "place": "marsh",
+      "minutes": 13,
+      "legacy_action": "forage_insects"
+    },
+    {
+      "id": "moss.play_pond",
+      "label": "Play by the pond",
+      "place": "pond_shore",
+      "minutes": 20,
+      "legacy_action": "pond_play"
+    }
+  ],
+  "goals": [
+    {
+      "id": "moss.hunt_in_the_reeds",
+      "label": "Hunt in the reeds",
+      "category": "habitat",
+      "description": "Catch insects over the marsh.",
+      "tags": [
+        "food",
+        "outdoors"
+      ],
+      "owner": "moss",
+      "steps": [
+        {
+          "action": "moss.catch_insects"
+        }
+      ],
+      "weight": 0.5,
+      "drives": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "weight": 3.0
+        }
+      ],
+      "cooldown_minutes": 30
+    },
+    {
+      "id": "moss.play_by_the_pond",
+      "label": "Play by the pond",
+      "category": "habitat",
+      "description": "Splash by the pond in the daytime.",
+      "tags": [
+        "play",
+        "water"
+      ],
+      "owner": "moss",
+      "steps": [
+        {
+          "action": "moss.play_pond"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 45
+        },
+        {
+          "type": "time",
+          "from_hour": 10,
+          "to_hour": 19
+        }
+      ],
+      "cooldown_minutes": 60
+    }
+  ]
+}

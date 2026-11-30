@@ -1,0 +1,85 @@
+{
+  "_comment": "Personal goals for tobias; each is offered to tobias only (owner).",
+  "schema_version": 1,
+  "pack": "tobias",
+  "actions": [
+    {
+      "id": "tobias.watch_far_bank",
+      "label": "Watch the far bank",
+      "place": "brook",
+      "minutes": 30,
+      "legacy_action": "brook"
+    }
+  ],
+  "goals": [
+    {
+      "id": "tobias.watch_the_far_bank",
+      "label": "Watch the far bank",
+      "category": "personal",
+      "description": "Sit by the water he used to cross and watch the far bank.",
+      "tags": [
+        "calm",
+        "water"
+      ],
+      "owner": "tobias",
+      "steps": [
+        {
+          "action": "tobias.watch_far_bank"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        }
+      ],
+      "cooldown_minutes": 90,
+      "drives": [
+        {
+          "type": "time",
+          "from_hour": 12,
+          "to_hour": 19,
+          "weight": 1.0
+        }
+      ]
+    },
+    {
+      "id": "tobias.keep_warm",
+      "label": "Keep warm",
+      "category": "personal",
+      "description": "Get in out of the cold; cold water at his age is a fear.",
+      "tags": [
+        "calm",
+        "home"
+      ],
+      "owner": "tobias",
+      "steps": [
+        {
+          "action": "core.sleep_in_den"
+        }
+      ],
+      "weight": 2.5,
+      "drives": [
+        {
+          "type": "weather",
+          "in": [
+            "rain",
+            "drizzle",
+            "mist"
+          ],
+          "weight": 2.0
+        },
+        {
+          "type": "time",
+          "from_hour": 19,
+          "to_hour": 6,
+          "weight": 1.0
+        }
+      ],
+      "cooldown_minutes": 180
+    }
+  ]
+}

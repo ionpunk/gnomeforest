@@ -255,6 +255,12 @@ const GOAL_URGENT_HUNGER := 70.0  # A non-food goal is dropped when hunger reach
 const GOAL_MAX_OPEN_MINUTES := 360  # A goal open longer than this (world minutes) is dropped.
 const GOAL_MAX_FAILURES := 2  # Consecutive ticks the next step fails validation before the goal is dropped.
 const GOAL_ABANDON_MEMORY_MINUTES := 720  # How long "I left X unfinished" stays in recent memories.
+const GOAL_CHECKIN_MINUTES := 120  # With the chooser on, an open goal pauses for a "continue?" check this often.
+const CHOOSER_CONTINUE := "continue"  # The chooser option id that keeps the open goal going.
+var chooser_checkins := false  # Set by the glade while the chooser is on and answering.
+var goal_checkin_due := {}  # resident id -> why the open goal is waiting for a chooser check-in
+var goal_checked_at := {}  # resident id -> world minute of the last check-in (not saved; defaults to the goal start)
+var chooser_serial := {}  # resident id -> count of chooser decisions applied, so late thoughts can be matched
 var _goal_done_today := {}  # resident id -> {"day": int, "counts": {goal id: int}}
 var minute := START
 var wanderlust_seed := 0
@@ -655,6 +661,8 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 # residents whose goal went on (they are not offered to the model this tick).
 func _continue_active_goals() -> Dictionary:
 	var handled := {}
+	if not chooser_checkins:
+		goal_checkin_due.clear()
 	var residents: Dictionary = goal_progress.residents
 	if residents.is_empty():
 		return handled
@@ -670,6 +678,12 @@ func _continue_active_goals() -> Dictionary:
 		if not interrupt.is_empty():
 			_abandon_goal(actor, goal, interrupt)
 			continue
+		if chooser_checkins:
+			var checkin := _goal_checkin_reason(actor, state)
+			if not checkin.is_empty():
+				# A soft decision point: leave the resident for the chooser, which sees "Continue" first.
+				goal_checkin_due[actor.id] = checkin
+				continue
 		var step_id := _continue_goal_step(actor, state)
 		if step_id.is_empty():
 			state["failures"] = int(state.get("failures", 0)) + 1
@@ -711,11 +725,198 @@ func _continue_goal_step(actor: GladeResident, state: Dictionary) -> String:
 func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> void:
 	var goal_id := str(goal.id)
 	(goal_progress.residents as Dictionary).erase(actor.id)
+	goal_checkin_due.erase(actor.id)
+	goal_checked_at.erase(actor.id)
 	var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
 	last[goal_id] = minute
 	goal_progress.last_done[actor.id] = last
 	goal_progress.abandoned[actor.id] = {"goal": goal_id, "reason": reason, "minute": minute}
 	record("%s left %s unfinished when %s." % [actor.label, str(goal.label).to_lower(), reason])
+
+# --- System 1 chooser (scripts/chooser.gd, docs/knowledge/system1-chooser.md) -------------------
+# The chooser only picks among options built here from the same lists perception() offers; every
+# pick goes through the same checks as a model reply, and a refused pick changes nothing.
+
+# Why an open goal should pause for a chooser check-in at this step boundary, or "". Soft reasons
+# only (hard ones abandon in _goal_interrupt): the sky changed since the last check, or a long while passed.
+func _goal_checkin_reason(actor: GladeResident, state: Dictionary) -> String:
+	var checked := int(goal_checked_at.get(actor.id, int(state.get("started", minute))))
+	if not weather_changed.is_empty() and int(weather_changed.get("minute", -1)) > checked:
+		return "the weather changed"
+	if minute - checked >= GOAL_CHECKIN_MINUTES:
+		return "a while has passed"
+	return ""
+
+# "Continue: <goal>, step n of m" for a resident at a check-in, or {} when there is nothing to continue.
+func _continue_option(actor: GladeResident) -> Dictionary:
+	if not goal_checkin_due.has(actor.id):
+		return {}
+	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
+	var goal: Dictionary = goal_ledger.goals.get(str(state.get("goal", "")), {})
+	if goal.is_empty():
+		return {}
+	var required := 0
+	for step: Dictionary in goal.steps:
+		if not bool(step.get("optional", false)):
+			required += int(step.get("repeat", 1))
+	var done := mini((state.get("done", []) as Array).size(), required)
+	return {"id": CHOOSER_CONTINUE, "kind": "continue", "goal": str(goal.id),
+		"label": "Continue: %s, step %d of %d" % [str(goal.label), done + 1, maxi(required, done + 1)]}
+
+# The chooser's option list for one perception() entry: continue first (at a check-in), then the
+# legal offered actions, then the goal-ledger shortlist. Nothing outside those lists is offered.
+func chooser_options(actor: GladeResident, context: Dictionary) -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	var continuing := _continue_option(actor)
+	if not continuing.is_empty():
+		options.append(continuing)
+	var overrides := _goal_target_overrides(actor)
+	for action: Variant in context.get("offered_actions", []):
+		var id := str(action)
+		var option := {"id": id, "kind": "action", "label": id, "target": ""}
+		if ACTIONS.has(id):
+			option.label = str(ACTIONS[id][1])
+			option.target = str(overrides.get(id, ACTIONS[id][0]))
+		elif actor is POND_FISH and actor.ROUTINES.has(id):
+			option.label = str(actor.ROUTINES[id][0])
+			option.target = "pond_water"
+		options.append(option)
+	for entry: Variant in context.get("goal_ledger", []):
+		if not entry is Dictionary or not goal_ledger.goals.has(str(entry.get("id", ""))):
+			continue
+		var goal: Dictionary = goal_ledger.goals[str(entry.id)]
+		if not continuing.is_empty() and str(goal.id) == str(continuing.goal):
+			continue
+		options.append({"id": str(goal.id), "kind": "goal", "label": str(goal.label),
+			"detail": str(goal.get("description", ""))})
+	return options
+
+func _chooser_reject(actor: GladeResident, outcome: Dictionary, reason: String) -> Dictionary:
+	outcome.reason = reason
+	actor.last_action_result = "The chosen %s was refused: %s" % [str(outcome.get("chosen", "")), reason]
+	return outcome
+
+# Applies one chooser pick through the same validation as apply_thoughts(). choice: {id, kind};
+# request: the perception() entry the options came from. Returns an outcome like apply_thoughts'
+# ({resident, applied, result, reason, chosen, kind, action?, serial?}). A refusal is final for this
+# decision: nothing is substituted, last_action_result says why, and the resident is asked again later.
+func apply_choice(actor_id: String, choice: Dictionary, request: Dictionary) -> Dictionary:
+	var kind := str(choice.get("kind", "action"))
+	var chosen := str(choice.get("id", ""))
+	var outcome := {"resident": actor_id, "applied": false, "result": "rejected", "reason": "",
+		"chosen": chosen, "kind": kind, "source": "chooser"}
+	var actor: GladeResident = null
+	for member in cast:
+		if member.id == actor_id:
+			actor = member
+	if actor == null:
+		outcome.reason = "Unknown resident"
+		return outcome
+	if not ready_for_decision(actor):
+		outcome.reason = "Resident state changed while the chooser was running"
+		return outcome
+	var state: Dictionary = (goal_progress.residents as Dictionary).get(actor.id, {})
+	var open_goal: Dictionary = goal_ledger.goals.get(str(state.get("goal", "")), {})
+	if kind == "continue" or (kind == "goal" and not open_goal.is_empty() and chosen == str(open_goal.id)):
+		if open_goal.is_empty():
+			return _chooser_reject(actor, outcome, "there is no open goal to continue")
+		var step_id := _continue_goal_step(actor, state)
+		if step_id.is_empty():
+			state["failures"] = int(state.get("failures", 0)) + 1
+			return _chooser_reject(actor, outcome, "the next step of %s would not work" % str(open_goal.label).to_lower())
+		goal_checkin_due.erase(actor.id)
+		goal_checked_at[actor.id] = minute
+		record("%s kept going with %s." % [actor.label, str(open_goal.label).to_lower()])
+		outcome.applied = true
+		outcome.result = "applied"
+		outcome.reason = "Continued the open goal"
+		outcome["action"] = actor.intent
+		outcome["ledger_step"] = step_id
+		return outcome
+	var allowed: Array = request.get("offered_actions", [])
+	var action := ""
+	var ledger_outcome := {}
+	if actor is POND_FISH:
+		if kind != "action" or not chosen in allowed or not actor.ROUTINES.has(chosen):
+			return _chooser_reject(actor, outcome, "not one of Ripple's offered pond routines")
+		_choose(actor, chosen)
+		return _chooser_applied(actor, outcome, chosen)
+	if kind == "goal":
+		if not goal_ledger.goals.has(chosen):
+			outcome["ledger"] = {"ok": false, "code": "unknown_goal", "reason": "'%s' is not in the goal ledger" % chosen}
+			return _chooser_reject(actor, outcome, "it is not a goal in the ledger")
+		action = _ledger_action_for(actor, {"action": chosen}, ledger_outcome)
+		outcome["ledger"] = ledger_outcome.get("ledger", {})
+		if action.is_empty():
+			# _ledger_action_for already wrote the ledger's reason into last_action_result.
+			outcome.reason = actor.last_action_result
+			return outcome
+	elif kind == "action":
+		if not chosen in allowed:
+			return _chooser_reject(actor, outcome, "it was not among the offered actions")
+		action = chosen
+	else:
+		return _chooser_reject(actor, outcome, "unknown option kind %s" % kind)
+	if action == "notice_rustle" and request.get("visitor_disturbance", {}).get("sequence") != visitor_tree_rustle.get("sequence"):
+		return _chooser_reject(actor, outcome, "the rustle has already passed")
+	if not _can_do(actor, action) or not _has_action_route(actor, action):
+		return _chooser_reject(actor, outcome, "the world no longer allows %s here" % action)
+	if not open_goal.is_empty():
+		_abandon_goal(actor, open_goal, "something else came up")
+	goal_checkin_due.erase(actor.id)
+	if kind == "goal":
+		_ledger_record_step(actor, ledger_outcome)
+		goal_checked_at[actor.id] = minute
+		outcome["ledger_step"] = ledger_outcome.get("ledger_step", "")
+	actor.preferred_companion_id = ""
+	_choose(actor, action)
+	return _chooser_applied(actor, outcome, action)
+
+func _chooser_applied(actor: GladeResident, outcome: Dictionary, action: String) -> Dictionary:
+	chooser_serial[actor.id] = int(chooser_serial.get(actor.id, 0)) + 1
+	outcome.applied = true
+	outcome.result = "applied"
+	outcome.reason = "Chosen by the chooser and accepted by the world"
+	outcome["action"] = action
+	outcome["serial"] = chooser_serial[actor.id]
+	changed.emit()
+	return outcome
+
+# Applies thoughts written for decisions the chooser already made (requests carry chosen_action).
+# The action in a reply is ignored; a thought is kept only while its decision is still the latest.
+func apply_chosen_thoughts(batch: Dictionary, requests: Dictionary, outcomes: Array[Dictionary] = []) -> int:
+	outcomes.clear()
+	var applied := 0
+	for actor in cast:
+		if not requests.has(actor.id):
+			continue
+		var outcome := {"resident": actor.id, "applied": false, "result": "rejected", "reason": "", "freshness": ""}
+		outcomes.append(outcome)
+		var entry: Variant = batch.get(actor.id)
+		if not entry is Dictionary or not entry.get("thought", "") is String:
+			outcome.freshness = "failed"
+			outcome.result = "missing" if entry == null else "rejected"
+			outcome.reason = "No response entry for this resident" if entry == null else "Expected an object with a string thought"
+			continue
+		var request: Dictionary = requests[actor.id]
+		var decision: Dictionary = request.get("chosen_action", {})
+		if int(decision.get("serial", -1)) != int(chooser_serial.get(actor.id, 0)):
+			outcome.reason = "A newer decision replaced the one this thought was about"
+			continue
+		if request.get("recent_thoughts") != actor.recent_thoughts():
+			outcome.reason = "Resident state changed while inference was running"
+			continue
+		var thought_text := _fresh_thought_text(actor, str(entry.thought), outcome)
+		if thought_text.is_empty():
+			outcome.reason = "Thought was empty or repeated recent sentences"
+			continue
+		_set_thought(actor, thought_text)
+		applied += 1
+		outcome.applied = true
+		outcome.result = "applied"
+		outcome.reason = "Thought about the chosen %s" % str(decision.get("id", ""))
+	changed.emit()
+	return applied
 
 func _goal_abandon_memory(actor: GladeResident) -> String:
 	var note: Dictionary = (goal_progress.abandoned as Dictionary).get(actor.id, {})
@@ -2060,7 +2261,9 @@ var inference_batch_limit := MAX_INFERENCE_BATCH  # Tests that need the whole ca
 var _inference_cursor := 0
 var inference_excluded := {}  # Resident ids that already have a request in flight; they are not asked again.
 
-func _inference_batch_ids() -> Dictionary:
+# limit: how many to take (-1 uses inference_batch_limit). The chooser asks for one at a time.
+func _inference_batch_ids(limit := -1) -> Dictionary:
+	var take := inference_batch_limit if limit < 0 else limit
 	var ready: Array[GladeResident] = []
 	var continuing := _continue_active_goals()  # Residents mid-goal carry on without a model call.
 	for offset in cast.size():
@@ -2068,18 +2271,20 @@ func _inference_batch_ids() -> Dictionary:
 		if ready_for_decision(actor) and not inference_excluded.has(actor.id) and not continuing.has(actor.id):
 			ready.append(actor)
 	var ids := {}
-	for actor in ready.slice(0, inference_batch_limit):
+	for actor in ready.slice(0, take):
 		ids[actor.id] = true
-	if ready.size() > inference_batch_limit:
-		_inference_cursor = (cast.find(ready[inference_batch_limit - 1]) + 1) % cast.size()
+	if ready.size() > take and take > 0:
+		_inference_cursor = (cast.find(ready[take - 1]) + 1) % cast.size()
 	return ids
 
-func perception(share_note: bool, ready_only := false) -> Array[Dictionary]:
+# ready_only picks the next waiting residents (up to batch_limit, -1 for inference_batch_limit);
+# only_ids instead builds the entries of exactly those residents, ready or not.
+func perception(share_note: bool, ready_only := false, only_ids := {}, batch_limit := -1) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
 	var sightings := _awareness_sightings()  # Scanned once per request, shared by every resident.
-	var chosen_for_batch := _inference_batch_ids() if ready_only else {}
+	var chosen_for_batch := _inference_batch_ids(batch_limit) if ready_only else only_ids
 	for actor in cast:
-		if ready_only and not chosen_for_batch.has(actor.id):
+		if (ready_only or not only_ids.is_empty()) and not chosen_for_batch.has(actor.id):
 			continue
 		var actions: Array[String] = []
 		var offered_goals: Array[Dictionary] = []
@@ -2551,21 +2756,7 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 		if not ready_for_decision(actor):
 			outcome.reason = "Resident state changed while inference was running"
 			continue
-		var thought_text: String = str(entry.get("thought", "")).strip_edges().replace("\r\n", " ") \
-			.replace("\n", " ").replace("\r", " ").left(140).strip_edges()
-		# Reject only a thought made entirely of earlier sentences. When some wording is new, keep the
-		# whole thought so it reads naturally instead of as a trimmed fragment.
-		var new_wording := _remove_recent_thought_sentences(actor, thought_text)
-		if new_wording.is_empty():
-			thought_text = ""
-		# Fresh: every sentence is new. Partial: some sentences repeated earlier ones. Repeated: all did.
-		# A reply that is only stale because the world moved on is not judged either way.
-		if thought_text.is_empty():
-			outcome.freshness = "repeated"
-		elif new_wording.length() < thought_text.length():
-			outcome.freshness = "partial"
-		else:
-			outcome.freshness = "fresh"
+		var thought_text := _fresh_thought_text(actor, str(entry.get("thought", "")), outcome)
 		if not thought_text.is_empty() and (request.is_empty() or _thought_request_is_current(actor, request)):
 			_set_thought(actor, thought_text)
 			applied += 1
@@ -2609,6 +2800,25 @@ func apply_thoughts(batch: Dictionary, offered: Dictionary, requests: Dictionary
 			outcome["action"] = action
 	changed.emit()
 	return applied
+
+# The reply's thought, trimmed to 140 characters, or "" when every sentence repeats a recent one.
+# Sets outcome.freshness: fresh (all new), partial (some sentences repeated), repeated (all did).
+func _fresh_thought_text(actor: GladeResident, raw: String, outcome: Dictionary) -> String:
+	var thought_text: String = raw.strip_edges().replace("\r\n", " ") \
+		.replace("\n", " ").replace("\r", " ").left(140).strip_edges()
+	# Reject only a thought made entirely of earlier sentences. When some wording is new, keep the
+	# whole thought so it reads naturally instead of as a trimmed fragment.
+	var new_wording := _remove_recent_thought_sentences(actor, thought_text)
+	if new_wording.is_empty():
+		thought_text = ""
+	# A reply that is only stale because the world moved on is not judged either way (the caller clears it).
+	if thought_text.is_empty():
+		outcome.freshness = "repeated"
+	elif new_wording.length() < thought_text.length():
+		outcome.freshness = "partial"
+	else:
+		outcome.freshness = "fresh"
+	return thought_text
 
 func _remove_recent_thought_sentences(actor: GladeResident, value: String) -> String:
 	var sentence_pattern := RegEx.new()

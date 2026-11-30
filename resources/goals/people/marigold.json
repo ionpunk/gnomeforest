@@ -1,0 +1,42 @@
+{
+  "_comment": "Personal goals for marigold; each is offered to marigold only (owner).",
+  "schema_version": 1,
+  "pack": "marigold",
+  "actions": [],
+  "goals": [
+    {
+      "id": "marigold.sort_the_seeds",
+      "label": "Sort the seeds",
+      "category": "personal",
+      "description": "Sort seed into an empty bed and tend the plots, working toward a garden in bloom all year.",
+      "tags": [
+        "work",
+        "garden"
+      ],
+      "owner": "marigold",
+      "steps": [
+        {
+          "action": "core.sort_seeds"
+        },
+        {
+          "action": "core.tend_plot"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 18
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        }
+      ],
+      "cooldown_minutes": 90
+    }
+  ]
+}

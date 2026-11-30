@@ -1,0 +1,364 @@
+{
+  "_comment": "Everyday goals shared by the gnome villagers. Places are landmark ids; the commons role is the meeting stump until the rootfall commons replaces it.",
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.sleep_in_den",
+      "label": "Rest under the roots",
+      "place": "den",
+      "minutes": 75,
+      "legacy_action": "den",
+      "effects": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "delta": -40
+        }
+      ]
+    },
+    {
+      "id": "core.listen_to_brook",
+      "label": "Listen by the brook",
+      "place": "brook",
+      "minutes": 21,
+      "legacy_action": "brook"
+    },
+    {
+      "id": "core.walk_fern",
+      "label": "Walk the fern trail",
+      "place": "fern",
+      "minutes": 22,
+      "legacy_action": "fern"
+    },
+    {
+      "id": "core.explore_far",
+      "label": "Explore a distant part of the forest",
+      "place": "fern",
+      "minutes": 60,
+      "legacy_action": "explore",
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "min": 60
+        }
+      ],
+      "effects": [
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "delta": -60
+        }
+      ]
+    },
+    {
+      "id": "core.gather_at_commons",
+      "label": "Walk to the commons and talk",
+      "place": "stump",
+      "minutes": 36,
+      "legacy_action": "social",
+      "effects": [
+        {
+          "type": "need",
+          "need": "social",
+          "delta": -30
+        }
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.eat_something",
+      "label": "Eat something ripe",
+      "category": "foraging",
+      "description": "Pick a ripe carrot from the garden when hungry. (Berries are core.forage_berries.)",
+      "tags": [
+        "food",
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.harvest_carrot"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "min": 30
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "weight": 3.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 60
+    },
+    {
+      "id": "core.rest_at_home",
+      "label": "Rest at home",
+      "category": "rest",
+      "description": "Go home and lie down under the roots until the weariness eases.",
+      "tags": [
+        "calm",
+        "home"
+      ],
+      "steps": [
+        {
+          "action": "core.sleep_in_den"
+        }
+      ],
+      "weight": 0.25,
+      "drives": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "weight": 3.0
+        },
+        {
+          "type": "time",
+          "from_hour": 20,
+          "to_hour": 6,
+          "weight": 2.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 180
+    },
+    {
+      "id": "core.watch_the_brook",
+      "label": "Watch the brook",
+      "category": "calm",
+      "description": "Sit and listen to the water. Wren and Juni fear floods and keep away from it in rain.",
+      "tags": [
+        "calm",
+        "outdoors",
+        "water"
+      ],
+      "steps": [
+        {
+          "action": "core.listen_to_brook"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "any",
+          "of": [
+            {
+              "type": "weather",
+              "not_in": [
+                "rain",
+                "drizzle"
+              ]
+            },
+            {
+              "type": "not",
+              "condition": {
+                "type": "resident",
+                "ids": [
+                  "wren",
+                  "juni"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "drives": [
+        {
+          "type": "weather",
+          "in": [
+            "rain",
+            "drizzle"
+          ],
+          "weight": 1.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 60,
+      "trait_bias": {
+        "Openness": 0.25,
+        "Neuroticism": 0.5
+      }
+    },
+    {
+      "id": "core.wander_the_fern",
+      "label": "Wander the fern trail",
+      "category": "wander",
+      "description": "Stroll the fern trail and see what the day has dropped there.",
+      "tags": [
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.walk_fern"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 20
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "weight": 2.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 60,
+      "trait_bias": {
+        "Openness": 1.0
+      }
+    },
+    {
+      "id": "core.explore_far",
+      "label": "Explore the far woods",
+      "category": "wander",
+      "description": "Set out for a distant corner of the forest when the restlessness builds.",
+      "tags": [
+        "outdoors",
+        "far"
+      ],
+      "steps": [
+        {
+          "action": "core.explore_far"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 50
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 18
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "wanderlust",
+          "weight": 3.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 240,
+      "trait_bias": {
+        "Openness": 1.0,
+        "Neuroticism": -0.5
+      }
+    },
+    {
+      "id": "core.night_gathering",
+      "label": "Night gathering at the commons",
+      "category": "social",
+      "description": "In the evening neighbors drift to the commons to talk. A tendency only: skip it if tired, hungry or the night is wet.",
+      "tags": [
+        "social",
+        "evening",
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.gather_at_commons"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 18,
+          "to_hour": 24
+        },
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 45
+        },
+        {
+          "type": "need",
+          "need": "fatigue",
+          "max": 60
+        },
+        {
+          "type": "weather",
+          "not_in": [
+            "rain"
+          ]
+        },
+        {
+          "type": "fact",
+          "key": "bond.familiar_neighbor",
+          "equals": true
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "social",
+          "weight": 2.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 240,
+      "daily_limit": 1,
+      "trait_bias": {
+        "Extraversion": 1.0,
+        "Chattiness": 0.5,
+        "Agreeableness": 0.25,
+        "Neuroticism": -0.5
+      }
+    }
+  ]
+}

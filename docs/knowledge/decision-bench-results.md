@@ -33,3 +33,19 @@ Decider's own prompt builder and temperature calibration, with the logits taken 
 
 Jeff's exact readout still needs its own package (`jeff-serve`); the approximate Jeff-style prompt is available as `llama_logprob_jeff` but was not run because Jeff's GGUF is a third-party BF16 repack that expects Zeph's decide engine.
 
+
+## In-game chooser
+
+2026-11-29, live check of the game's own path (`GladeChooser` in Godot, real `HTTPRequest`) against `tools/start_chooser.ps1` (Decider 2B Q4_K_M, llama-server b12849, `-ngl 99 -c 4096 --parallel 1 --cache-ram 512`), GTX 1080 otherwise idle (498 MiB used before, 1,970 MiB with the server loaded, so about 1.5 GB). A fresh world, every resident asked three times in turn (52 decisions, argmax), prompts of 6 to 14 options and about 530 to 560 tokens, each pick applied through `world.apply_choice`:
+
+| | latency (Godot request to reply) |
+|---|---|
+| first request (cold) | 404 ms |
+| warm p50 | 257 ms |
+| warm p95 | 277 ms |
+| warm max | 289 ms |
+
+- 0 transport or parse failures; 51 of 52 picks were accepted by the world, and one ledger goal (`pip.graze_the_clover`, picked again right after it ran) was refused by the ledger and recorded, as designed.
+- The server's own prompt evaluation is about 210 ms for 530 tokens (2,500 tokens/s); the rest is HTTP and Godot frame timing. Latency grows with the option count (animals with 3 to 8 options about 180 ms, villagers with 12 to 14 about 265 ms).
+- **The prompt cache does not help this model.** Every request re-evaluated the whole prompt even when the same resident was asked again: Decider 2B is Qwen3.5-based, whose recurrent layers cannot resume from a shared prefix, and each `--cache-ram` entry is 43 to 64 MiB, so 512 MiB holds only about ten prompts. `cache_prompt` stays on (harmless); do not expect a gain from reordering the prompt.
+- With argmax most villagers converged on `core.wander_the_fern` or `fern` by the third pass; the game's default sampling (`chooser_sampling` 1) draws from the calibrated probabilities instead.

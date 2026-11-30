@@ -1,0 +1,37 @@
+{
+  "_comment": "Personal goals for alder; each is offered to alder only (owner).",
+  "schema_version": 1,
+  "pack": "alder",
+  "actions": [],
+  "goals": [
+    {
+      "id": "alder.sort_the_post",
+      "label": "Sort the post",
+      "category": "personal",
+      "description": "Read the waiting note twice and then talk it over at the stump. Misdelivered post is his fear.",
+      "tags": [
+        "mail",
+        "work"
+      ],
+      "owner": "alder",
+      "steps": [
+        {
+          "action": "core.check_mailbox"
+        },
+        {
+          "action": "core.visit_stump",
+          "optional": true
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "mailbox.unread",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "_comment": "Habitat goals for wolfy; offered to wolfy only (owner).",
+  "schema_version": 1,
+  "pack": "wolfy",
+  "actions": [
+    {
+      "id": "wolfy.patrol",
+      "label": "Watch the local trail",
+      "place": "ridge_cairn",
+      "minutes": 20,
+      "legacy_action": "survey_habitat"
+    }
+  ],
+  "goals": [
+    {
+      "id": "wolfy.patrol_the_ridge",
+      "label": "Patrol the ridge",
+      "category": "habitat",
+      "description": "Patrol the Rocky Ridge around the cairn.",
+      "tags": [
+        "patrol",
+        "outdoors"
+      ],
+      "owner": "wolfy",
+      "steps": [
+        {
+          "action": "wolfy.patrol"
+        }
+      ],
+      "weight": 0.5,
+      "cooldown_minutes": 60
+    }
+  ]
+}

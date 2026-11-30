@@ -35,6 +35,10 @@ var share_field: CheckBox
 var thinking_style_field: OptionButton
 var prompt_form_field: OptionButton
 var request_concurrency_field: SpinBox
+var chooser_enabled_field: CheckBox
+var chooser_url_field: LineEdit
+var chooser_sampling_field: OptionButton
+var chooser_interval_field: SpinBox
 var brook_ambience_field: CheckBox
 var ambience_volume_field: HSlider
 var sfx_volume_field: HSlider
@@ -137,12 +141,45 @@ func build() -> void:
 		_setting(column, style_pair[0], style_pair[1])
 		style_row.add_child(column)
 	body.add_child(style_row)
+	chooser_enabled_field = CheckBox.new()
+	chooser_enabled_field.name = "ChooserEnabledField"
+	chooser_enabled_field.text = "Picks actions"
+	chooser_enabled_field.tooltip_text = "Decider 2B on a local llama-server picks each resident's next action or goal in about 0.2 s; the model above then writes only the thought. Start it with tools/start_chooser.ps1. If it is not running, residents get no chooser decisions."
+	chooser_enabled_field.toggled.connect(func(_on: bool) -> void: _update_mode_fields())
+	chooser_url_field = LineEdit.new()
+	chooser_url_field.name = "ChooserUrlField"
+	chooser_url_field.placeholder_text = GladeChooser.DEFAULT_URL
+	chooser_url_field.tooltip_text = "The llama-server base URL. Loopback only, with a port."
+	chooser_sampling_field = OptionButton.new()
+	chooser_sampling_field.name = "ChooserSamplingField"
+	for sampling_text in ["Most likely", "Varied"]:
+		chooser_sampling_field.add_item(sampling_text)
+	chooser_sampling_field.tooltip_text = "Most likely always takes the top option. Varied draws from the chooser's calibrated probabilities, so residents in the same spot do not all do the same thing."
+	chooser_interval_field = SpinBox.new()
+	chooser_interval_field.name = "ChooserIntervalField"
+	chooser_interval_field.min_value = 0.5
+	chooser_interval_field.max_value = 60
+	chooser_interval_field.step = 0.5
+	chooser_interval_field.suffix = "sec"
+	chooser_interval_field.tooltip_text = "Real seconds between chooser decisions. Each decision is for one waiting resident; residents in the middle of a goal are not asked."
+	var chooser_row := HBoxContainer.new()
+	for chooser_pair: Array in [["Fast chooser", chooser_enabled_field], ["Chooser URL", chooser_url_field], ["Chooser picks", chooser_sampling_field], ["Time between choices", chooser_interval_field]]:
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_setting(column, chooser_pair[0], chooser_pair[1])
+		chooser_row.add_child(column)
+	body.add_child(chooser_row)
 	share_field = CheckBox.new()
-	share_field.text = "Allow the model to see the latest letter a resident has read"
-	body.add_child(share_field)
+	share_field.text = "Model may see the latest letter read"
+	share_field.tooltip_text = "Allow the model to see the latest letter a resident has read."
 	brook_ambience_field = CheckBox.new()
 	brook_ambience_field.text = "Brook ambience"
-	body.add_child(brook_ambience_field)
+	# One row for both checkboxes keeps Settings within a 760-pixel-high window.
+	var checkbox_row := HBoxContainer.new()
+	share_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	checkbox_row.add_child(share_field)
+	checkbox_row.add_child(brook_ambience_field)
+	body.add_child(checkbox_row)
 	ambience_volume_field = _audio_slider("Ambience volume", body)
 	sfx_volume_field = _audio_slider("Sound effects volume", body)
 	settings_feedback = _label("", 14, GOLD)
@@ -174,12 +211,16 @@ func open() -> void:
 	thinking_style_field.select(clampi(int(values.get("thinking_style", 0)), 0, 1))
 	prompt_form_field.select(clampi(int(values.get("prompt_form", 0)), 0, 1))
 	request_concurrency_field.value = clampi(int(values.get("request_concurrency", 1)), 1, 4)
+	chooser_enabled_field.button_pressed = bool(values.get("chooser_enabled", false))
+	chooser_url_field.text = str(values.get("chooser_url", GladeChooser.DEFAULT_URL))
+	chooser_sampling_field.select(clampi(int(values.get("chooser_sampling", 1)), 0, 1))
+	chooser_interval_field.value = clampf(float(values.get("chooser_interval", 3.0)), 0.5, 60.0)
 	brook_ambience_field.button_pressed = brook_ambience_enabled
 	ambience_volume_field.value = ambience_volume
 	sfx_volume_field.value = sfx_volume
 	_update_mode_fields()
 	_show_credential_feedback()
-	dialog.popup_centered(Vector2i(522, 620 if fallback_mode_field.selected == 0 else 720))
+	dialog.popup_centered(Vector2i(522, 670 if fallback_mode_field.selected == 0 else 760))
 	mode_field.grab_focus()
 	inference_test_button.disabled = inference_test_in_flight
 
@@ -246,6 +287,11 @@ func _update_mode_fields() -> void:
 	thinking_style_field.disabled = not enabled
 	prompt_form_field.disabled = not enabled
 	request_concurrency_field.editable = enabled and thinking_style_field.selected == 0
+	# The chooser works without a thought model too: residents then move but do not think aloud.
+	var chooser_on := chooser_enabled_field.button_pressed
+	chooser_url_field.editable = chooser_on
+	chooser_sampling_field.disabled = not chooser_on
+	chooser_interval_field.editable = chooser_on
 
 func _submit_settings() -> void:
 	if mode_field.selected != 0:
@@ -266,8 +312,17 @@ func _submit_settings() -> void:
 		"share_note": share_field.button_pressed,
 		"thinking_style": thinking_style_field.selected, "prompt_form": prompt_form_field.selected,
 		"request_concurrency": roundi(request_concurrency_field.value) if thinking_style_field.selected == 0 else int(brain.settings.get("request_concurrency", 1))}
+	chooser_interval_field.apply()
+	var chooser_url := chooser_url_field.text.strip_edges().rstrip("/")
+	values["chooser_enabled"] = chooser_enabled_field.button_pressed
+	values["chooser_url"] = chooser_url if not chooser_url.is_empty() else GladeChooser.DEFAULT_URL
+	values["chooser_sampling"] = chooser_sampling_field.selected
+	values["chooser_interval"] = clampf(chooser_interval_field.value, 0.5, 60.0)
 	if not brain.valid_endpoint(values) or (int(fallback.mode) != 0 and not brain.valid_endpoint(fallback)):
 		settings_feedback.text = "Use a loopback URL with a port, or HTTPS in Cloud API mode."
+		return
+	if bool(values.chooser_enabled) and not GladeChooser.valid_url(str(values.chooser_url)):
+		settings_feedback.text = "The chooser URL must be a loopback address with a port, such as %s." % GladeChooser.DEFAULT_URL
 		return
 	if int(values.mode) != 0 and str(values.model).is_empty():
 		settings_feedback.text = "Enter the model ID before enabling inference."

@@ -38,9 +38,17 @@ func _context(overrides: Dictionary = {}) -> Dictionary:
 	ctx.merge(overrides, true)
 	return ctx
 
+# The six original core goals. Later packs (core/daily.json, people/, animals/) are covered by
+# goal_pack_smoke.gd; this file keeps testing the original six with its small place list.
+const ORIGINAL_FILES := ["vocabulary.json", "core/foraging.json", "core/garden.json", "core/mail.json",
+	"core/mining.json", "core/rest.json", "core/social.json"]
+
 func _shipped() -> Object:
 	var ledger: Object = LEDGER.new()
-	ledger.load_directory(GOALS_DIRECTORY, {"known_places": PLACES, "known_items": ITEMS})
+	var sources := {}
+	for name: String in ORIGINAL_FILES:
+		sources[GOALS_DIRECTORY.path_join(name)] = FileAccess.get_file_as_string(GOALS_DIRECTORY.path_join(name))
+	ledger.load_sources(sources, {"known_places": PLACES, "known_items": ITEMS})
 	return ledger
 
 func _ids(entries: Array[Dictionary]) -> Array:
@@ -56,8 +64,8 @@ func _score_of(entries: Array[Dictionary], id: String) -> float:
 	return -99.0
 
 func _check_shipped_goals() -> void:
-	var ledger: Object = LEDGER.new()
-	var ok: bool = ledger.load_directory(GOALS_DIRECTORY, {"known_places": PLACES, "known_items": ITEMS})
+	var ledger := _shipped()
+	var ok: bool = ledger.errors.is_empty()
 	check(ok, "the shipped goals load with no schema errors " + str(ledger.errors))
 	check(ledger.goal_count() == 6, "six starting goals are loaded from data files")
 	for id: String in ["core.tend_garden", "core.mine_stone", "core.forage_berries", "core.rest_by_pond",

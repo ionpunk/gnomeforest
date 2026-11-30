@@ -15,9 +15,17 @@ const DEFAULTS := {
 	"interval": 30, "share_note": false,
 	"thinking_style": 0,  # 0 one resident per request in quick succession, 1 many residents in one request
 	"prompt_form": 0,  # 0 structured JSON context, 1 each resident's situation written as short prose
-	"request_concurrency": 1  # 1 to 4 one-resident requests in flight at once (one-at-a-time style only)
+	"request_concurrency": 1,  # 1 to 4 one-resident requests in flight at once (one-at-a-time style only)
+	# System 1 chooser (scripts/chooser.gd): Decider 2B on llama-server picks actions and goals; the
+	# model above then writes only the thought. Off until its server is started (tools/start_chooser.ps1).
+	"chooser_enabled": false,
+	"chooser_url": "http://127.0.0.1:11440",
+	"chooser_sampling": 1,  # 0 always the most likely option, 1 draw from the calibrated probabilities
+	"chooser_interval": 3.0  # real seconds between chooser decisions (one resident per decision)
 }
-const PROSE_NOTE := "\nIn this request each resident's character, needs, surroundings, memories and recent thoughts are written together as plain prose in the situation field. Read it as the world_context and character described above. offered_actions, offered_goals and goal_ledger are exact: use only their ids."
+# Added when the chooser has already decided: Qwen writes only the thought.
+const CHOSEN_NOTE := "\nSome residents carry chosen_action: the simulation has already chosen and started that activity for them. Do not choose for them; set their action to chosen_action.id and write the thought about doing it now, in their own voice."
+const PROSE_NOTE :="\nIn this request each resident's character, needs, surroundings, memories and recent thoughts are written together as plain prose in the situation field. Read it as the world_context and character described above. offered_actions, offered_goals and goal_ledger are exact: use only their ids."
 const SYSTEM := """Decide the next activity for each waiting resident of a cozy forest. First choose one action ID from offered_actions, then write a short first-person thought consistent with that choice. The simulation handles travel and interaction. Use last_action_result to continue what the resident was doing.
 Keep each entry's stable character canon separate from its dynamic world-context snapshot. Let the
 resident's voice, personality, and usual activities shape the wording. A plain observation or
@@ -196,9 +204,12 @@ func _request_current_source() -> void:
 	if mode == 2 and not secret.is_empty():
 		headers.append("Authorization: Bearer " + secret)
 	var resident_ids := PackedStringArray()
+	var chosen := false
 	for resident: Dictionary in _request_context:
 		resident_ids.append(str(resident.id))
-	var instruction := SYSTEM + (PROSE_NOTE if int(settings.get("prompt_form", 0)) == 1 else "") + "\nReturn one entry for every input resident in this order: %s." % ", ".join(resident_ids)
+		chosen = chosen or resident.has("chosen_action")
+	var instruction := SYSTEM + (PROSE_NOTE if int(settings.get("prompt_form", 0)) == 1 else "") \
+		+ (CHOSEN_NOTE if chosen else "") + "\nReturn one entry for every input resident in this order: %s." % ", ".join(resident_ids)
 	var body := {
 		"model": source.model,
 		"messages": [
@@ -315,32 +326,53 @@ func _prompt_context(context: Array[Dictionary], mode: int) -> Array[Dictionary]
 			character_canon["home"] = character.home
 		if character.has("wolfy"):
 			character_canon["wolfy"] = character.wolfy
+		var offered := _offered_lists(resident)
 		if int(settings.get("prompt_form", 0)) == 1:
-			prompt.append(_prose_entry(resident, character_canon, world_context))
+			prompt.append(_prose_entry(resident, character_canon, world_context, offered))
 			if resident.has("repeated_last_attempt"):
 				prompt.back()["repeated_last_attempt"] = resident.repeated_last_attempt
 			continue
-		prompt.append({
+		var entry := {
 			"id": resident.get("id", ""),
 			"character": character_canon,
-			"world_context": world_context,
-			"offered_actions": resident.get("offered_actions", []).duplicate(),
-			"offered_goals": resident.get("offered_goals", []).duplicate(true),
-			"goal_ledger": resident.get("goal_ledger", []).duplicate(true)
-		})
+			"world_context": world_context
+		}
+		entry.merge(offered)
+		prompt.append(entry)
 		if resident.has("repeated_last_attempt"):
 			prompt.back()["repeated_last_attempt"] = resident.repeated_last_attempt
 	return prompt
 
+# The choice lists for one resident. When the chooser already decided (chosen_action), only that
+# choice is listed, so the thought writer cannot pick something else.
+func _offered_lists(resident: Dictionary) -> Dictionary:
+	var actions: Array = resident.get("offered_actions", []).duplicate()
+	var goals: Array = resident.get("offered_goals", []).duplicate(true)
+	var ledger: Array = resident.get("goal_ledger", []).duplicate(true)
+	if not resident.has("chosen_action"):
+		return {"offered_actions": actions, "offered_goals": goals, "goal_ledger": ledger}
+	var chosen: Dictionary = resident.chosen_action
+	var chosen_id := str(chosen.get("id", ""))
+	var lists := {"chosen_action": {"id": chosen_id, "label": str(chosen.get("label", "")),
+		"kind": str(chosen.get("kind", "action"))}, "offered_actions": [], "offered_goals": [], "goal_ledger": []}
+	var index := actions.find(chosen_id)
+	if str(chosen.get("kind", "")) == "action":
+		lists.offered_actions = [chosen_id]
+		if index >= 0 and index < goals.size():
+			lists.offered_goals = [goals[index]]
+	else:
+		lists.goal_ledger = ledger.filter(func(goal: Variant) -> bool:
+			return goal is Dictionary and str(goal.get("id", "")) == chosen_id)
+	return lists
+
 # Prose form: the situation is written out; choices and a few exact-valued extras stay structured.
-func _prose_entry(resident: Dictionary, character_canon: Dictionary, world_context: Dictionary) -> Dictionary:
+func _prose_entry(resident: Dictionary, character_canon: Dictionary, world_context: Dictionary,
+		offered: Dictionary) -> Dictionary:
 	var entry := {
 		"id": resident.get("id", ""),
-		"situation": ContextNarrator.situation(character_canon, world_context),
-		"offered_actions": resident.get("offered_actions", []).duplicate(),
-		"offered_goals": resident.get("offered_goals", []).duplicate(true),
-		"goal_ledger": resident.get("goal_ledger", []).duplicate(true)
+		"situation": ContextNarrator.situation(character_canon, world_context)
 	}
+	entry.merge(offered)
 	for key: String in ["notice_this_time", "visitor_note", "wanderlust", "garden_seed_sorting", "mine_work", "shared_path_stone"]:
 		if world_context.has(key):
 			entry[key] = world_context[key]

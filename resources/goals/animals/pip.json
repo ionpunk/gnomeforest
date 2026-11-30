@@ -1,0 +1,110 @@
+{
+  "_comment": "Habitat goals for pip; offered to pip only (owner).",
+  "schema_version": 1,
+  "pack": "pip",
+  "actions": [
+    {
+      "id": "pip.nibble_clover",
+      "label": "Nibble clover",
+      "place": "clover",
+      "minutes": 17,
+      "legacy_action": "graze"
+    },
+    {
+      "id": "pip.watch_from_lookout",
+      "label": "Watch the brook from the lookout",
+      "place": "lookout",
+      "minutes": 28,
+      "legacy_action": "lookout"
+    },
+    {
+      "id": "pip.spread_seeds",
+      "label": "Spread seeds in the Flower Opening",
+      "place": "flower_opening",
+      "minutes": 20,
+      "legacy_action": "spread_seeds"
+    }
+  ],
+  "goals": [
+    {
+      "id": "pip.graze_the_clover",
+      "label": "Graze the clover",
+      "category": "habitat",
+      "description": "Nibble the clover bank.",
+      "tags": [
+        "food",
+        "outdoors"
+      ],
+      "owner": "pip",
+      "steps": [
+        {
+          "action": "pip.nibble_clover"
+        }
+      ],
+      "weight": 0.5,
+      "drives": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "weight": 3.0
+        }
+      ],
+      "cooldown_minutes": 30
+    },
+    {
+      "id": "pip.watch_from_the_lookout",
+      "label": "Watch from the lookout",
+      "category": "habitat",
+      "description": "Sit at the far-bank lookout and watch the brook in the afternoon.",
+      "tags": [
+        "calm",
+        "outdoors"
+      ],
+      "owner": "pip",
+      "steps": [
+        {
+          "action": "pip.watch_from_lookout"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 14,
+          "to_hour": 19
+        }
+      ],
+      "daily_limit": 1
+    },
+    {
+      "id": "pip.spread_the_seeds",
+      "label": "Spread the seeds",
+      "category": "habitat",
+      "description": "Carry seeds into the Flower Opening.",
+      "tags": [
+        "work",
+        "outdoors"
+      ],
+      "owner": "pip",
+      "steps": [
+        {
+          "action": "pip.spread_seeds"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "hunger",
+          "max": 45
+        },
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 18
+        }
+      ],
+      "daily_limit": 1
+    }
+  ]
+}

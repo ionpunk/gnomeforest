@@ -38,7 +38,7 @@ const EFFECT_FIELDS := {
 	"bond": ["delta"]
 }
 const GOAL_KEYS := ["id", "label", "description", "category", "tags", "who", "preconditions", "drives",
-	"steps", "cooldown_minutes", "daily_limit", "weight", "effects", "trait_bias"]
+	"steps", "cooldown_minutes", "daily_limit", "weight", "effects", "trait_bias", "owner"]
 const ACTION_KEYS := ["id", "label", "place", "minutes", "legacy_action", "preconditions",
 	"requires_items", "effects"]
 const FILE_KEYS := ["schema_version", "pack", "actions", "goals"]
@@ -243,6 +243,8 @@ func _ingest_goal(path: String, index: int, raw: Variant) -> void:
 		errors.append("%s: who must be an object with species and/or ids arrays" % where)
 	else:
 		_check_keys(who, ["species", "ids"], where + ".who", "who")
+	if data.has("owner") and (not data["owner"] is String or (data["owner"] as String).is_empty()):
+		errors.append("%s: owner must be a non-empty resident id" % where)
 	var steps: Variant = data.get("steps")
 	if not steps is Array or (steps as Array).is_empty():
 		errors.append("%s: steps must be a non-empty array" % where)
@@ -267,6 +269,14 @@ func _ingest_goal(path: String, index: int, raw: Variant) -> void:
 	if errors.size() == before and not goals.has(id):
 		var clean: Dictionary = data.duplicate(true)
 		clean["_source"] = path
+		if data.has("owner"):
+			# A personal goal is open to its owner only: the owner joins the who.ids list.
+			var who_ids: Array = (clean.get("who", {}) as Dictionary).get("ids", []).duplicate()
+			if not who_ids.has(data["owner"]):
+				who_ids.append(data["owner"])
+			var merged: Dictionary = (clean.get("who", {}) as Dictionary).duplicate()
+			merged["ids"] = who_ids
+			clean["who"] = merged
 		goals[id] = clean
 
 func _check_id(id: String, where: String) -> void:

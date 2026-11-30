@@ -65,6 +65,14 @@ var brain := GladeBrain.new()
 var settings_file := GladeJournal.new()
 var settings_panel: GladeSettingsPanel = SETTINGS_PANEL.new()
 var thought_timer := Timer.new()
+# System 1 chooser (scripts/chooser.gd): picks actions and goals; brain then writes only the thought.
+var chooser := GladeChooser.new()
+var chooser_timer := Timer.new()
+var chooser_requests := {}  # resident id -> the perception() entry its chooser options came from
+var pending_thoughts := {}  # resident id -> {id, label, kind, serial}: decisions waiting for a thought
+var chooser_outcomes: Array[Dictionary] = []  # newest last, at most CHOOSER_OUTCOME_LIMIT
+const CHOOSER_OUTCOME_LIMIT := 40
+const CHOOSER_TRACE_PATH := "user://inference-traces/chooser-latest.txt"
 var selected := 0
 var thought_requests := {}
 var brain_status := "Unavailable"
@@ -143,6 +151,11 @@ func _ready() -> void:
 	brain.configure(config, session_key)
 	world.set_inference_available(brain.available)
 	_apply_thinking_style()
+	add_child(chooser)
+	chooser.decided.connect(_on_chooser_decided)
+	add_child(chooser_timer)
+	chooser_timer.timeout.connect(_on_chooser_tick)
+	_configure_chooser()
 	brain_status = "Unavailable"
 	if not settings_panel.credential_feedback.is_empty():
 		brain_status = settings_panel.credential_feedback
@@ -1396,7 +1409,8 @@ func _refresh() -> void:
 	dev_tools.sync_sun_angle()
 	visits.text = "Visit %d  ·  The Wild Deep" % world.visits
 	status.text = "Paused · Simulation and new thoughts are stopped" if is_paused \
-		else (brain_status if world.save_ok else "The world could not be saved")
+		else ((brain_status + (" · " + chooser_status if chooser_enabled() and not chooser_status.is_empty() else ""))
+			if world.save_ok else "The world could not be saved")
 	if not world.notes.is_empty():
 		var latest: Dictionary = world.notes.back()
 		recent.text = "%s · %s" % ["Read by %s" % _note_reader_name(latest) if latest.read else "At the letter post", latest.text]
@@ -1681,6 +1695,7 @@ func _on_settings_applied(audio_settings: Dictionary, cloud_enabled: bool,
 	_apply_bus_volume(&"SFX", sfx_volume)
 	brain_status = "Unavailable"
 	_reset_thought_timer()
+	_configure_chooser()
 	if cloud_enabled and not credential_feedback.is_empty():
 		brain_status = credential_feedback
 	_refresh()
@@ -1727,13 +1742,20 @@ func _request_thoughts() -> bool:
 		carrier = brain.idle_worker()
 		if carrier == null:
 			return false
-	world.inference_excluded = _in_flight_ids()
-	var context := world.perception(bool(brain.settings.share_note), true)
-	world.inference_excluded = {}
+	var context: Array[Dictionary] = []
+	if chooser_enabled():
+		# The chooser decides; this request only writes thoughts for decisions it already made.
+		context = _chosen_thought_context()
+	else:
+		world.inference_excluded = _in_flight_ids()
+		context = world.perception(bool(brain.settings.share_note), true)
+		world.inference_excluded = {}
 	if context.is_empty():
 		return false
 	if not carrier.request_thoughts(context):
 		return false
+	for entry in context:
+		pending_thoughts.erase(entry.id)
 	var requests := {}
 	for entry in context:
 		requests[entry.id] = entry
@@ -1744,6 +1766,132 @@ func _request_thoughts() -> bool:
 	brain_status = "Residents are thinking…"
 	_refresh()
 	return true
+
+# --- System 1 chooser --------------------------------------------------------------------------
+var chooser_status := ""
+
+func chooser_enabled() -> bool:
+	return bool(brain.settings.get("chooser_enabled", false)) \
+		and GladeChooser.valid_url(str(brain.settings.get("chooser_url", "")))
+
+func _configure_chooser() -> void:
+	chooser.configure(str(brain.settings.get("chooser_url", GladeChooser.DEFAULT_URL)),
+		int(brain.settings.get("chooser_sampling", 1)))
+	chooser_requests.clear()
+	pending_thoughts.clear()
+	world.chooser_checkins = false
+	chooser_status = "Chooser waiting for its server" if chooser_enabled() else ""
+	chooser_timer.stop()
+	if chooser_enabled():
+		chooser_timer.start(clampf(float(brain.settings.get("chooser_interval", 3.0)), 0.5, 60.0))
+
+func _on_chooser_tick() -> void:
+	_request_choice()
+
+# Asks the chooser about the next waiting resident (one per tick). Residents with a thought request
+# in flight, or already queued, are skipped; residents mid-goal are continued by the world instead.
+func _request_choice() -> bool:
+	if is_paused or not chooser_enabled() or chooser.busy() or chooser.backing_off():
+		return false
+	var excluded := _in_flight_ids()
+	excluded.merge(chooser.pending_ids())
+	world.inference_excluded = excluded
+	var context := world.perception(false, true, {}, 1)
+	world.inference_excluded = {}
+	if context.is_empty():
+		return false
+	var entry: Dictionary = context[0]
+	var actor: GladeResident = null
+	for member: GladeResident in world.cast:
+		if member.id == str(entry.id):
+			actor = member
+	if actor == null:
+		return false
+	var options := world.chooser_options(actor, entry)
+	if options.is_empty():
+		return false
+	var active_goal := ""
+	var has_goals := false
+	for option: Dictionary in options:
+		if option.kind == "continue":
+			active_goal = str(option.label).trim_prefix("Continue: ")
+		has_goals = has_goals or option.kind == "goal"
+	if not chooser.request(actor.id, GladeChooser.state_paragraph(entry, active_goal, has_goals), options):
+		return false
+	chooser_requests[actor.id] = entry
+	return true
+
+func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
+	var request: Dictionary = chooser_requests.get(resident_id, {})
+	chooser_requests.erase(resident_id)
+	for queued: String in chooser_requests.keys():
+		if not chooser.pending_ids().has(queued):
+			chooser_requests.erase(queued)  # dropped from the chooser's queue after a failure
+	world.chooser_checkins = chooser_enabled() and chooser.available
+	var outcome := {}
+	if not bool(result.get("ok", false)):
+		# No decision this time; nothing is substituted. The resident is asked again later.
+		outcome = {"resident": resident_id, "applied": false, "result": "failed", "source": "chooser",
+			"reason": str(result.get("error", "the chooser gave no answer"))}
+		chooser_status = "Chooser unavailable: " + str(outcome.reason)
+	elif is_paused or request.is_empty():
+		outcome = {"resident": resident_id, "applied": false, "result": "rejected", "source": "chooser",
+			"chosen": str(result.chosen_id), "reason": "World was paused before application"}
+	else:
+		outcome = world.apply_choice(resident_id, {"id": result.chosen_id, "kind": result.get("kind", "action")}, request)
+		if bool(outcome.applied) and str(outcome.kind) != "continue":
+			var label := str(result.chosen_id)
+			for option: Dictionary in result.get("options", []):
+				if str(option.id) == str(result.chosen_id):
+					label = str(option.get("label", label))
+			pending_thoughts[resident_id] = {"id": str(result.chosen_id), "label": label,
+				"kind": str(outcome.kind), "serial": int(outcome.get("serial", 0))}
+		chooser_status = "Chooser %s (%d ms)" % ["ready" if bool(outcome.applied) else "pick refused", int(result.latency_ms)]
+	outcome["latency_ms"] = int(result.get("latency_ms", 0))
+	outcome["probabilities"] = result.get("probabilities", {})
+	chooser_outcomes.append(outcome)
+	if chooser_outcomes.size() > CHOOSER_OUTCOME_LIMIT:
+		chooser_outcomes.pop_front()
+	_write_chooser_trace(outcome)
+	if pending_thoughts.has(resident_id):
+		_request_thoughts()
+	_refresh()
+
+# The chooser's latest prompt, reply and outcome, beside the thought writer's trace.
+func _write_chooser_trace(outcome: Dictionary) -> void:
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://inference-traces")) != OK:
+		return
+	var file := FileAccess.open(CHOOSER_TRACE_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string("Chooser trace\nCaptured: %s\n\n" % Time.get_datetime_string_from_system())
+	file.store_string("Prompt\n======\n%s\n\n" % str(chooser.last_trace.get("prompt", "")))
+	file.store_string("Response\n========\n%s\n\n" % str(chooser.last_trace.get("response", "")))
+	file.store_string("Outcome\n=======\n%s\n\nRecent outcomes\n===============\n" % JSON.stringify(outcome, "  "))
+	for previous: Dictionary in chooser_outcomes:
+		file.store_string("%s: %s %s (%s)\n" % [str(previous.get("resident", "")), str(previous.get("result", "")),
+			str(previous.get("chosen", "")), str(previous.get("reason", ""))])
+	file.close()
+
+# Thought-only context for decisions the chooser made: one entry per waiting decision, marked with
+# chosen_action so the brain asks only for the thought.
+func _chosen_thought_context() -> Array[Dictionary]:
+	var context: Array[Dictionary] = []
+	if int(brain.settings.get("mode", 0)) == 0 or pending_thoughts.is_empty():
+		return context
+	var in_flight := _in_flight_ids()
+	var ids := {}
+	for resident_id: String in pending_thoughts:
+		if not in_flight.has(resident_id):
+			ids[resident_id] = true
+			if ids.size() >= world.inference_batch_limit:
+				break
+	if ids.is_empty():
+		return context
+	context = world.perception(bool(brain.settings.share_note), false, ids)
+	for entry: Dictionary in context:
+		entry["chosen_action"] = (pending_thoughts[entry.id] as Dictionary).duplicate()
+	return context
 
 func _on_brain_source_changed(source: String, detail: String) -> void:
 	brain_source_indicator.text = "Inference: " + source
@@ -1815,11 +1963,17 @@ func _handle_reply(source: GladeBrain, requests: Dictionary, result: Dictionary,
 		world.set_inference_available(source.available)
 		return
 	brain_status = outcome
-	if outcome == "Model connected" and _thinking_sequential() and _thinking_chain < world.cast.size() - 1:
+	var chosen := requests.values().any(func(entry: Variant) -> bool:
+		return entry is Dictionary and entry.has("chosen_action"))
+	if outcome == "Model connected" and chooser_enabled():
+		_request_thoughts.call_deferred()  # Write the next waiting decision's thought, if any.
+	elif outcome == "Model connected" and _thinking_sequential() and _thinking_chain < world.cast.size() - 1:
 		_thinking_chain += 1
 		_request_thoughts.call_deferred()
 	var resident_outcomes: Array[Dictionary] = []
-	if outcome == "Model connected":
+	if outcome == "Model connected" and chosen:
+		world.apply_chosen_thoughts(result, requests, resident_outcomes)
+	elif outcome == "Model connected":
 		world.apply_thoughts(result, {}, requests, resident_outcomes)
 		_record_thought_freshness(requests, resident_outcomes, source.kept_first_answer)
 		for resident_outcome: Dictionary in resident_outcomes:

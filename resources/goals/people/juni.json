@@ -1,0 +1,42 @@
+{
+  "_comment": "Personal goals for juni; each is offered to juni only (owner).",
+  "schema_version": 1,
+  "pack": "juni",
+  "actions": [
+    {
+      "id": "juni.wait_at_window",
+      "label": "Wait at the window",
+      "place": "den",
+      "minutes": 40,
+      "legacy_action": "den"
+    }
+  ],
+  "goals": [
+    {
+      "id": "juni.sit_by_the_window",
+      "label": "Sit by the window",
+      "category": "personal",
+      "description": "Sit quietly at the window in case Rowan comes by.",
+      "tags": [
+        "calm",
+        "home"
+      ],
+      "owner": "juni",
+      "steps": [
+        {
+          "action": "juni.wait_at_window"
+        }
+      ],
+      "weight": 2.5,
+      "drives": [
+        {
+          "type": "time",
+          "from_hour": 16,
+          "to_hour": 21,
+          "weight": 1.0
+        }
+      ],
+      "cooldown_minutes": 180
+    }
+  ]
+}

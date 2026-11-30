@@ -1,0 +1,40 @@
+{
+  "_comment": "Personal goals for wren; each is offered to wren only (owner).",
+  "schema_version": 1,
+  "pack": "wren",
+  "actions": [],
+  "goals": [
+    {
+      "id": "wren.rest_before_the_temper_frays",
+      "label": "Rest before the temper frays",
+      "category": "personal",
+      "description": "When she is worn out, go home and rest before her temper shows.",
+      "tags": [
+        "calm",
+        "home"
+      ],
+      "owner": "wren",
+      "steps": [
+        {
+          "action": "core.sleep_in_den"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "min": 50
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "fatigue",
+          "weight": 3.0
+        }
+      ],
+      "cooldown_minutes": 180
+    }
+  ]
+}

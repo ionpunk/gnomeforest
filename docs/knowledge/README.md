@@ -35,6 +35,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Tree art candidates](tree-art-candidates.md): right-click tree chooser, candidate folders per atlas slot, persistence, recoverable rejection, what stays fixed.
 - [Cast art method](cast-art-method.md): concept art plus walk sheets for the ten proposed villagers, prompt pitfalls and the Hazel retry.
 - [Animal walk-sheet research](animal-sheet-research.md): web research on routes for quadruped and creature walk sheets, ranked, with a first test.
+- [System 1 chooser](system1-chooser.md): Decider 2B picks actions and goals in game, Qwen writes the thought; validation, check-ins, fallback, settings, server scripts.
 - [Thought freshness](thought-freshness.md): fresh, repeated, partial and failed outcomes per resident per inference cycle.
 - [Gotchas](gotchas.md): verified pitfalls, causes, and practical fixes.
 - [Decisions](../decisions/README.md): cross-cutting choices and their rationale.

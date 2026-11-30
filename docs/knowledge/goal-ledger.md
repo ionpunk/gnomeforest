@@ -104,3 +104,34 @@ Rationale: conscientious residents favour structured work and tidying the post; 
 - Do mod packs ever need to replace a core goal by ID? Today duplicates are errors.
 - Rest by the pond and the graze/eat-clover/flute/seed actions are not goals yet; `core.rest_by_pond` has no world executor. Which comes next?
 - Goal completion effects and bond changes (for shared-path work) are described in data but not applied; confirm the world should apply them from data.
+
+## Goal packs: core, people, animals (2026-11-29)
+
+Kevin approved the layout (places, then actions, then goals). `load_directory()` already reads every `*.json` under `resources/goals/` recursively, so a new pack is a new file, never an engine edit.
+
+- `core/` shared goals (the original six plus `core/daily.json`), `people/<id>.json` one file per villager, `animals/<id>.json` one per animal. Personal ids are `<owner>.<name>`.
+- **`owner`** (new goal key): `"owner": "grum"` restricts the goal to that resident. The loader adds the owner to `who.ids`; do not also set `who.species` on a personal goal (species and ids are an OR). Personal goals use the `personal` category (villagers) or `habitat` (animals), weight 2.5 (animals 0.5), so a villager's own goals rank at the top of the shortlist while the cap of 8 and the per-category cap of 3 stay as they were.
+- Places are landmark ids, which act as roles: the world maps a role to a spot, so moving a landmark re-points every goal. There is no `commons` landmark yet; `core.night_gathering` uses `stump`, and the rootfall commons should take over that landmark id (or add `commons` to `LANDMARKS`, then change one action's `place`).
+- Actions in a personal pack carry their own label (for example `fen.stalk_the_bank` is the `brook` action with Fen's wording). The world still allows or refuses by `_can_do`.
+- Vocabulary gained categories `calm`, `wander`, `personal`, `habitat`.
+- Tests: `tests/goal_pack_smoke.gd` (schema, unique ids, owners, steps executable by the owner, shortlist contents and cap, night gathering gates, brook avoidance). `tests/goal_ledger_smoke.gd` now loads only the original six core files, so its fixed expectations stay valid.
+
+### Goals authored (36)
+
+core (12): `core.forage_berries`, `core.tend_garden`, `core.visit_mailbox`, `core.mine_stone`, `core.rest_by_pond`, `core.socialize` (existing); new `core.eat_something`, `core.rest_at_home`, `core.watch_the_brook`, `core.wander_the_fern`, `core.explore_far`, `core.night_gathering`.
+people (14): `grum.work_the_seam`, `grum.lay_the_path`, `grum.walk_with_pebble`, `marigold.sort_the_seeds`, `alder.sort_the_post`, `hazel.gather_the_stump`, `hazel.tell_a_story`, `tobias.watch_the_far_bank`, `tobias.keep_warm`, `wren.rest_before_the_temper_frays`, `pebble.wander_for_stones`, `fen.hunt_the_big_frog`, `posy.plant_a_winter_flower`, `juni.sit_by_the_window`.
+animals (10): `pip.graze_the_clover`, `pip.watch_from_the_lookout`, `pip.spread_the_seeds`, `bramble.walk_the_pines`, `bramble.rest_in_the_den`, `moss.hunt_in_the_reeds`, `moss.play_by_the_pond`, `wolfy.patrol_the_ridge`, `rowan.patrol_the_thicket`, `scratchy.patrol_the_birch`.
+
+Draft-table rows folded into existing goals: `core.check_the_post` is `core.visit_mailbox`; `core.tend_own_garden` is `core.tend_garden`; `core.visit_stump` is `core.socialize`. `core.eat_something` harvests a carrot only (steps are ordered, there is no "either" step); berries are `core.forage_berries`.
+
+### Night gathering
+
+`core.night_gathering` (gnomes): between 18:00 and 24:00, hunger at most 45, fatigue at most 60, no rain, and a familiar neighbor exists. Ranked by social need, Extraversion, Chattiness, Agreeableness, and lowered by Neuroticism; one step, `social` at the stump; 240-minute cooldown, once a day. It carries no attendance schedule or resident list: it is only an option the model may ignore. Sleeping residents are not asked at all. The world's runner interrupts (hunger 70+, Wolfy near, 360 minutes, failed steps) apply to open multi-step goals, and a one-step goal is never open, so for this goal the gates are the preconditions above, rechecked by `validate_proposal` when the model picks it.
+
+### Fears and avoidance
+
+The ledger has no per-resident avoid rule, but a precondition can combine `any`, `not` and `resident`. That is used once: `core.watch_the_brook` is closed to Wren and Juni in rain or drizzle (fear of floods). Other fears (Grum's silence and the quiet ridge, Pebble and the tunnel, Tobias and cold water, Fen and being left at the post, Posy and weeds) are positive goals where an action exists (`grum.walk_with_pebble`, `tobias.keep_warm`) or are listed below. Pebble cannot mine, so the tunnel is already closed to him.
+
+### Waiting on a new action (rows marked New in the draft table)
+
+`marigold.grow_through_winter` (winter crop), `alder.write_a_story` (writing), `wren.stitch_a_square` (sewing the quilt square), `pebble.find_warm_stone` (stone finding). Also waiting: Hazel's "hear every villager's true story", Juni's "say something to make her mother laugh" (a talk-to-a-named-resident action), `sable.survey_the_nest` (no resident named sable exists), per-resident avoid rules for the remaining fears, an "either action" step type, and a `commons` landmark. Two shipped steps still have no executor: `core.pack_berry` and `core.rest_by_pond`.

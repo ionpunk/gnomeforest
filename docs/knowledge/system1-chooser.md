@@ -1,0 +1,44 @@
+# System 1 chooser (Decider 2B in game)
+
+2026-11-29, first version, for the demo. Decider 2B (Q4_K_M GGUF) on llama.cpp's `llama-server` picks each waiting resident's next action or goal; Qwen3 4B (the existing `GladeBrain`, Ollama) writes only the thought. Code: [scripts/chooser.gd](../../scripts/chooser.gd) (`GladeChooser`), the chooser section of [world.gd](../../scripts/world.gd) (`chooser_options`, `apply_choice`, `apply_chosen_thoughts`, check-ins), the chooser section of [glade.gd](../../scripts/glade.gd). Tests: `tests/chooser_smoke.gd`, `tests/chooser_integration_smoke.gd`. Benchmark background: [decision-bench-results.md](decision-bench-results.md).
+
+## How a decision runs
+
+1. **Tick.** `chooser_timer` fires every `chooser_interval` real seconds (default 3 s, Settings "Time between choices"). Each tick asks about at most one resident, and only when no chooser request is in flight and the server is not backing off after a failure.
+2. **Who.** `world.perception(false, true, {}, 1)`: the same rotation as model requests (`_inference_batch_ids`), so it first runs `_continue_active_goals()` and skips residents mid-goal, residents with a thought request in flight, and residents already queued for the chooser. Only `ready_for_decision` residents are asked.
+3. **Options.** `world.chooser_options(actor, entry)`: "Continue: <goal>, step n of m" first (only at a check-in, below), then the entry's `offered_actions` (already filtered by `_can_do` and `_has_action_route`, labels and targets from `ACTIONS`, Ripple's pond routines), then the entry's `goal_ledger` shortlist (max 8, label plus description). Nothing outside those lists is offered.
+4. **Prompt.** `GladeChooser.state_paragraph(entry)` (the benchmark's `_state_text`, character lines first) plus `build_prompt()`: exactly `run_bench.build_lettered_prompt` with `layout=state_first`, `template=none` (A..Z, then AA, AB...). `POST /completion` with `n_predict 1`, `n_probs max(64, n+16)`, `temperature 0`, `cache_prompt true`.
+5. **Readout.** Top log-probabilities of the one token, keyed by stripped token text; only the option letters count. Each is divided by T = 2.465 and softmaxed over the letters; a letter missing from the top list gets 0. `chooser_sampling` 1 (default) draws from these probabilities with the chooser's RNG so residents vary; 0 takes the argmax.
+6. **Apply.** `world.apply_choice(id, {id, kind}, entry)`, the same checks as `apply_thoughts()`: `ready_for_decision` again, the action must be in the entry's `offered_actions` and pass `_can_do` and `_has_action_route` live, a goal id must be in the ledger and pass `_ledger_action_for` (`validate_proposal`) and its legacy step must pass the same checks, the visitor-rustle sequence must still match. Then `_ledger_record_step` (goals) and `_choose`.
+7. **Thought.** An applied action or goal (not "continue") goes into `pending_thoughts` and `_request_thoughts()` starts at once if a brain slot is free. In chooser mode that request is built from `perception(..., only_ids)` for waiting decisions only, each entry marked `chosen_action {id, label, kind, serial}`; `GladeBrain` then lists only that choice and adds `CHOSEN_NOTE` ("do not choose, write the thought"). `thinking_style`, `prompt_form` and `request_concurrency` work as before (several waiting decisions can share one request in "All together"). The reply is applied by `apply_chosen_thoughts()`: its action is ignored, the usual freshness and repeat rules apply, and a thought is dropped if a newer chooser decision for that resident was applied since (`chooser_serial`) or the resident's recent thoughts changed.
+
+## Continue and check-ins
+
+The world still runs an open goal's steps itself (`_continue_active_goals`, every tick, no model). With the chooser on and answering (`world.chooser_checkins`), an open goal pauses at a step boundary for a soft check-in when the sky changed since the last check or `GOAL_CHECKIN_MINUTES` (120 world minutes) passed since the goal started or was last checked. The resident is then left ready and listed in `goal_checkin_due`, and the chooser sees "Continue: ..." first. Continue runs the next step through `_continue_goal_step` (same validation) and restarts the check-in clock; any other accepted pick abandons the goal cleanly (`_abandon_goal`, reason "something else came up", cooldown and memory line) before the new pick runs. Hard interrupts (hunger 70+, Wolfy, 6 hours open, two failed steps) still abandon in the world before any check-in. When the chooser is off or failing, `chooser_checkins` is false, `goal_checkin_due` is cleared and goals run on as before.
+
+## Fallback and failures (nothing invented)
+
+- **Chooser off** (default): the old Qwen-only path is untouched; Qwen picks and writes as before.
+- **Chooser on but unreachable**: the request fails (5 s HTTP timeout, or connection refused), the outcome is recorded as `failed`, the queue is dropped and the server is not asked again for 15 s. No resident gets a decision and Qwen does not take over choosing; residents mid-goal keep running their steps (check-ins stop). The status line shows "Chooser unavailable: ...".
+- **Refused pick**: recorded in `glade.chooser_outcomes` (last 40) and the chooser trace, `last_action_result` says why, nothing is substituted, no thought is asked for, and the resident is asked again on a later tick.
+- **Trace**: `user://inference-traces/chooser-latest.txt` holds the latest prompt, raw reply, outcome with probabilities and latency, and the recent outcomes. The thought writer keeps its own `latest.txt`.
+
+## Settings
+
+`GladeBrain.DEFAULTS`: `chooser_enabled` false, `chooser_url` `http://127.0.0.1:11440` (loopback with a port only, `GladeChooser.valid_url`), `chooser_sampling` 1, `chooser_interval` 3.0. Saved with the other settings; the Settings panel has the checkbox and a URL, picks and interval row. The chooser runs even with the thought model set to Unavailable (residents then move without thoughts).
+
+## Server
+
+`tools/start_chooser.ps1` starts `F:\GnomeWorld\llama.cpp\bin\llama-server.exe` with the Q4_K_M model, `--host 127.0.0.1 --port 11440 -ngl 99 -c 4096 --parallel 1 --cache-ram 512 --no-webui`, logs and pid in `.development\chooser\`, and waits for `/health`. `tools/stop_chooser.ps1` stops it. One slot and one request in flight. Measured live (see the In-game chooser section of the results note): about 1.5 GB VRAM, 257 ms p50 per decision from Godot. **Prompt caching gives nothing for this model**: Decider 2B is Qwen3.5-based and its recurrent layers cannot resume from a shared prefix, so every request evaluates the whole prompt (about 210 ms for 530 tokens) even though the resident's stable lines come first. `cache_prompt` and a small `--cache-ram` are left on because they cost nothing; reordering the prompt for the cache is not worth doing.
+
+## Tick rate
+
+One decision per 3 s and about 0.2 s per decision leaves the GPU mostly to Qwen (1.8 s per thought). A typical action lasts 15 to 75 world minutes, so with a dozen residents most ticks find someone waiting; a lower interval only helps when many residents wait at once. Thoughts lag behind decisions when Qwen is slower than the chooser; only the newest decision per resident waits for a thought.
+
+## Not done yet
+
+- **Per-concern choosers** (for example a separate social or safety question) and **micro-decisions** (which companion, which item, which bed): one question per decision only, and `social` picks no companion (the world's default pairing applies).
+- **Commitment weights**: `commitment` is stored but the chooser's "continue" is not weighted by it, and no margin or hysteresis is applied; with sampling on, continue can lose to an alternative it narrowly beats.
+- Soft check-ins on night falling, a friend arriving or a menace short of the hard rule; per-goal interrupt rules in data.
+- A Settings "test chooser" button and an on-screen probability view; picks show only in the trace.
+- A full play session with the chooser and Qwen running together in the windowed game (the live check ran the chooser path headless, without Qwen); see the In-game chooser section of [decision-bench-results.md](decision-bench-results.md).

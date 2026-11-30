@@ -1,0 +1,78 @@
+{
+  "_comment": "Personal goals for hazel; each is offered to hazel only (owner).",
+  "schema_version": 1,
+  "pack": "hazel",
+  "actions": [],
+  "goals": [
+    {
+      "id": "hazel.gather_the_stump",
+      "label": "Gather the stump",
+      "category": "personal",
+      "description": "Take her place at the meeting stump so the gatherings do not fade.",
+      "tags": [
+        "social",
+        "stump"
+      ],
+      "owner": "hazel",
+      "steps": [
+        {
+          "action": "core.visit_stump"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 10,
+          "to_hour": 21
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "social",
+          "weight": 2.0
+        }
+      ],
+      "cooldown_minutes": 120
+    },
+    {
+      "id": "hazel.tell_a_story",
+      "label": "Tell a story",
+      "category": "personal",
+      "description": "Tell a story sideways at the stump to whoever has come to sit.",
+      "tags": [
+        "social",
+        "story"
+      ],
+      "owner": "hazel",
+      "steps": [
+        {
+          "action": "core.visit_stump"
+        }
+      ],
+      "weight": 2.5,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "bond.familiar_neighbor",
+          "equals": true
+        },
+        {
+          "type": "time",
+          "from_hour": 14,
+          "to_hour": 22
+        }
+      ],
+      "drives": [
+        {
+          "type": "time",
+          "from_hour": 16,
+          "to_hour": 21,
+          "weight": 1.0
+        }
+      ],
+      "cooldown_minutes": 180
+    }
+  ]
+}

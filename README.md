@@ -42,6 +42,22 @@ For this server, enter `http://127.0.0.1:11439/v1/chat/completions` in Settings.
 
 Each configured interval batches waiting residents into one request. An accepted action includes travel, interaction and time at the destination. The resident then waits for the next tick with the result in memory. Each resident’s context includes current activity, needs, nearby landmarks and neighbors, recent memories, and offered actions. Replies can update thoughts and propose actions; the simulation validates proposals before changing behavior. Requests only run while the game is open. Turn on note sharing in Settings to include the latest letter a resident has read in their own context. On Windows, you can choose **Remember key in Credential Manager**; otherwise the key lasts for the current app session. Keys are never stored in settings or world saves.
 
+### Fast action chooser (Decider 2B)
+
+A small local model can pick residents' actions and goals in about 0.2 s, while the thought model above writes only the thoughts. To use it:
+
+1. Start the chooser server (llama.cpp's `llama-server` with Decider 2B Q4_K_M from `F:\GnomeWorld\models\decision\`, on port 11440, all layers on the GPU, logs in `.development\chooser\`):
+
+   ```powershell
+   powershell -NoProfile -File tools/start_chooser.ps1
+   ```
+
+2. In Settings, tick **Fast chooser: Picks actions**. The URL defaults to `http://127.0.0.1:11440` (loopback only). **Chooser picks: Varied** draws from the chooser's probabilities so residents differ; **Most likely** always takes the top option. **Time between choices** (default 3 seconds) is how often one waiting resident gets a decision.
+3. Keep the thought model (Local model, Qwen3 4B) on for thoughts. Without it residents still move but do not think aloud.
+4. Stop the server with `powershell -NoProfile -File tools/stop_chooser.ps1`.
+
+Every pick is validated by the world like a model reply. If the chooser server is not running, residents get no chooser decisions (the status line says so); turn the chooser off to go back to the model choosing and writing in one request. The latest chooser prompt and result are in `user://inference-traces/chooser-latest.txt`. Design notes: [docs/knowledge/system1-chooser.md](docs/knowledge/system1-chooser.md).
+
 ## Verify
 
 Run these from the project directory using the Godot console executable. To keep verification separate from your regular save, set `APPDATA` to a writable scratch directory for the Godot process. Example: `$env:APPDATA = (New-Item -ItemType Directory -Force $env:TEMP\gnome-test).FullName`.

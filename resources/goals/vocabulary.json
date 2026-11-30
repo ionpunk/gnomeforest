@@ -1,7 +1,36 @@
 {
   "_comment": "Names that goals may reference. Add a need, weather or category here before using it in a goal. Needs run 0-100, higher means more urgent.",
-  "needs": ["hunger", "thirst", "fatigue", "wanderlust", "social"],
-  "weather": ["clear", "mist", "drizzle", "rain"],
-  "traits": ["Chattiness", "Openness", "Conscientiousness", "Extraversion", "Agreeableness", "Neuroticism"],
-  "categories": ["garden", "mining", "foraging", "rest", "social", "mail"]
+  "needs": [
+    "hunger",
+    "thirst",
+    "fatigue",
+    "wanderlust",
+    "social"
+  ],
+  "weather": [
+    "clear",
+    "mist",
+    "drizzle",
+    "rain"
+  ],
+  "traits": [
+    "Chattiness",
+    "Openness",
+    "Conscientiousness",
+    "Extraversion",
+    "Agreeableness",
+    "Neuroticism"
+  ],
+  "categories": [
+    "garden",
+    "mining",
+    "foraging",
+    "rest",
+    "social",
+    "mail",
+    "calm",
+    "wander",
+    "personal",
+    "habitat"
+  ]
 }
