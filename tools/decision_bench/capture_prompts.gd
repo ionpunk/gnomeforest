@@ -426,23 +426,15 @@ func _ledger_option(ctx: Dictionary, goal_id: String, source: String) -> Diction
 	return option
 
 func _ledger_context(actor: GladeResident) -> Dictionary:
+	# The world's own goal context, so captured prompts see the same facts the game offers.
+	var ctx: Dictionary = world._goal_context(actor)
 	var place := ""
 	for landmark: String in WORLD.LANDMARKS:
 		if actor.spot.distance_to(WORLD.LANDMARKS[landmark]) <= 24.0:
 			place = landmark
-	var weather: String = ["clear", "mist", "drizzle"][int(world.weather_cycle.weather_type)]
-	var held: Dictionary = world.resident_inventory.get(actor.id, {})
-	return {"resident_id": actor.id, "species": actor.species, "traits": actor.profile_personality(),
-		"needs": {"hunger": actor.hunger}, "inventory": held.duplicate(), "inventory_slots": WORLD.INVENTORY_SLOT_LIMIT,
-		"item_limits": {"packed_berry": 2, "clover_sprig": 2, "ridge_stone": 2},
-		"at_place": place, "places": WORLD.LANDMARKS.keys(), "minute": posmod(world.minute, WORLD.DAY),
-		"weather": weather,
-		"facts": {"garden.empty_bed": world._garden_has_empty_bed_for(actor),
-			"garden.ready_count": world._garden_ready_for(actor),
-			"bond.familiar_neighbor": world._has_familiar_bond(actor),
-			"forage.berries_available": world.forage_ecology.available("berries", world.minute, world.foods),
-			"mailbox.unread": world._unread_note(actor.id) >= 0},
-		"last_done": {}, "done_today": {}}
+	ctx["at_place"] = place
+	ctx["minute"] = posmod(world.minute, WORLD.DAY)
+	return ctx
 
 # Natural-language state for decision-style models (not the game's JSON prompt).
 func _state_text(actor: GladeResident, context: Dictionary, kind: String) -> String:

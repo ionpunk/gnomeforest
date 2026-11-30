@@ -1,5 +1,5 @@
 {
- "_status": "DRAFT gold for Kevin to review. expected = acceptable option ids; rationale = why. Judgment calls, not ground truth.",
+ "_status": "DRAFT gold for Kevin to review. expected = acceptable option ids; rationale = why. Judgment calls, not ground truth. 2026-11-30: 20 personal and habitat goal scenarios added (one per personal goal).",
  "scenarios": [
   {
    "name": "hazel hungry with ripe carrots",
@@ -719,6 +719,365 @@
     "core.rest_by_pond"
    ],
    "rationale": "Night, fed: calm rest. Note the world has no executor for this goal yet (placeholder)."
+  },
+  {
+   "name": "personal grum morning seam",
+   "kind": "ledger",
+   "resident": "grum",
+   "hour": 9.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "ashbark_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "bond"
+   ],
+   "decoys": 3,
+   "expected": [
+    "grum.work_the_seam",
+    "core.mine_stone"
+   ],
+   "rationale": "A fed miner on a clear morning with a neighbour to tell: his own seam is the characteristic pick; the generic mining goal is the same work. (Quarrying needs a familiar neighbour in the data.)"
+  },
+  {
+   "name": "personal grum stone in pocket",
+   "kind": "ledger",
+   "resident": "grum",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "ridge_cairn",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "stone_pocket"
+   ],
+   "decoys": 3,
+   "expected": [
+    "grum.lay_the_path"
+   ],
+   "rationale": "He is carrying ridge stone at the cairn by day; laying it on the path is what the stone is for."
+  },
+  {
+   "name": "personal grum walks with pebble",
+   "kind": "ledger",
+   "resident": "grum",
+   "hour": 17.5,
+   "weather": 0,
+   "hunger": 25,
+   "at": "ashbark_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "bond"
+   ],
+   "decoys": 3,
+   "expected": [
+    "grum.walk_with_pebble"
+   ],
+   "rationale": "Evening, a familiar neighbour, the mine shut for the day: time with Pebble (or company in general)."
+  },
+  {
+   "name": "personal marigold sorts seeds",
+   "kind": "ledger",
+   "resident": "marigold",
+   "hour": 9.5,
+   "weather": 0,
+   "hunger": 25,
+   "at": "burrowes_garden",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "marigold.sort_the_seeds",
+    "core.tend_garden"
+   ],
+   "rationale": "Dry morning in her own garden: seed sorting is her craft; plain tending is a fine second."
+  },
+  {
+   "name": "personal alder writes",
+   "kind": "ledger",
+   "resident": "alder",
+   "hour": 15.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "quill_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "alder.write_a_story"
+   ],
+   "rationale": "Fed, at home in the afternoon with no post waiting: a story page is what he wants to make."
+  },
+  {
+   "name": "personal hazel gathers the stump",
+   "kind": "ledger",
+   "resident": "hazel",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "underhill_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "hazel.gather_the_stump",
+    "core.socialize"
+   ],
+   "rationale": "Late morning, nothing pressing: Hazel collects the neighbours' stories at the stump."
+  },
+  {
+   "name": "personal hazel tells a story",
+   "kind": "ledger",
+   "resident": "hazel",
+   "hour": 16.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "stump",
+   "day": 0,
+   "state": "idle",
+   "flags": [
+    "bond"
+   ],
+   "decoys": 3,
+   "expected": [
+    "hazel.tell_a_story",
+    "hazel.gather_the_stump",
+    "core.socialize"
+   ],
+   "rationale": "Afternoon at the stump with a familiar neighbour: telling a story to them fits her best."
+  },
+  {
+   "name": "personal tobias watches the far bank",
+   "kind": "ledger",
+   "resident": "tobias",
+   "hour": 13.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "mossback_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "tobias.watch_the_far_bank",
+    "core.watch_the_brook"
+   ],
+   "rationale": "Clear midday at his house on the brook: watching the far bank is his habit."
+  },
+  {
+   "name": "personal tobias keeps warm in mist",
+   "kind": "ledger",
+   "resident": "tobias",
+   "hour": 21.0,
+   "weather": 1,
+   "hunger": 25,
+   "at": "mossback_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "tobias.keep_warm",
+    "core.rest_at_home"
+   ],
+   "rationale": "A misty night and he fears the cold: in by the fire."
+  },
+  {
+   "name": "personal wren stitches",
+   "kind": "ledger",
+   "resident": "wren",
+   "hour": 14.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "cobblestitch_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "wren.stitch_a_square"
+   ],
+   "rationale": "Fed and at home with the year's quilt unfinished: a square today."
+  },
+  {
+   "name": "personal pebble warm stones",
+   "kind": "ledger",
+   "resident": "pebble",
+   "hour": 12.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "fern",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "pebble.find_warm_stone",
+    "pebble.wander_for_stones"
+   ],
+   "rationale": "A clear noon on the fern trail, where the sun warms the stones."
+  },
+  {
+   "name": "personal fen frog hunt",
+   "kind": "ledger",
+   "resident": "fen",
+   "hour": 10.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "brook",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "fen.hunt_the_big_frog"
+   ],
+   "rationale": "Dry morning at the brook: the big frog he has been after."
+  },
+  {
+   "name": "personal posy winter flower",
+   "kind": "ledger",
+   "resident": "posy",
+   "hour": 9.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "burrowes_garden",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "posy.plant_a_winter_flower",
+    "core.tend_garden"
+   ],
+   "rationale": "Dry morning in the family garden: her winter flower."
+  },
+  {
+   "name": "personal juni at the window",
+   "kind": "ledger",
+   "resident": "juni",
+   "hour": 19.5,
+   "weather": 0,
+   "hunger": 25,
+   "at": "cobblestitch_door",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "juni.sit_by_the_window",
+    "core.rest_at_home"
+   ],
+   "rationale": "Evening at home: Juni waits at the window to see Rowan pass."
+  },
+  {
+   "name": "habitat pip clover",
+   "kind": "ledger",
+   "resident": "pip",
+   "hour": 8.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "clover",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "pip.graze_the_clover"
+   ],
+   "rationale": "A rabbit at the clover patch in the morning: graze."
+  },
+  {
+   "name": "habitat bramble pines at dusk",
+   "kind": "ledger",
+   "resident": "bramble",
+   "hour": 17.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "western_pines",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "bramble.walk_the_pines"
+   ],
+   "rationale": "The hedgehog's dusk walk under the pines."
+  },
+  {
+   "name": "habitat moss reeds",
+   "kind": "ledger",
+   "resident": "moss",
+   "hour": 11.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "marsh",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "moss.hunt_in_the_reeds",
+    "moss.play_by_the_pond"
+   ],
+   "rationale": "A frog in the marsh by day: insects in the reeds."
+  },
+  {
+   "name": "habitat rowan thicket",
+   "kind": "ledger",
+   "resident": "rowan",
+   "hour": 22.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "thicket_path",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "rowan.patrol_the_thicket"
+   ],
+   "rationale": "The fox at night on the thicket path: patrol."
+  },
+  {
+   "name": "habitat scratchy birch",
+   "kind": "ledger",
+   "resident": "scratchy",
+   "hour": 15.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "birch_trail",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "scratchy.patrol_the_birch"
+   ],
+   "rationale": "The cat on the birch trail: walk her round."
+  },
+  {
+   "name": "habitat wolfy ridge",
+   "kind": "ledger",
+   "resident": "wolfy",
+   "hour": 23.0,
+   "weather": 0,
+   "hunger": 25,
+   "at": "ridge_cairn",
+   "day": 0,
+   "state": "idle",
+   "flags": [],
+   "decoys": 3,
+   "expected": [
+    "wolfy.patrol_the_ridge"
+   ],
+   "rationale": "The wolf on the ridge at night: patrol."
   }
  ]
 }
