@@ -2,6 +2,7 @@ extends SceneTree
 # Animal walk-sheet renderer (C1, preset "k" is the default): lever-driven primitive 3D animals, 3 gait frames, 4 directions.
 # Usually run through tools/animal_sheets/animal_sheets.py. Direct: godot --path <repo> -s res://tools/animal_sheets/render_animals.gd -- cfg=<abs json> out=<abs dir> [only=fox]
 # cfg JSON = {"name": "...", "levers": {...}}  (see LEVERS below). Writes <out>/<name>_<animal>.png: 3x4 grid of `cell` px cells on a cyan key.
+# Animals: fox cat wolf hedgehog rabbit frog owl, and the pond fish (kind "fish": tapered segment body, C-bend swim, forked tail, dorsal and pectoral fins; down/up are head-on and tail-on).
 # Rows: down (faces camera), left, right, up. Cols: 3 gait frames (game plays 0,1,2,1).
 
 const KEY := Color(0.0, 1.0, 1.0)
@@ -35,7 +36,7 @@ var L := {
 }
 
 # per-animal target size in final px (largest side-view dimension) -- the "equivalent size" lever
-const PX := {"fox": 30.0, "cat": 27.0, "wolf": 30.0, "hedgehog": 22.0, "rabbit": 24.0, "frog": 21.0, "owl": 24.0}
+const PX := {"fox": 30.0, "cat": 27.0, "wolf": 30.0, "hedgehog": 22.0, "rabbit": 24.0, "frog": 21.0, "owl": 24.0, "fish": 24.0}
 
 var animals := {}
 var vp: SubViewport
@@ -74,6 +75,9 @@ func _init_animals() -> void:
 		"owl": {"kind": "owl", "gait": "flap",
 			"c": Color(0.6, 0.43, 0.26), "belly": Color(0.93, 0.85, 0.68), "paw": Color(0.85, 0.62, 0.2), "tip": Color(0.36, 0.25, 0.16),
 			"inner": Color(0.97, 0.92, 0.8), "nose": Color(0.9, 0.65, 0.15), "eye": Color(0.95, 0.65, 0.08)},
+		"fish": {"kind": "fish", "gait": "swim",
+			"c": Color(0.12, 0.36, 0.34), "belly": Color(0.66, 0.75, 0.6), "paw": Color(0.86, 0.46, 0.16), "tip": Color(0.07, 0.22, 0.24),
+			"inner": Color(0.95, 0.78, 0.35), "nose": Color(0.07, 0.2, 0.2), "eye": Color(0.04, 0.04, 0.04)},
 	}
 
 
@@ -391,6 +395,62 @@ func build_owl(cfg: Dictionary) -> Node3D:
 		_part(a, CapsuleMesh.new(), cfg["paw"], Vector3(sx * 0.1, 0.1, 0.0), Vector3(0.05, 0.1, 0.05))
 	return a
 
+const FISH_RY := [0.07, 0.12, 0.15, 0.165, 0.16, 0.135, 0.105, 0.075, 0.05]  # body half-heights, head to tail
+
+
+func build_fish(cfg: Dictionary) -> Node3D:
+	# Pond fish: nine tapered segments head (+z) to tail, laterally flattened, plus forked tail, dorsal and pectoral fins.
+	var a := Node3D.new()
+	var rig := Node3D.new()
+	rig.name = "rig"
+	rig.position = Vector3(0, 0.18, 0)
+	a.add_child(rig)
+	a.set_meta("hip_y", 0.18)
+	var detail: bool = float(L["detail"]) > 0.5
+	for i in FISH_RY.size():
+		var ry: float = FISH_RY[i]
+		var rx := ry * 0.86
+		var seg := Node3D.new()
+		seg.name = "seg%d" % i
+		seg.position = Vector3(0, 0, 0.36 - float(i) * 0.085)
+		rig.add_child(seg)
+		_ell(seg, cfg["c"], Vector3.ZERO, Vector3(rx, ry, 0.085))
+		_ell(seg, cfg["belly"], Vector3(0, -ry * 0.5, 0.01), Vector3(rx * 0.97, ry * 0.62, 0.082))
+		if detail and i in [3, 5]:  # a touch of orange along the flank
+			_ell(seg, cfg["paw"], Vector3(0, ry * 0.05, 0), Vector3(rx * 1.02, ry * 0.1, 0.05))
+	var head: Node3D = rig.get_node("seg1")
+	var er: float = 0.03 * float(L["eye"]) / 1.8
+	for sx in [-1, 1]:
+		var ep := Vector3(sx * 0.082, 0.035, 0.06)
+		_ell(head, cfg["inner"], ep, Vector3(er * 1.1, er * 1.1, er * 0.9))
+		_ell(head, cfg["eye"], ep + Vector3(sx * er * 0.45, 0.004, er * 0.5), Vector3(er * 0.7, er * 0.75, er * 0.6))
+	_ell(rig.get_node("seg0"), cfg["nose"], Vector3(0, -0.01, 0.07), Vector3(0.03, 0.025, 0.03))
+	# dorsal fin (on the back, mid body) and a small second one
+	var dorsal := Node3D.new()
+	dorsal.name = "dorsal"
+	dorsal.position = Vector3(0, 0.145, 0.04)
+	rig.add_child(dorsal)
+	_ell(dorsal, cfg["tip"], Vector3(0, 0.05, 0), Vector3(0.028, 0.07, 0.09), Vector3(-22, 0, 0))
+	_ell(dorsal, cfg["paw"], Vector3(0, 0.095, -0.03), Vector3(0.024, 0.025, 0.05), Vector3(-30, 0, 0))
+	# pectoral fins, low on the flanks
+	for sx in [-1, 1]:
+		var pf := Node3D.new()
+		pf.name = "pec_l" if sx < 0 else "pec_r"
+		pf.position = Vector3(sx * 0.1, -0.05, 0.17)
+		rig.add_child(pf)
+		_ell(pf, cfg["paw"], Vector3(sx * 0.04, 0, -0.04), Vector3(0.05, 0.02, 0.065), Vector3(0, sx * 25, 0))
+	# forked tail
+	var tail := Node3D.new()
+	tail.name = "tail"
+	tail.position = Vector3(0, 0, 0.36 - 8.0 * 0.085 - 0.03)
+	rig.add_child(tail)
+	_ell(tail, cfg["c"], Vector3(0, 0, -0.03), Vector3(0.035, 0.05, 0.05))
+	_ell(tail, cfg["paw"], Vector3(0, 0.1, -0.075), Vector3(0.022, 0.095, 0.055), Vector3(42, 0, 0))
+	_ell(tail, cfg["paw"], Vector3(0, -0.1, -0.075), Vector3(0.022, 0.095, 0.055), Vector3(-42, 0, 0))
+	_ell(tail, cfg["paw"], Vector3(0, 0, -0.09), Vector3(0.02, 0.05, 0.045))
+	return a
+
+
 
 # --- poses ------------------------------------------------------------------
 
@@ -407,6 +467,22 @@ func pose(a: Node3D, cfg: Dictionary, col: int) -> void:
 		wr.rotation_degrees = Vector3(0, 0, ang)
 		wl.rotation_degrees = Vector3(0, 0, -ang)
 		rig.position.y += [0.04, 0.1, -0.02][col] * float(L["bob"])
+		return
+	if cfg["kind"] == "fish":
+		# swim: the body bends into a C and the tail sweeps; columns are left, straight (idle), right
+		var sw := s * float(L["amp"])
+		for i in FISH_RY.size():
+			var w := pow(float(i) / float(FISH_RY.size() - 1), 1.6)
+			var seg: Node3D = rig.get_node("seg%d" % i)
+			seg.position.x = -0.09 * w * sw
+			seg.rotation_degrees = Vector3(0, -14.0 * w * sw, 0)
+		var tl: Node3D = rig.get_node("tail")
+		tl.position.x = -0.09 * sw
+		tl.rotation_degrees = Vector3(0, -34.0 * sw, 0)
+		rig.get_node("dorsal").position.x = -0.012 * sw
+		rig.get_node("pec_l").rotation_degrees = Vector3(0, 0, 14.0 * sw)
+		rig.get_node("pec_r").rotation_degrees = Vector3(0, 0, 14.0 * sw)
+		rig.rotation_degrees = Vector3(0, 5.0 * sw, 0)
 		return
 	var names := ["fl", "fr", "hl", "hr"]
 	if cfg["gait"] == "trot":
@@ -481,10 +557,17 @@ func _extent(a: Node3D, right: Vector3, up: Vector3) -> Rect2:
 	return Rect2(Vector2(xmin, ymin), Vector2(xmax - xmin, ymax - ymin))
 
 
+func _build(cfg: Dictionary) -> Node3D:
+	match cfg["kind"]:
+		"owl": return build_owl(cfg)
+		"fish": return build_fish(cfg)
+	return build_quad(cfg)
+
+
 func _render_animal(name: String, out_dir: String, tag: String) -> void:
 	var cfg: Dictionary = animals[name]
 	cur_cfg = cfg
-	var a: Node3D = build_owl(cfg) if cfg["kind"] == "owl" else build_quad(cfg)
+	var a: Node3D = _build(cfg)
 	vp.add_child(a)
 	var yaws := [0.0, -90.0, 90.0, 180.0]
 	var pitch := deg_to_rad(float(L["pitch"]))
@@ -527,7 +610,7 @@ func _render_animal(name: String, out_dir: String, tag: String) -> void:
 	# rebuild materials with the real outline width
 	a.queue_free()
 	await process_frame
-	a = build_owl(cfg) if cfg["kind"] == "owl" else build_quad(cfg)
+	a = _build(cfg)
 	vp.add_child(a)
 	var sheet := Image.create(cell * 3, cell * 4, false, Image.FORMAT_RGB8)
 	for row in 4:

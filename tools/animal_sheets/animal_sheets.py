@@ -1,5 +1,6 @@
 """Animal walk sheets (C1): render with Godot (render_animals.gd), reduce to 96x128 game sheets.
 Usage: python tools/animal_sheets/animal_sheets.py [name] [animal ...]   -> .development/animal-sheets/sheets/<name>_<animal>.png
+The pond fish is rendered too but is not in the default set: `python tools/animal_sheets/animal_sheets.py k fish` -> k_fish.png.
 Default preset is "k": renderer defaults plus saturation match and a maroon edge blend (see docs/knowledge/animal-sheet-research.md).
 """
 import json, subprocess, sys
