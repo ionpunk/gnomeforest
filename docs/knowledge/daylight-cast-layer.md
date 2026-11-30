@@ -7,3 +7,5 @@ All scenery layers share one cached `TileSet` whose atlas textures remove only c
 Residents use their current 32 px animation frame as a directional underlay and update its shear from the same sun angle. Water, trails, ground, and empty garden beds do not cast; crop sprites can. Keep the lantern's point light and local occluder independent of the broad daylight cast pass.
 
 Verified with the GNOME-4 shadow smoke test and native 1200 × 760 daylight / 1600 × 900 night captures, November 25, 2026.
+
+**Grounding (2026-11-30):** `GladeTerrain._register_daylight_cast` moves every registered cast's pivot to the lowest opaque row of its art region (cached per atlas region), keeping the texture where the caller placed it, so a cast starts where the object meets the ground. Callers still pass their old origin and offset.

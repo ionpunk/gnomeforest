@@ -624,11 +624,27 @@ func set_daylight_shadow(sun_angle_degrees: float, sunlight: float) -> void:
 		Vector2(SHADOW_PILOT_TREE * TILE_SIZE) + daylight_shadow_foot)
 	daylight_cast_layer.set_sun(sun_angle_degrees, cast_alpha)
 
+# Every cast pivots on the lowest opaque row of its art (as residents and the veteran tree do), so
+# the shadow leaves the object where it touches the ground. The drawn position stays as given.
 func _register_daylight_cast(atlas: Texture2D, region: Rect2, origin: Vector2,
 		foot_offset: Vector2, cast_key := "") -> void:
 	var key := cast_key if not cast_key.is_empty() else "%d:%s:%s:%s" % [
 		atlas.get_instance_id(), region.position, region.size, origin]
-	daylight_cast_layer.register(atlas, region, origin, foot_offset, key)
+	var top := origin.y + foot_offset.y
+	var foot_row := float(_cast_lowest_row(atlas, region) + 1)
+	daylight_cast_layer.register(atlas, region, Vector2(origin.x, top + foot_row),
+		Vector2(foot_offset.x, -foot_row), key)
+
+var _cast_foot_rows := {}
+
+func _cast_lowest_row(atlas: Texture2D, region: Rect2) -> int:
+	var key := "%d:%s" % [atlas.get_instance_id(), region]
+	if not _cast_foot_rows.has(key):
+		var cut := AtlasTexture.new()
+		cut.atlas = atlas
+		cut.region = region
+		_cast_foot_rows[key] = GladeResident.lowest_opaque_row(cut)
+	return _cast_foot_rows[key]
 
 func _unregister_daylight_cast(cast_key: String) -> void:
 	daylight_cast_layer.unregister(cast_key)
