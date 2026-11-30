@@ -55,3 +55,16 @@ One decision per 3 s and about 0.2 s per decision leaves the GPU mostly to Qwen 
 ## Open goal and current action in the thought request; the Environment tab
 
 Every thought-request entry carries `open_goal` (`{label, step, of, doing}` from `world.open_goal_summary()`, or `{label: "no open goal"}`) and `current_action` (the action's label, or "none"). `GladeBrain._prompt_context` keeps both in `world_context` in every mode and prompt form; the prose form (`ContextNarrator`) writes "Open goal: <label>, step n of m (<step>)." or "No open goal." plus "Current action: <label>.". The Environment tab in character details (`glade.environment_lines()`) lists, in size 9 text, what the thought writer's prompt builder and the chooser receive for the selected resident: `perception()` for that resident, run through `_prompt_context` in the current prompt form, and `chooser_options()` plus `GladeChooser.state_paragraph()`. Credentials are removed with `GladeBrain.redact_credentials()` (the trace redaction). Test: `tests/environment_context_smoke.gd`.
+
+## Live session with Qwen and the chooser together (2026-11-30)
+
+`tools/live_session.gd` runs the real game scene (`glade.tscn`) headless with both models live (Qwen3 4B on Ollama for thoughts, Decider 2B on llama-server choosing every 3 s) and writes `.development/live-session/report.json`. Kevin chose a headless run with a report over a windowed session.
+
+15 real minutes, 1,636 game minutes (about 27 game hours), 18 residents:
+
+- **299 chooser decisions: 297 applied, 2 refused, 0 failed; p50 282 ms.** Every resident decided 10 to 22 times. 198 picks were plain actions, 88 ledger goals, 13 "continue" at check-ins. Refusals: `social` no longer allowed at the moment of applying, and `core.rest_by_pond` (its step has no executor yet, known).
+- **231 thoughts** across all 18 residents, in character (Fen's frog bigger than his hat, Juni and Rowan, Marigold's winter bloom, Pebble's warm stone).
+- **Bug found and fixed:** `activity()` crashed when a resident walked to a place missing from its name list (pebble pushes, and since today the ferry dock, Burrowes garden and talking to a person). Now falls back; `tests/activity_text_smoke.gd`.
+- **Crafts and talk were never chosen.** In 299 decisions not one craft (quilt, story pages, warm stones, winter flower, punt, nor the new bio crafts) and not one talk option was picked, although they are offered. The picks are dominated by `fern`, `forage`, `den`, `survey_habitat`, `social` and the generic core goals. Decider's probabilities favour the familiar everyday options. Personal goals were picked 25 times in all (`wolfy.patrol_the_ridge`, `juni.sit_by_the_window`, `hazel.tell_a_story`...).
+- **Repetition:** 30 of 231 thoughts contain "last time" and 18 "remember": Qwen copies the item recollection hints (`ITEM_RECOLLECTIONS`, for example "I remember how sweet the berries were last time"), sometimes word for word (Rowan).
+
