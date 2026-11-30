@@ -70,3 +70,24 @@ Goals should be able to run to many steps, for example *Eat a meal* (walk to the
 - **Who chooses the steps.** The System 1 item says the model picks every step and the world validates it. With long chains that is many calls, which is where a fast chooser (about 0.2 s per decision) matters. The alternative is that the model picks the goal and the world runs the steps, calling the model again only when a step fails or something changes.
 - **Cost:** the shortlist grows with every available step, so the shortlist filter (only the next step of an active goal, plus a few new goals) becomes essential.
 
+
+## How a long chain is run and watched (Kevin's question, 2026-11-29)
+
+**Principle: the decider picks a goal; the world runs the steps.** A model call per step would be a call per walk, pick-up and stir. Instead each resident has an *active goal* record held by the world: `goal_id`, `step_index`, `step_state` (walking, working, waiting), `started_at`, `failures`, `commitment`. The world advances it every tick with no model involved: check the step's preconditions against live state, route to the place, do the action, apply its effects, move to the next step. A goal with ten steps costs one decision, not ten.
+
+**When the decider is asked again (events, not a timer):**
+1. *No active goal*: choose one (the normal shortlist).
+2. *Goal finished*: choose the next one. The thought text is written here, and at goal start, not at every step.
+3. *A step cannot run*: a precondition failed (the eggs are gone, the stove is taken, the path is blocked). The world first tries cheap repairs (another source of the same item, wait a few minutes, take the next-nearest station). Only if repairs fail does it ask.
+4. *Pressure interrupts*: the world watches a handful of cheap signals every tick and asks only when one crosses a threshold: a need passes its urgent line (hunger, fatigue, thirst), night falls or heavy rain starts while outdoors, a menace appears (Wolfy near a frightened villager), a bond event (a friend arrives or leaves), or the goal has run far longer than its expected time.
+5. *A rare check-in*: at a step boundary, at most every few game hours, so a resident never stays locked in forever.
+
+**How the continue-or-abandon choice is made.** At an interrupt the decider scores a short list in which the first option is always **"Continue: <goal>, step n of m"** (labelled with where the resident is in the chain), followed by one to four alternatives the world considers legal and relevant (the urgent need's fix, shelter, the new event). A fast chooser such as Decider reads this in about 0.2 s and returns probabilities. Two design rules keep it from dithering:
+- **Commitment bonus.** The world adds weight to "continue" that grows with the work already done (a goal at step 6 of 7 is almost never dropped; at step 1 it is easily dropped), is higher for goals the resident cares about (from their wants), and is lowered by pressure. The resident switches only when an alternative beats continue by a margin, which gives hysteresis rather than flapping.
+- **Hard overrides stay in the world.** Safety and survival rules do not depend on the model: starvation, deep fatigue, and a menace within a few tiles force the interrupt. Everything softer is left to the decider.
+
+**What abandoning does.** The world drops the goal cleanly: stand-in items stay in the inventory (an egg is still an egg), a half-cooked dish is lost or kept by recipe rule, the goal gets a cooldown, and the abandon is written to the resident's memory ("left the pancakes unfinished when the rain came"), which the thought writer can mention. A goal abandoned twice in a row loses priority for a while.
+
+**Load.** Per resident per game hour the decider would run a few times (goal start, goal end, occasional interrupt) instead of dozens, and each call is the 0.2 s chooser, not the 2 s thought writer. The thought writer (Qwen3) runs on goal start, goal end, abandon and notable events, so the grove still reads as alive without a thought per step.
+
+**Needed in code (not built):** an active-goal record in the world and its save; a step runner in the world that uses the ledger's steps, preconditions and effects; the interrupt signal checks; the continue option and commitment weights in the shortlist; and the memory line on abandon. The ledger already has steps, items and effects, so this is mostly world-side work.
