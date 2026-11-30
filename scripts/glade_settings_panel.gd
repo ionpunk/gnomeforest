@@ -138,7 +138,7 @@ func build() -> void:
 		style_row.add_child(column)
 	body.add_child(style_row)
 	share_field = CheckBox.new()
-	share_field.text = "Allow the model to see Himp’s latest read note"
+	share_field.text = "Allow the model to see the latest letter a resident has read"
 	body.add_child(share_field)
 	brook_ambience_field = CheckBox.new()
 	brook_ambience_field.text = "Brook ambience"

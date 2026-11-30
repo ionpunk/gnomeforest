@@ -15,7 +15,6 @@ Bug reports and game changes, recorded as they arrive. Newest first. Move finish
 ### Simulation plan (see [docs/PLAN.md](docs/PLAN.md))
 Do in this order. Each slice keeps legacy saves loading and adds its own smoke test.
 - [ ] **System 1 action model.** Pick the model and tick rate from the #225 evaluation. The model chooses every step of a goal. The world validates it. Never scripted.
-- [ ] **Per-character mailbox.** A message becomes a goal via the LLM, from the ledger only. Replace the Himp-only letter post behavior. Recipient choice done 2026-11-29: letters carry a `to` resident (legacy notes mean Himp), the dialog has a recipient picker, any gnome can read letters addressed to them. Still open: turning a message into a goal through the model and the ledger.
 - [ ] **More gnomes.** Kevin decided 2026-11-28: all ten Wild Deep villagers become inference-driven residents. The residents themselves exist (2026-11-29, see Remove Himp stage 1). Still open: villager-specific goals in the goal ledger, richer actions per villager, relationships between them, per-character personalities beyond the proposed Big Five.
 
 ### Art and level design
@@ -52,6 +51,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-29 Per-character mailbox complete: a letter is addressed to a villager, only the addressee reads it, and with the opt-in setting (now worded "the latest letter a resident has read") the text goes into that resident's next prompt only; the model may answer with a ledger goal, which the ledger validates, and invented goals are rejected (`tests/letter_to_goal_smoke.gd`).
 - [x] **Active-goal step runner, first version** (2026-11-29). The world now runs the remaining steps of a multi-step ledger goal with no model call and drops it on hunger, Wolfy, age or repeated failure, leaving a memory line; saves round-trip `failures` and `commitment` ([goal-ledger.md](docs/knowledge/goal-ledger.md), `tests/goal_chain_runner_smoke.gd`). Commitment weights, the "continue" option and per-goal interrupt rules in data remain under System 1.
 - [x] 2026-11-29 Compact thought prompts closed: parallel and sequential modes (default one at a time), the prose narrator as an opt-in form, Haiku and Qwen3 4B trials. On the game's Qwen3 4B, 72 one-resident requests per form show no difference between structured and prose (about 1.85 s each, same validity). See `docs/knowledge/prompt-forms-local.md`.
 - [x] 2026-11-29 Inventory raised from two to five slots (world, resident panel squares at 32 px, docs and tests), so goals can carry several ingredients.
