@@ -36,6 +36,14 @@ func _initialize() -> void:
 	check(texture != null and texture.get_width() <= 768 and texture.get_height() <= 1024
 		and texture.get_width() <= CastCarousel.ART_BOX.x and texture.get_height() <= CastCarousel.ART_BOX.y,
 		"concept art is shown at or below native size, never enlarged")
+	var fox_index := -1
+	for i in carousel.entries.size():
+		if carousel.entries[i].has("resident") and (carousel.entries[i].resident as GladeResident).id == "rowan":
+			fox_index = i
+	carousel.show_entry(fox_index)
+	var fox_art := carousel.art.texture
+	check(fox_art != null and fox_art.get_height() > 64 and fox_art.get_height() <= CastCarousel.ART_BOX.y,
+		"an animal shows its concept art, scaled down only")
 	carousel.show_entry(carousel.entries.size())
 	check(carousel.index == 0, "the carousel wraps from the last entry to the first")
 	check(carousel.size.x <= 1200 and carousel.size.y <= 760,

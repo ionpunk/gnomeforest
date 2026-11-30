@@ -1,0 +1,11 @@
+{
+  "_note": "Retry for Ripple's concept art (2026-11-30): the first prompt drew people and sheets.",
+  "cast": {
+    "ripple_fish": {
+      "sprite": "one small freshwater fish with a teal back, a pale belly and orange fins",
+      "prop": "swimming, seen from the side",
+      "view": "full body side view of the fish",
+      "neg_extra": "person, human, character, girl, boy, face, clothes, objects, cups, sprite sheet, several fish, water, aquarium, bubbles"
+    }
+  }
+}

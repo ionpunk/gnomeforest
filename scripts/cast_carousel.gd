@@ -7,6 +7,14 @@ extends AcceptDialog
 # its native size.
 
 const BIOS_PATH := "res://resources/cast_bios.json"
+# Concept art for the animals (Kevin's picks 2026-11-30, docs/concept/cast/). An animal without an
+# entry, or whose file is missing, shows its framed sprite portrait instead.
+const ANIMAL_ART := {
+	"pip": "res://docs/concept/cast/fluffy_rabbit.png", "bramble": "res://docs/concept/cast/bramble_hedgehog.png",
+	"moss": "res://docs/concept/cast/moss_frog.png", "owl": "res://docs/concept/cast/sable_owl.png",
+	"scratchy": "res://docs/concept/cast/scratchy_cat.png", "wolfy": "res://docs/concept/cast/wolfy_wolf.png",
+	"rowan": "res://docs/concept/cast/rowan_fox.png", "ripple": "res://docs/concept/cast/ripple_fish.png",
+}
 const ART_BOX := Vector2(300, 400)
 const CREAM := Color("#f1e6c9")
 const MUTED := Color("#b9b49a")
@@ -138,7 +146,10 @@ func _show_resident(resident: GladeResident, resident_index: int) -> void:
 			bio.get("wants", ""), bio.get("fears", ""), bio.get("voice", "")]
 	else:
 		role_label.text = "Resident of the grove · %s" % resident.species
-		art.texture = portrait_for.call(resident_index) if portrait_for.is_valid() else null
+		var concept: Texture2D = null
+		if ANIMAL_ART.has(resident.id) and FileAccess.file_exists(str(ANIMAL_ART[resident.id])):
+			concept = _load_art(str(ANIMAL_ART[resident.id]))
+		art.texture = concept if concept != null else (portrait_for.call(resident_index) if portrait_for.is_valid() else null)
 		bio_label.text = "%s.\n\n%s" % [resident.profile_abilities(), resident.thought_voice()]
 	refresh_live()
 
