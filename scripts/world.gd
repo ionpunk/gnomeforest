@@ -249,7 +249,12 @@ var visitor_note_sequence := 0
 var homestead_gardens = HOMESTEAD_GARDENS.new()
 # Goal ledger (docs/knowledge/goal-ledger.md): goals as data, shortlisted per resident, validated here.
 var goal_ledger = GOAL_LEDGER.new()
-var goal_progress := {"residents": {}, "last_done": {}, "dormant": []}
+var goal_progress := {"residents": {}, "last_done": {}, "abandoned": {}, "dormant": []}
+# The active-goal step runner (see actions-and-goals-organization.md, "How a long chain is run").
+const GOAL_URGENT_HUNGER := 70.0  # A non-food goal is dropped when hunger reaches this.
+const GOAL_MAX_OPEN_MINUTES := 360  # A goal open longer than this (world minutes) is dropped.
+const GOAL_MAX_FAILURES := 2  # Consecutive ticks the next step fails validation before the goal is dropped.
+const GOAL_ABANDON_MEMORY_MINUTES := 720  # How long "I left X unfinished" stays in recent memories.
 var _goal_done_today := {}  # resident id -> {"day": int, "counts": {goal id: int}}
 var minute := START
 var wanderlust_seed := 0
@@ -609,14 +614,25 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 	var residents: Dictionary = goal_progress.residents
 	var state: Dictionary = residents.get(actor.id, {})
 	if str(state.get("goal", "")) != goal_id:
-		state = {"goal": goal_id, "done": [], "started": minute}
+		state = {"goal": goal_id, "done": [], "started": minute, "failures": 0, "commitment": 0.0}
 	(state.done as Array).append(step_id)
+	state["failures"] = 0  # Progress clears the run of failed validations.
 	residents[actor.id] = state
 	var pending: Array = []
 	var goal: Dictionary = goal_ledger.goals[goal_id]
+	var required := 0
+	var finished := 0
 	for step: Dictionary in goal.steps:
-		if not bool(step.get("optional", false)) and (state.done as Array).count(step.action) < int(step.get("repeat", 1)):
+		if bool(step.get("optional", false)):
+			continue
+		var wanted := int(step.get("repeat", 1))
+		var times := (state.done as Array).count(step.action)
+		required += wanted
+		finished += mini(times, wanted)
+		if times < wanted:
 			pending.append(step.action)
+	# Commitment grows with the work already done; the decider's "continue" weight will read it.
+	state["commitment"] = float(finished) / float(maxi(1, required))
 	if pending.is_empty():
 		residents.erase(actor.id)
 		var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
@@ -628,6 +644,85 @@ func _ledger_record_step(actor: GladeResident, outcome: Dictionary) -> void:
 			today = {"day": day, "counts": {}}
 		today.counts[goal_id] = int(today.counts.get(goal_id, 0)) + 1
 		_goal_done_today[actor.id] = today
+
+# --- Active-goal step runner -----------------------------------------------------------------
+# The model names a goal once; while the goal stays open the world runs its remaining steps with
+# no model call. The runner only continues what the model already chose and the ledger validates;
+# it never invents a goal, step or thought. Interrupts drop the goal and hand the resident back
+# to the model.
+
+# Continues or abandons the open goal of every idle resident. Returns {resident id: true} for the
+# residents whose goal went on (they are not offered to the model this tick).
+func _continue_active_goals() -> Dictionary:
+	var handled := {}
+	var residents: Dictionary = goal_progress.residents
+	if residents.is_empty():
+		return handled
+	for actor in cast:
+		if actor is POND_FISH or not residents.has(actor.id) or inference_excluded.has(actor.id) \
+				or not ready_for_decision(actor):
+			continue
+		var state: Dictionary = residents[actor.id]
+		var goal: Dictionary = goal_ledger.goals.get(str(state.get("goal", "")), {})
+		if goal.is_empty():
+			continue
+		var interrupt := _goal_interrupt(actor, state, goal)
+		if not interrupt.is_empty():
+			_abandon_goal(actor, goal, interrupt)
+			continue
+		var step_id := _continue_goal_step(actor, state)
+		if step_id.is_empty():
+			state["failures"] = int(state.get("failures", 0)) + 1
+			if int(state.failures) >= GOAL_MAX_FAILURES:
+				_abandon_goal(actor, goal, "the next step would not work")
+			continue
+		handled[actor.id] = true
+		record("%s kept going with %s." % [actor.label, str(goal.label).to_lower()])
+	return handled
+
+# The reason an open goal must be dropped now, or "". Hard rules only; softer choices are the decider's.
+func _goal_interrupt(actor: GladeResident, state: Dictionary, goal: Dictionary) -> String:
+	if actor.hunger >= GOAL_URGENT_HUNGER and not (goal.get("tags", []) as Array).has("food"):
+		return "hunger grew sharp"
+	if _near_menace(actor):
+		return "Wolfy came near"
+	if minute - int(state.get("started", minute)) > GOAL_MAX_OPEN_MINUTES:
+		return "it had taken too long"
+	return ""
+
+# Validates the goal's next step against the live world and starts it like a model proposal.
+# Returns the ledger step id that was started, or "" when it cannot run (nothing is substituted).
+func _continue_goal_step(actor: GladeResident, state: Dictionary) -> String:
+	var ctx := _goal_context(actor)
+	var verdict: Dictionary = goal_ledger.validate_proposal(ctx, {"goal": state.goal, "done": state.done})
+	if not bool(verdict.ok) or (verdict.next_steps as Array).is_empty():
+		return ""
+	var step_id: String = str(verdict.next_steps[0])
+	var legacy := str(goal_ledger.actions.get(step_id, {}).get("legacy_action", ""))
+	if legacy.is_empty() or not _can_do(actor, legacy) or not _has_action_route(actor, legacy):
+		return ""
+	_ledger_record_step(actor, {"ledger": verdict, "ledger_step": step_id})
+	actor.preferred_companion_id = ""
+	_choose(actor, legacy)
+	return step_id
+
+# Drops the goal: it goes on cooldown as a finished one does, the resident remembers leaving it,
+# and the model is asked as usual.
+func _abandon_goal(actor: GladeResident, goal: Dictionary, reason: String) -> void:
+	var goal_id := str(goal.id)
+	(goal_progress.residents as Dictionary).erase(actor.id)
+	var last: Dictionary = (goal_progress.last_done as Dictionary).get(actor.id, {})
+	last[goal_id] = minute
+	goal_progress.last_done[actor.id] = last
+	goal_progress.abandoned[actor.id] = {"goal": goal_id, "reason": reason, "minute": minute}
+	record("%s left %s unfinished when %s." % [actor.label, str(goal.label).to_lower(), reason])
+
+func _goal_abandon_memory(actor: GladeResident) -> String:
+	var note: Dictionary = (goal_progress.abandoned as Dictionary).get(actor.id, {})
+	if note.is_empty() or minute - int(note.minute) > GOAL_ABANDON_MEMORY_MINUTES \
+			or not goal_ledger.goals.has(note.goal):
+		return ""
+	return "I left %s unfinished when %s." % [str(goal_ledger.goals[note.goal].label).to_lower(), note.reason]
 
 # The prey the frog could take now, firefly first at night, then dragonfly by day, then a worm in rain.
 func _prey_choice() -> String:
@@ -896,6 +991,7 @@ func advance() -> void:
 			if actor.advance_trail(STEP):
 				_arrive(actor)
 	_check_social()
+	_continue_active_goals()  # An offline model still lets a started goal finish.
 	_observe_weather_memories()
 	_observe_weather_change()
 
@@ -1932,6 +2028,9 @@ func recent_memories(actor: GladeResident) -> Array[String]:
 	var project_memory := _shared_path_completion_memory(actor)
 	if not project_memory.is_empty():
 		memories.append(project_memory)
+	var abandoned := _goal_abandon_memory(actor)
+	if not abandoned.is_empty():
+		memories.append(abandoned)
 	memories.append_array(weather_memory_system.recent_for(actor.id, weather_memory_facts))
 	return memories
 
@@ -1963,9 +2062,10 @@ var inference_excluded := {}  # Resident ids that already have a request in flig
 
 func _inference_batch_ids() -> Dictionary:
 	var ready: Array[GladeResident] = []
+	var continuing := _continue_active_goals()  # Residents mid-goal carry on without a model call.
 	for offset in cast.size():
 		var actor: GladeResident = cast[(_inference_cursor + offset) % cast.size()]
-		if ready_for_decision(actor) and not inference_excluded.has(actor.id):
+		if ready_for_decision(actor) and not inference_excluded.has(actor.id) and not continuing.has(actor.id):
 			ready.append(actor)
 	var ids := {}
 	for actor in ready.slice(0, inference_batch_limit):

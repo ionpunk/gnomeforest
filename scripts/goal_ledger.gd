@@ -825,7 +825,7 @@ func explain(ctx: Dictionary, goal_id: String) -> Dictionary:
 ## "last_done": {resident id: {goal id: minute}}}. Unknown goal ids from removed packs are kept in
 ## `dormant` (so re-enabling the pack restores them) and never reach the live state.
 func restore_progress(raw: Variant) -> Dictionary:
-	var state := {"residents": {}, "last_done": {}, "dormant": []}
+	var state := {"residents": {}, "last_done": {}, "abandoned": {}, "dormant": []}
 	if not raw is Dictionary or not _is_int((raw as Dictionary).get("schema", 0)) \
 			or int((raw as Dictionary).get("schema", 0)) > SCHEMA_VERSION:
 		return state
@@ -846,8 +846,12 @@ func restore_progress(raw: Variant) -> Dictionary:
 				for step: Variant in saved_done:
 					if step is String and allowed.has(step):
 						done.append(step)
+			# failures and commitment are newer fields; older saves lack them and start at zero.
 			state["residents"][str(rid)] = {"goal": goal_id, "done": done,
-				"started": int(entry.get("started", 0)) if _is_number(entry.get("started")) else 0}
+				"started": int(entry.get("started", 0)) if _is_number(entry.get("started")) else 0,
+				"failures": maxi(0, int(entry.get("failures", 0))) if _is_number(entry.get("failures")) else 0,
+				"commitment": clampf(float(entry.get("commitment", 0.0)), 0.0, 1.0) \
+					if _is_number(entry.get("commitment")) else 0.0}
 	var last_done: Variant = (raw as Dictionary).get("last_done", {})
 	if last_done is Dictionary:
 		for rid: Variant in last_done:
@@ -858,6 +862,14 @@ func restore_progress(raw: Variant) -> Dictionary:
 				if goals.has(goal_id) and _is_number(last_done[rid][goal_id]):
 					kept[goal_id] = int(last_done[rid][goal_id])
 			state["last_done"][str(rid)] = kept
+	var abandoned: Variant = (raw as Dictionary).get("abandoned", {})
+	if abandoned is Dictionary:
+		for rid: Variant in abandoned:
+			var note: Variant = abandoned[rid]
+			if note is Dictionary and note.get("goal") is String and note.get("reason") is String \
+					and goals.has(note["goal"]) and _is_number(note.get("minute")):
+				state["abandoned"][str(rid)] = {"goal": note["goal"], "reason": note["reason"],
+					"minute": int(note["minute"])}
 	return state
 
 func progress_for_save(state: Dictionary) -> Dictionary:
@@ -867,7 +879,8 @@ func progress_for_save(state: Dictionary) -> Dictionary:
 	for entry: Dictionary in state.get("dormant", []):
 		residents[entry["resident"]] = (entry["raw"] as Dictionary).duplicate(true)
 	return {"schema": SCHEMA_VERSION, "residents": residents,
-		"last_done": (state.get("last_done", {}) as Dictionary).duplicate(true)}
+		"last_done": (state.get("last_done", {}) as Dictionary).duplicate(true),
+		"abandoned": (state.get("abandoned", {}) as Dictionary).duplicate(true)}
 
 func _goal_actions(goal: Dictionary) -> Array:
 	var out: Array = []

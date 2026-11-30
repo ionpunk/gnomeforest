@@ -52,6 +52,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] **Active-goal step runner, first version** (2026-11-29). The world now runs the remaining steps of a multi-step ledger goal with no model call and drops it on hunger, Wolfy, age or repeated failure, leaving a memory line; saves round-trip `failures` and `commitment` ([goal-ledger.md](docs/knowledge/goal-ledger.md), `tests/goal_chain_runner_smoke.gd`). Commitment weights, the "continue" option and per-goal interrupt rules in data remain under System 1.
 - [x] 2026-11-29 Compact thought prompts closed: parallel and sequential modes (default one at a time), the prose narrator as an opt-in form, Haiku and Qwen3 4B trials. On the game's Qwen3 4B, 72 one-resident requests per form show no difference between structured and prose (about 1.85 s each, same validity). See `docs/knowledge/prompt-forms-local.md`.
 - [x] 2026-11-29 Inventory raised from two to five slots (world, resident panel squares at 32 px, docs and tests), so goals can carry several ingredients.
 - [x] 2026-11-29 Concurrent thought requests for one-at-a-time mode: Settings has a "Requests at once" box (1 to 4, default 1); with more than one, helper brains keep several one-resident requests in flight, each with its own resident context (`tests/request_concurrency_smoke.gd`). Start Ollama with `OLLAMA_NUM_PARALLEL` set to the same number.
