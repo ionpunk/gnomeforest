@@ -27,6 +27,8 @@ class VillageProp extends Node2D:
 	var color := Color.WHITE
 	var solid := true
 	var texture: Texture2D
+	# True once the prop stands in the world's y-sorted branch with the residents.
+	var foreground := false
 
 	func _draw() -> void:
 		if texture != null:
@@ -44,6 +46,8 @@ class VillageProp extends Node2D:
 
 var props: Array[VillageProp] = []
 var chooser: PopupMenu
+var _world: Node2D
+static var _opaque_cache: Dictionary = {}
 var chooser_sprite_id := ""
 
 static func data() -> Dictionary:
@@ -265,6 +269,78 @@ func refresh_sprite(sprite_id: String) -> void:
 		if prop.sprite_id == sprite_id:
 			prop.texture = texture
 			prop.queue_redraw()
+			_place_depth(prop)
+
+# ---- Foreground depth ----
+# Real art for a solid prop stands up from the ground: it joins the world's y-sorted branch, anchored
+# on its foot line, so a resident behind it is drawn behind it, and it fades while it hides one
+# (like the foreground trees in GladePropFeedback). Placeholders, overlays and walkable props
+# (bridge, dock, burrows, the story ring) stay flat on the ground under everyone.
+
+func set_up_foreground(world: Node2D) -> void:
+	_world = world
+	for prop in props:
+		_place_depth(prop)
+
+func _place_depth(prop: VillageProp) -> void:
+	if _world == null:
+		return
+	var stands := prop.texture != null and prop.solid
+	if stands == prop.foreground:
+		return
+	prop.reparent(_world if stands else self)
+	prop.foreground = stands
+	prop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	prop.modulate.a = 1.0
+
+func _process(delta: float) -> void:
+	if _world == null:
+		return
+	var actors: Variant = _world.get("cast")
+	if not actors is Array:
+		return
+	for prop in props:
+		if not prop.foreground:
+			continue
+		var target := GladePropFeedback.COVERED_ALPHA if covers_resident(prop, actors) else 1.0
+		var alpha := lerpf(prop.modulate.a, target, 1.0 - exp(-delta / 0.075))
+		prop.modulate.a = target if absf(alpha - target) < 0.01 else alpha
+
+# True when a visible resident stands behind the prop (feet above its foot line) and part of their
+# body falls on an opaque pixel of its art.
+static func covers_resident(prop: VillageProp, residents: Array) -> bool:
+	if prop.texture == null:
+		return false
+	var size := Vector2(prop.texture.get_size())
+	var box := Rect2(prop.global_position + Vector2(-size.x * 0.5, -size.y), size).grow(12.0)
+	for actor_value in residents:
+		var actor := actor_value as GladeResident
+		if actor == null or not actor.is_visible_in_tree():
+			continue
+		if actor.global_position.y >= prop.global_position.y or not box.has_point(actor.global_position):
+			continue
+		for sample: Vector2 in GladePropFeedback.RESIDENT_BODY_SAMPLES:
+			if opaque_at(prop, actor.to_global(actor.offset + sample)):
+				return true
+	return false
+
+static func opaque_at(prop: VillageProp, world_point: Vector2) -> bool:
+	if prop.texture == null:
+		return false
+	var key := prop.texture.get_instance_id()
+	if not _opaque_cache.has(key):
+		var source := prop.texture.get_image()
+		if source != null and source.is_compressed():
+			source.decompress()
+		_opaque_cache[key] = source
+	var image: Image = _opaque_cache[key]
+	if image == null:
+		return false
+	var local := world_point - prop.global_position + Vector2(image.get_width() * 0.5, image.get_height())
+	var pixel := Vector2i(floori(local.x), floori(local.y))
+	if pixel.x < 0 or pixel.y < 0 or pixel.x >= image.get_width() or pixel.y >= image.get_height():
+		return false
+	return image.get_pixelv(pixel).a > 0.5
 
 # Opens the chooser menu for the prop under the point. Returns true when a menu opened.
 func open_chooser(world_point: Vector2, screen_point: Vector2i) -> bool:

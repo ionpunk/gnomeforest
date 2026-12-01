@@ -413,6 +413,7 @@ func open_world(save_directory := "user://", interactive := true) -> void:
 	terrain.tall_grass.resident_brushed.connect(_on_tall_grass_brushed)
 	y_sort_enabled = true
 	terrain.prop_feedback.set_up_foreground(self)
+	terrain.village.set_up_foreground(self)
 	weather_cycle = WEATHER_CYCLE.new()
 	weather_cycle.name = "WeatherCycle"
 	add_child(weather_cycle)

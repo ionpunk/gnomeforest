@@ -15,7 +15,7 @@ Plan: [VILLAGE-PLAN.md](../VILLAGE-PLAN.md). Built 2026-11-28.
 
 ## Gotchas
 
-- When real sprites land: tall buildings need foreground fading and y-sorting like the trees (see [scenery-depth.md](scenery-depth.md)). Placeholders draw below residents, which is fine for flat rectangles, but not for roofs.
+- **Foreground depth (2026-12-01).** A prop with real art that is solid (`VillageProp.foreground`) is reparented from the Village node into the world's y-sorted branch by `GladeVillage.set_up_foreground(world)` (called from `World.open_world` after the trees), anchored on its foot line, so residents behind it draw behind it; it fades to `GladePropFeedback.COVERED_ALPHA` while a resident with feet above the foot line has a body sample on an opaque pixel (`covers_resident`, images cached per texture). Placeholders, overlays outside open areas and walkable props (bridge, dock, story ring, burrows, punt) stay on the ground layer under everyone. Switching art re-checks the placement (`_place_depth`). Test: `village_foreground_smoke`. Houses' 3x3 footprints match their 96 px art, so the fade mostly shows on tall-on-small props (pigeon loft, scarecrow) and at roof edges.
 - Habitats for new animals (squirrel, deer, badger, otter and so on) are only overlays. No resident uses them, and there are no routes into forest pockets. Add routes when those species become residents.
 - The village brook starts at x=33 and runs east to the map edge. It does not yet connect to the pond; that is the open pond/river item in TODO.md.
 - Glade enrichment cells were picked without seeing a layout. Check them against the garden rebuild.
