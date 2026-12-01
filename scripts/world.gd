@@ -55,6 +55,12 @@ const WINDOW_HOME_RADIUS := 96.0
 # afternoon has lain in the sun. Each is recorded once and saved in `wants_met`.
 const FROG_HAT_SIZE := 92  # a frog's size is 0-99; above this it is bigger than Fen's hat
 const WARM_STONE_HOURS := [12, 17]
+# Fen's fear (2026-12-01): being left at the post office overnight. While it is dark and Fen is at
+# home but Alder is far away, Fen's unease grows; it eases again when Alder comes home.
+const LEFT_ALONE_CHILD := "fen"
+const LEFT_ALONE_GUARDIAN := "alder"
+const LEFT_ALONE_RATE := 0.55  # unease per minute; at home the calm easing takes 0.3, so a net +0.25
+const LEFT_ALONE_DISTANCE := 350.0
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -1665,6 +1671,8 @@ func advance() -> void:
 			posmod(minute, DAY), _near_menace(actor), not actor.trail.is_empty(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,
 			lantern_lit)
+		if actor.id == LEFT_ALONE_CHILD and left_alone_at_night(actor):
+			actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + LEFT_ALONE_RATE)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
 				_arrive(actor)
@@ -2208,6 +2216,19 @@ func _arrive_remedy(actor: GladeResident) -> void:
 	actor.last_action_result = "Gave %s a warming remedy." % patient.label
 	record("%s brought %s a warming remedy from her shelf." % [actor.label, patient.label])
 
+# Posy's want, to be taken seriously by Grum (2026-12-01): once her winter flower has bloomed, the
+# first talk between the two of them is when Grum hears about it properly.
+func _check_taken_seriously(first: GladeResident, second: GladeResident) -> void:
+	var ids := [first.id, second.id]
+	if not (ids.has("posy") and ids.has("grum")) or wants_met.has("posy.taken_seriously"):
+		return
+	if craft_count("tend_winter_flower") < int(VILLAGER_CRAFTS.tend_winter_flower.max):
+		return
+	wants_met["posy.taken_seriously"] = minute
+	var posy: GladeResident = first if first.id == "posy" else second
+	NeedsTraits.add_contentment(posy.needs, NeedsTraits.CONTENT_VISIT_GAIN * 2.0)
+	record("Grum listened to Posy tell how she grew a flower in the deep winter, and nodded slowly: she is to be taken seriously.")
+
 # In a talk, a carried loaf or small kale goes to whichever of the two is hungry, eaten on the spot.
 func _share_food(first: GladeResident, second: GladeResident) -> void:
 	for pair: Array in [[first, second], [second, first]]:
@@ -2254,6 +2275,8 @@ func wants_met_for(actor_id: String) -> Array[String]:
 		"posy":
 			if craft_count("tend_winter_flower") >= int(VILLAGER_CRAFTS.tend_winter_flower.max):
 				out.append("grew a flower that bloomed in the deep winter")
+			if wants_met.has("posy.taken_seriously"):
+				out.append("Grum takes her seriously")
 		"wren":
 			if craft_count("stitch_quilt") >= int(VILLAGER_CRAFTS.stitch_quilt.max):
 				out.append("finished the Quilt of the Year")
@@ -2261,6 +2284,15 @@ func wants_met_for(actor_id: String) -> Array[String]:
 			if (talked_with.get("hazel", []) as Array).size() >= VillagerCast.ids().size() - 1:
 				out.append("heard every villager's true story")
 	return out
+
+# Fen at home after dark while Alder is far from it.
+func left_alone_at_night(child: GladeResident) -> bool:
+	if 1.0 - sunlight_at(minute) < COMMONS_LANTERN_DARKNESS:
+		return false
+	var home: Vector2 = LANDMARKS.get(VillagerCast.home(child.id), child.spot)
+	var guardian := _conversation_resident(LEFT_ALONE_GUARDIAN)
+	return (guardian != null and child.spot.distance_to(home) <= NeedsTraits.HOME_NEAR_DISTANCE
+		and guardian.spot.distance_to(home) > LEFT_ALONE_DISTANCE)
 
 # A frog's size (0-99), fixed by when and which frog it is.
 static func frog_size(at_minute: int, number: int) -> int:
@@ -2514,6 +2546,7 @@ func _arrive_talk(actor: GladeResident, action: String) -> void:
 	actor.last_companion_id = peer.id
 	_hand_over_lantern(actor, peer)
 	_share_food(actor, peer)
+	_check_taken_seriously(actor, peer)
 	var heard: Array = talked_with.get(actor.id, [])
 	var first_time := not heard.has(peer.id)
 	if first_time:
@@ -4447,7 +4480,7 @@ func _restore(saved: Dictionary) -> void:
 	var saved_wants: Variant = saved.get("wants_met", {})
 	if saved_wants is Dictionary:
 		for want: Variant in saved_wants:
-			if str(want) in ["fen.big_frog", "pebble.warm_stone"]:
+			if str(want) in ["fen.big_frog", "pebble.warm_stone", "posy.taken_seriously"]:
 				wants_met[str(want)] = int(saved_wants[want])
 	last_bake_day = int(saved.get("last_bake_day", -1))
 	var saved_bread: Variant = saved.get("commons_bread", {})

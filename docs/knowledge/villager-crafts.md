@@ -80,3 +80,9 @@ Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit
 - **Pebble's warm stone.** A `find_stone` on a clear summer afternoon (12 to 17) finds a sun-warmed stone (`stone_is_warm`); the first records his want met.
 - Both are saved in `wants_met` (want id -> minute; unknown ids are dropped on load). Test: `craft_wants_smoke`.
 - **Context (2026-12-01).** `wants_met_for(id)` turns the met wants (Fen's frog, Pebble's stone, Tobias's crossing and bloom, Juni's fox, Posy's winter flower, Wren's quilt, Hazel's stories) into phrases; the perception entry carries them as `wants_met`, the thought request keeps them (`brain.gd`), and the chooser's state paragraph says "Wishes already come true: ...". Alder's `post_round` reaches both the same way.
+
+## Fen left alone, Posy taken seriously (2026-12-01, overnight run)
+
+- **Fen's fear** of being left at the post office overnight: after dark (darkness 0.35+), while Fen is within 80 px of the Quill house and Alder is more than 350 px from it (`left_alone_at_night`), Fen's unease rises by a net 0.25 a minute (0.55 against the 0.3 calm easing at home). It only feeds the unease moodlet; nothing makes Alder come home.
+- **Posy's want** to be taken seriously by Grum: once her winter flower has bloomed (6 tendings), the first talk between Posy and Grum (either starts it) records "Grum listened to Posy ... she is to be taken seriously." (`wants_met["posy.taken_seriously"]`, saved, in her `wants_met` context).
+- Test: `fen_posy_wants_smoke`.
