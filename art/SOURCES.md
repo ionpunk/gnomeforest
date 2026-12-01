@@ -120,3 +120,8 @@ The selected sprites were inspected at native 64 × 64 and in `.development/gnom
 ## Root-fall commons props (2026-11-30)
 
 `art/props/commons/<kind>/`: Kevin's picks from four `SpriteGenerator/spritegen.cmd` batches (prompts in `.development/commons/run_props.ps1`, batch records in `.development/sprite-generator/`): terrace `batch-lycods5m-01` (160 × 64), benches `batch-o6t394j6-08`, `-11`, `-12` (64 × 32), rain shelter `batch-uubmlv1x-06` (64 × 64), jar-lanterns `batch-u2hye_7_-01`, `-08`, `-10`, `-12` (32 × 32, about gnome height, set on the ground; Kevin asked for smaller ones than the first 32 × 64 batch `batch-8iwyzk5d`, and let me pick). Prepared by spritegen only (colour key, whole-image downsample, edge cleanup); nothing enlarged.
+
+## Inventory items (2026-11-30)
+
+`art/items/hand_lantern/`: 16 × 16 hand-lantern art (carryable items are 16 × 16, Kevin 2026-11-30) from `SpriteGenerator/spritegen.cmd` batch `batch-5_m0sg6g` (prompt in `.development/commons/run_hand_lanterns.ps1`). `batch-5_m0sg6g-02.png` is the pick and `-11` the alternate; the other ten kept background or came out muddy. Prepared by spritegen only; nothing enlarged.
+
