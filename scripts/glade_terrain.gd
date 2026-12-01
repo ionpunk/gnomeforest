@@ -196,6 +196,23 @@ const PASTURE_TRAIL := [
 	Vector2i(3, -4), Vector2i(4, -4), Vector2i(5, -4), Vector2i(6, -4), Vector2i(6, -3), Vector2i(6, -2),
 	Vector2i(6, -1), Vector2i(6, 0), Vector2i(7, 0), Vector2i(8, 0),
 ]
+# Every walking route as [cells, minor]. Minor routes are the less travelled spurs into the regions:
+# drawn thinner and more blended into the forest (tools/forest_floor/bake_paths.gd, Kevin 2026-11-30).
+static func path_routes() -> Array:
+	var routes: Array = []
+	for route: Array in TRAILS:
+		routes.append([route, false])
+	routes.append([EAST_TRAIL, false])
+	for route: Array in EXTRA_TRAILS:
+		routes.append([route, route != POND_TRAIL])
+	for route: Array in VILLAGE.lane_routes():
+		# Lanternfold's lanes are busy; the meadow-habitat lanes outside it are quiet spurs.
+		var in_village := false
+		for cell: Vector2i in route:
+			in_village = in_village or LANTERNFOLD_BOUNDS.has_point(cell)
+		routes.append([route, not in_village])
+	return routes
+
 const DEEP_FOREST_BOUNDS := Rect2i(-15, 1, 9, 8)
 const REGIONS := [
 	{"id":"lanternfold", "name":"Lanternfold", "bounds":LANTERNFOLD_BOUNDS, "color":Color("#c98f4a"),
@@ -274,6 +291,8 @@ const LOCAL_TREES := {
 	Vector2i(8, -2): Vector2i(6, 0),
 	Vector2i(13, -4): Vector2i(12, 0),
 	Vector2i(15, 2): Vector2i(9, 0),
+	# Kevin 2026-11-30: the last code-drawn veteran (by the old home clearing) becomes a generated redwood.
+	Vector2i(-2, 1): Vector2i(6, 0),
 	Vector2i(0, 8): Vector2i(3, 0),
 	Vector2i(8, 9): Vector2i(6, 0),
 	Vector2i(15, 8): Vector2i(0, 0),
@@ -374,6 +393,7 @@ func _ready() -> void:
 	_paint_berry_thicket_ground()
 	_paint_rocky_ridge_ground()
 	_paint_moonlit_clearing_ground()
+	_add_forest_floor_ground()
 	var trails := _add_layer("Trails")
 	var brook := _add_layer("Brook")
 	var all_trails: Array = TRAILS.duplicate()
@@ -381,6 +401,9 @@ func _ready() -> void:
 	all_trails.append_array(EXTRA_TRAILS)
 	all_trails.append_array(VILLAGE.lane_routes())
 	_paint_routes(trails, all_trails, 1)
+	# The tiles stay as the logical route map; the visible paths are the baked smooth ones.
+	if _add_forest_paths():
+		trails.visible = false
 	# The Brook layer is logical only: the cells mostly covered by river water, so scenery keeps
 	# off them. The water itself is drawn by the baked water layer (glade_water.gd).
 	_paint_brook_cells(brook)
@@ -1176,6 +1199,42 @@ func _clear_seasonal_accent_at(world_position: Vector2) -> void:
 			and floor_details.get_cell_atlas_coords(cell) == seasonal_accent_atlas:
 		floor_details.erase_cell(cell)
 	seasonal_accent_cells.erase(cell)
+
+# Forest floor everywhere (Kevin 2026-11-30): one baked texture over the grass and region grounds,
+# under the trails (tools/forest_floor/bake_floor.gd). It is transparent where grass stays (the
+# pasture, Dewmeadow, the Flower Opening) and over Rocky Ridge's stony ground.
+const FOREST_FLOOR_TEXTURE := "res://art/ground/forest_floor.png"
+var forest_floor_ground: Sprite2D
+
+func _add_forest_floor_ground() -> void:
+	var texture := GladeVillage.load_texture_file(FOREST_FLOOR_TEXTURE)
+	if texture == null:
+		return
+	forest_floor_ground = Sprite2D.new()
+	forest_floor_ground.name = "ForestFloorGround"
+	forest_floor_ground.texture = texture
+	forest_floor_ground.centered = false
+	forest_floor_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	forest_floor_ground.position = WORLD_BOUNDS.position
+	add_child(forest_floor_ground)
+
+# Smooth code-drawn paths (Kevin 2026-11-30), baked by tools/forest_floor/bake_paths.gd from
+# path_routes(): main routes wide packed earth, minor spurs thin and blended into the forest.
+const FOREST_PATHS_TEXTURE := "res://art/ground/forest_paths.png"
+var forest_paths: Sprite2D
+
+func _add_forest_paths() -> bool:
+	var texture := GladeVillage.load_texture_file(FOREST_PATHS_TEXTURE)
+	if texture == null:
+		return false
+	forest_paths = Sprite2D.new()
+	forest_paths.name = "ForestPaths"
+	forest_paths.texture = texture
+	forest_paths.centered = false
+	forest_paths.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	forest_paths.position = WORLD_BOUNDS.position
+	add_child(forest_paths)
+	return true
 
 # The homestead gardens: placeholder tilled-soil rectangles under the shared crop tiles.
 # Intended reskin: proper self-contained garden-plot art per homestead (see TODO.md).

@@ -23,6 +23,7 @@ Far-future ideas (including in-game resident memory) go in the Far future sectio
 - [Design brief](../BRIEF.md): game intent, setting, and art direction.
 - [TODO.md](../../TODO.md) holds open bug reports and game changes; git history holds what was done.
 - [Architecture map](architecture.md): current ownership of the main runtime systems.
+- [Forest floor](forest-floor.md): the baked floor texture, code-drawn decals, kept grass and stone areas, and the failed 16 x 16 generated decals.
 - [Resident inventory contract](resident-inventory.md): item definitions, slots, use validation, persistence, and the GNOME-97 boundary.
 - [Goal ledger](goal-ledger.md): data-driven goals and actions, schema, shortlist scaling, step validation, trait bias proposal, integration point.
 - [Villager crafts](villager-crafts.md): Wren's quilt, Alder's story pages, Pebble's warm stones; owner-only actions with saved counts as model context.

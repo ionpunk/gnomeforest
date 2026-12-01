@@ -129,3 +129,8 @@ The selected sprites were inspected at native 64 × 64 and in `.development/gnom
 
 `art/crops/winter_kale/stage_1.png` (16 × 16, `batch-n3egl6zd-04`), `stage_2.png` (24 × 24, `batch-0qvhcgxp-07`) and `stage_3.png` (32 × 32, `batch-sgu8rslc-05`), `stage_3b.png` (32 × 32, `batch-sgu8rslc-02`, Kevin: ripe beds alternate 05 and 02): three `SpriteGenerator/spritegen.cmd` batches of eight (prompts in `.development/kale/run_kale.ps1`), picked as one plant growing. Prepared by spritegen only; nothing enlarged.
 
+## Forest floor (2026-11-30)
+
+`art/ground/forest_floor.png` (2304 × 1344) is baked by `tools/forest_floor/bake_floor.gd` from a code-drawn base. Decals in `art/ground/floor_decals/` (bake inputs, ignored by Godot): leaves, moss, needles and pebbles drawn by `tools/forest_floor/draw_decals.py` (original, 16 × 16), and twigs from a `SpriteGenerator/spritegen.cmd` batch (32 × 16, picks 01, 02, 04, 05, 08; prompt in `.development/forest-floor/run_decals.ps1`). Nothing enlarged. See [forest-floor.md](../docs/knowledge/forest-floor.md).
+
+`art/ground/forest_paths.png` (2304 × 1344): code-drawn walking paths baked by `tools/forest_floor/bake_paths.gd` (original; see [forest-floor.md](../docs/knowledge/forest-floor.md#paths-kevin-2026-11-30)).
