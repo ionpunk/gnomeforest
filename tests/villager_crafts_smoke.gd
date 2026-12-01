@@ -30,16 +30,18 @@ func _run() -> void:
 	wren.hunger = 80.0
 	check(not world._can_do(wren, "stitch_quilt"), "a very hungry villager does not settle to a craft")
 	wren.hunger = 10.0
-	check(world._habitat_target(wren, "stitch_quilt") == VillagerCast.home(wren.id),
-		"Wren stitches at her own home")
+	check(world._habitat_target(wren, "stitch_quilt") == "" and WORLD.ACTIONS.stitch_quilt[0] == "dye_yard",
+		"Wren stitches at the quilt frame in the dye yard")
+	check(world._habitat_target(alder, "write_story") == VillagerCast.home(alder.id),
+		"Alder writes at his own home")
 
-	# Arriving at home finishes a square.
-	wren.spot = WORLD.LANDMARKS[VillagerCast.home(wren.id)]
+	# Arriving at the quilt frame finishes a square.
+	wren.spot = WORLD.LANDMARKS.dye_yard
 	wren.trail.clear()
 	wren.intent = "stitch_quilt"
 	world._arrive(wren)
 	check(world.craft_count("stitch_quilt") == 1 and str(world.events[0].text).contains("square 1"),
-		"finishing at home stitches the first square (%s)" % str(world.events[0].text))
+		"finishing at the quilt frame stitches the first square (%s)" % str(world.events[0].text))
 	# Away from the place nothing is made.
 	alder.spot = WORLD.LANDMARKS[VillagerCast.home(alder.id)] + Vector2(400, 0)
 	alder.trail.clear()

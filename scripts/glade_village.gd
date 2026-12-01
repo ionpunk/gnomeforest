@@ -29,6 +29,8 @@ class VillageProp extends Node2D:
 	var texture: Texture2D
 	# True once the prop stands in the world's y-sorted branch with the residents.
 	var foreground := false
+	# Jar-lantern posts carry a light that glows on nights a villager lit them.
+	var glow: PointLight2D
 
 	func _draw() -> void:
 		if texture != null:
@@ -247,6 +249,16 @@ func _ready() -> void:
 		prop.position = Vector2(origin * TILE) + Vector2(prop.footprint_size.x * 0.5, prop.footprint_size.y)
 		add_child(prop)
 		props.append(prop)
+		if is_lane_lantern(prop.sprite_id):
+			prop.glow = PointLight2D.new()
+			prop.glow.name = "Glow"
+			prop.glow.color = RootfallCommons.LANTERN_COLOR
+			prop.glow.energy = 0.0
+			prop.glow.texture = RootfallCommons._glow_texture()
+			prop.glow.texture_scale = 2.4
+			prop.glow.position = Vector2(0, -prop.sprite_size.y * 0.75)
+			prop.glow.visible = false
+			prop.add_child(prop.glow)
 
 # ---- Right-click candidate chooser ----
 
@@ -262,6 +274,34 @@ func prop_at(world_point: Vector2) -> VillageProp:
 			if best == null or prop.global_position.y > best.global_position.y:
 				best = prop
 	return best
+
+# ---- Lane jar-lanterns (2026-12-01) ----
+# The jar-lantern posts along the homestead lanes stay dark unless a villager carrying a hand lantern
+# lights them after dusk (World "light_lane_lantern"); the world passes which ones are lit tonight.
+
+static func is_lane_lantern(sprite_id: String) -> bool:
+	return sprite_id.begins_with("jar_lantern_post")
+
+# Placement name -> foot point (bottom centre of the footprint) of every lane jar-lantern post.
+static func lane_lantern_feet() -> Dictionary:
+	var out := {}
+	var sprites: Dictionary = data().get("sprites", {})
+	for placement: Dictionary in data().get("placements", []):
+		if not is_lane_lantern(str(placement.sprite)):
+			continue
+		var entry: Dictionary = sprites[placement.sprite]
+		var footprint := Vector2(int(entry.footprint[0]), int(entry.footprint[1])) * TILE
+		out[str(placement.name)] = Vector2(cell_of(placement.cell) * TILE) + Vector2(footprint.x * 0.5, footprint.y)
+	return out
+
+func set_lane_lanterns(lit: Dictionary, darkness: float) -> void:
+	var glow := clampf((darkness - 0.35) / 0.4, 0.0, 1.0)
+	for prop in props:
+		if prop.glow == null:
+			continue
+		var on := bool(lit.get(prop.prop_name, false)) and glow > 0.0
+		prop.glow.visible = on
+		prop.glow.energy = RootfallCommons.LANTERN_ENERGY * glow if on else 0.0
 
 func refresh_sprite(sprite_id: String) -> void:
 	var texture := texture_for(sprite_id)

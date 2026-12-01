@@ -5,8 +5,8 @@
   "actions": [
     {
       "id": "wren.stitch_square",
-      "label": "Stitch a quilt square",
-      "place": "den",
+      "label": "Stitch a square on the quilt frame",
+      "place": "dye_yard",
       "minutes": 40,
       "legacy_action": "stitch_quilt"
     }
@@ -48,7 +48,7 @@
       "id": "wren.stitch_a_square",
       "label": "Stitch a square of the quilt",
       "category": "personal",
-      "description": "Sit at home and stitch the next square of the Quilt of the Year, one for every villager and a blank one for whoever the forest has not met yet.",
+      "description": "Sit at the quilt frame in the dye yard and stitch the next square of the Quilt of the Year, one for every villager and a blank one for whoever the forest has not met yet.",
       "tags": [
         "craft",
         "home"

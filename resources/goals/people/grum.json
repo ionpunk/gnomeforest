@@ -15,8 +15,8 @@
     },
     {
       "id": "grum.sort_samples",
-      "label": "Label ridge sample stones at home",
-      "place": "den",
+      "label": "Label ridge sample stones in the stone yard",
+      "place": "stone_yard",
       "minutes": 30,
       "legacy_action": "sort_samples"
     }

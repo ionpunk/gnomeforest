@@ -32,7 +32,7 @@ Active window (fatigue accrues fast inside it): diurnal 06:00-21:00, nocturnal 1
 | fatigue | any minute spent settled (path finished, activity not over) in `rest`, `den`, `marsh_rest`, `pond_rest`, `sleep`, `sleeping`: -0.35 per minute. A 75-85 minute rest recovers about 26-30. |
 | social | a shared visit at the meeting stump (`_check_social`): -45 for each present resident |
 | wanderlust | starting a trip resets the clock (existing behaviour) |
-| thirst | **nothing.** There is no drink action, so thirst only rises and saturates at 100 after about 33 hours. The rate is kept low so residents are not parched all the time, but it will saturate. See questions. |
+| thirst | `drink` (2026-12-01): offered to every resident but the fish once thirst reaches 35; routed to the nearest reachable water (`DRINK_PLACES`: brook, pond shore, old ferry dock, Lanternfold well, Burrowes rain barrel), 6 minutes, thirst -70. Ledger: `core.drink_water` / `core.quench_thirst` (gnomes). The place is a target override, like the den. Test: `drink_smoke`. |
 
 ## Big Five traits (proposal for Kevin to tune)
 
@@ -101,7 +101,7 @@ a real shelter or fire signal should replace it when those exist.
 
 ## Open questions for Kevin
 
-- Thirst has no drink action. Add one (pond or brook, a few minutes, -60), or accept that thirst saturates?
+- ~~Thirst has no drink action.~~ Answered by the overnight run 2026-12-01 (small, reversible call): a drink action at the nearest water, -70. Kevin may tune the threshold or relief.
 - Should extraversion scale the social decay (an extravert lonelier sooner)? Left out so the table stays the only source.
 - Are the species rates right in spirit, and are a 5 hour fatigue recovery and a 15 hour active day too fast or slow?
 - Resting recovery applies to the existing rest intents only. Should "Resting among the western pines" count?

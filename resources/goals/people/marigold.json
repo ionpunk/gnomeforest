@@ -5,8 +5,8 @@
   "actions": [
     {
       "id": "marigold.dry_remedy",
-      "label": "Dry herbs into a remedy at home",
-      "place": "den",
+      "label": "Dry herbs into a remedy in the drying shed",
+      "place": "physic_garden",
       "minutes": 30,
       "legacy_action": "dry_remedy"
     }

@@ -49,3 +49,7 @@ The `commons` landmark is the terrace centre. Gnomes (villagers get them in `VIL
 
 Saved as `last_commons_gathering`, `commons_lanterns_night` and `last_terrace_tidy_day`. Test: `commons_actions_smoke`.
 
+
+## Lane jar-lanterns (2026-12-01, overnight run)
+
+The six `jar_lantern_post_*` placements are lit like the commons jars: never automatically. A gnome carrying a hand lantern is offered `light_lane_lantern` after dusk (darkness 0.35) while an unlit post is reachable; the world routes them to a walkable cell within 40 px of the nearest unlit post (`_lane_lantern_cell`, searched outward from the post's foot, cached per post, needs a path from the glade) and lights it for that noon-to-noon night (`lane_lanterns_lit`, placement name -> `commons_night`, saved). `GladeVillage` gives each post prop a `PointLight2D` (`glow`, commons lantern colour and energy) that `set_lane_lanterns(lit, darkness)` switches from `_refresh_decor`. The event names the nearest homestead door. `jar_lantern_post_2@45,-4` stands in the forest with no reachable cell, so nobody can light it (from the first village layout; move it in `build_village_manifest.py` if it should be lit). Test: `lane_lanterns_smoke`.

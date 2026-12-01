@@ -16,6 +16,10 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 - [ ] **Rootfall commons, not a village** (Kevin 2026-11-28). No central village: homesteads stay dispersed. The redwood root-fall becomes a communal gathering area: a stone terrace for socialising, seating, a rain shelter, jar-lanterns lit after dusk (keep the lantern theme). Very large gnarly, mossy root-fall art at a scale that shows how small the gnomes are and how big the forest is (generate at final size; never enlarge pixels). Setting text in [characters.md](docs/characters.md) and [VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md) updated 2026-11-30; Kevin 2026-11-30: the commons goes at the old clearing by the meeting stump (the stump landmark becomes the commons). **2026-11-30:** root-fall art in game: Kevin picked candidate 02 of the second spritegen round (a mossy redwood root plate, 192 x 128); it stands at the north edge of the old clearing (tiles -3..2, -3..0) as the fallen veteran tree that stood there (Kevin), scenery cleared, lower half solid, right-click to switch candidates (`art/props/rootfall/`, `rootfall_commons_smoke`). Kevin then added three redrawn from reference photos (`ref-P1-s1`, `ref-P1-s2`, `ref-P7-s1`) to the pool; a fourth (P13, a fallen log) was re-rendered at 2:1 and joined the log pool. **2026-11-30:** commons props in game (Kevin's picks): flagstone terrace between the root-fall and the meeting stump, two log benches, a rain shelter at its east end and three jar-lanterns on the ground that light after dusk; each its own sprite, right-click to switch or rework (`commons_props_smoke`). **2026-11-30:** `commons` landmark and three actions (Kevin's picks): sit together on a bench (with the companion pick), light the jar-lanterns at dusk (they stay dark unless someone does), sweep the terrace (`commons_actions_smoke`). Still open: a rain shelter big enough for a gathering of many residents (Kevin: needs brainstorming).
 
+### Overnight additions (2026-12-01, chosen by the overnight run; small calls Kevin can change)
+
+- [ ] **Bake and share bread.** The Burrowes bakehouse turns gathered food into loaves that a villager carries to the commons, where anyone hungry may take one. Needs a 16 x 16 loaf item sprite (spritegen once the GPU is free).
+
 ### Residents and UI
 
 ### Inference
@@ -34,6 +38,13 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-12-01 Tobias's crossing (overnight): once the old punt is mended he may pole it across the brook and back once a day, with anyone waiting at the dock aboard (`punt_crossing_smoke`). The punt sprite does not move yet.
+- [x] 2026-12-01 Lane jar-lanterns (overnight): the jar-lantern posts on the homestead lanes glow only on nights a villager carrying a hand lantern walks over and lights them (`lane_lanterns_smoke`). The post at (45,-4) is in the forest and cannot be reached.
+- [x] 2026-12-01 Story evenings (overnight): after dusk Hazel may tell one story a night at the story ring; villagers who come while she tells it hear it and grow closer to her (`story_evening_smoke`).
+- [x] 2026-12-01 Children's playground (overnight): Pebble, Fen, Posy and Juni can play at the Underhill playground by day; children there together play together, growing their bonds (`playground_smoke`).
+- [x] 2026-12-01 Alder's post round (overnight): Alder may collect letters left at the letter post for other villagers and carry each to its addressee's door, where they read it at home; uncollected notes still read at the post (`post_round_smoke`).
+- [x] 2026-12-01 Drinking (overnight; thirst used to only rise): a thirsty resident walks to the nearest water (brook, pond shore, ferry dock, Lanternfold well, Burrowes rain barrel) and drinks; ledger goal `core.quench_thirst` (`drink_smoke`).
+- [x] 2026-12-01 Workplace crafts (overnight): Grum labels samples in his stone yard, Marigold dries remedies in the drying shed, Hazel writes at the story ring and Wren stitches at the quilt frame in the dye yard, instead of indoors.
 - [x] 2026-11-30 Smooth organic paths: the tile trails are replaced by baked code-drawn paths that curve and wander; busy routes are wide packed earth, quiet spurs thin worn lines blended into the forest (`forest_floor_smoke`). The last code-drawn veteran tree, by the old home clearing, is now a generated tree.
 - [x] 2026-11-30 Forest floor everywhere: a baked code-drawn floor of soil, moss and leaf litter with scattered leaves, moss cushions, needles, pebbles and twigs replaces the grass across the map; grass stays in the pasture, Dewmeadow and the Flower Opening, Rocky Ridge keeps its stone, with organic edges (`forest_floor_smoke`, [notes](docs/knowledge/forest-floor.md)).
 - [x] 2026-11-30 Kale harvest: ripe kale beds alternate two full-grown looks, and a harvested kale breaks into four small kales (16 x 16 item, stacks to 9) that a hungry resident eats at home (`winter_garden_smoke`).

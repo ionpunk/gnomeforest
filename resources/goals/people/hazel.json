@@ -5,8 +5,8 @@
   "actions": [
     {
       "id": "hazel.write_story",
-      "label": "Write in the story book at home",
-      "place": "den",
+      "label": "Write in the story book at the story ring",
+      "place": "story_ring",
       "minutes": 35,
       "legacy_action": "write_down_story"
     }

@@ -4,17 +4,18 @@ All ten villagers have a personal craft (Posy and Tobias added later on 2026-11-
 
 | Villager | Action | Place | Count | End | Ledger goal |
 |---|---|---|---|---|---|
-| Wren | `stitch_quilt` (40 min) | her home | `quilt_squares` | 11 squares (one per villager plus the blank square from her secret) | `wren.stitch_a_square` |
+| Wren | `stitch_quilt` (40 min) | the quilt frame in the dye yard (`dye_yard`) | `quilt_squares` | 11 squares (one per villager plus the blank square from her secret) | `wren.stitch_a_square` |
 | Alder | `write_story` (30 min) | his home | `story_pages` | none | `alder.write_a_story` |
 | Pebble | `find_stone` (25 min) | the fern trail | `warm_stones` | none | `pebble.find_warm_stone` |
 | Posy | `tend_winter_flower` (25 min, winter only) | the Burrowes garden | `winter_flower` | 6 tendings, then it blooms | `posy.plant_a_winter_flower` |
 | Tobias | `mend_punt` (35 min) | the old ferry dock (new landmark `ferry_dock`) | `punt_planks` | 8 planks, then it floats | `tobias.mend_the_punt` |
-| Grum | `sort_samples` (30 min) | his home | `sample_stones` | none | `grum.label_sample_stones` |
+| Grum | `sort_samples` (30 min) | his stone yard (`stone_yard`) | `sample_stones` | none | `grum.label_sample_stones` |
 | Fen | `tally_frogs` (25 min) | the brook | `frog_tally` | none | `fen.keep_the_frog_tally` |
-| Hazel | `write_down_story` (35 min) | her home | `stories_written` | none | `hazel.write_down_a_story` |
-| Marigold | `dry_remedy` (30 min) | her home | `remedies` | none | `marigold.make_a_remedy` |
+| Hazel | `write_down_story` (35 min) | the story ring (`story_ring`) | `stories_written` | none | `hazel.write_down_a_story` |
+| Marigold | `dry_remedy` (30 min) | the drying shed (`physic_garden`) | `remedies` | none | `marigold.make_a_remedy` |
 | Juni | `sew_doll_clothes` (30 min) | her home | `doll_outfits` | none | `juni.sew_for_the_doll` |
 
+- **Workplaces (2026-12-01).** Four crafts moved out of the house to the yard their trade belongs to, using the manifest landmarks of each homestead (`stone_yard`, `physic_garden`, `story_ring`, `dye_yard`, now also in `World.LANDMARKS` and the thought names). A craft whose place is not `den` routes straight to its landmark; the ledger actions carry the same place. Alder, Juni and Tobias's lantern still work at home.
 - Code: `VILLAGER_CRAFTS` and `craft_count()` in `world.gd`; `_can_do` allows a craft for its owner while hunger is under 65 and the craft is not finished. No time-of-day gate (schedules were removed on purpose). Arrival within 48 px of the place adds one, records an event ("Wren stitched square 3 of the Quilt of the Year.") and adds tending contentment. Elsewhere nothing is made.
 - Context: the owner's perception entry carries `craft {name, progress, finished}`; the thought prompt keeps it in both prompt forms, and the chooser's state paragraph adds "Own craft: <name>, <progress>.". The goal context has the fact `craft.unfinished`.
 - A craft may name `seasons` (Posy's flower: winter only) and a `finish` event recorded when the count reaches its end.
@@ -38,3 +39,19 @@ Kevin's call: one option per person, so the fast chooser can pick who. `ACTIONS`
 ## Hand lanterns (Kevin 2026-11-30)
 
 `hand_lantern` is an inventory item (`resources/items/hand_lantern.tres`, max 2; its art is 16 x 16 like every carryable item). Tobias alone has `make_hand_lantern` (at his home, routed like a home craft through `_habitat_target`), offered while he can carry another and someone still needs one (`_hand_lantern_wanted`: he has none, or a villager has none). He keeps one; when he talks with a villager who has none (either side starts the talk), `_arrive_talk` hands over a spare (`_hand_over_lantern`). `lantern_lit_for(actor)` is true for a carrier who is awake while darkness is at least 0.35: the resident shows a warm `PointLight2D` (`set_lantern_light`), `NeedsTraits.advance_felt(..., lantern)` stops night-away unease from rising, and `night_walk` (to the fern trail, eases boredom) is offered only then. Test: `hand_lantern_smoke`. Awake carriers show the lantern sprite at their side (`GladeResident.set_carrying_lantern`, `UniqueArt.item_texture("hand_lantern")` from `art/items/hand_lantern/`; right-click a carried lantern to switch every carrier's look): 9 px to the side they face, 6 px up from the origin, behind the body when facing up, with the lantern light on it.
+
+## Alder's post round (2026-12-01, overnight run)
+
+Alder's bio: post-keeper who fears misdelivered post. Two actions only he is offered: `collect_post` (at the letter post; takes up to `POST_BAG_LIMIT` 4 unread notes addressed to other villagers, marking them `carried`) and `deliver_post` (routed through `_habitat_target` to the nearest addressee's door among the letters he carries; on arrival the letters for that door become `delivered`). A carried note cannot be read; a delivered one is read at the addressee's home (`_readable_note`, `_read_place`; `read` routes home), and the event says "read your note at home". Notes nobody collects stay readable at the post exactly as before, so the visitor flow is unchanged. Alder's context gets `post_round {waiting_at_post, in_bag, next_door}`. The flags live in the saved note dictionaries. The post-flag landmark shows only while a note still waits at the post (`_note_waiting_at_post`). Test: `post_round_smoke`.
+
+## Underhill playground (2026-12-01, overnight run)
+
+`play_playground` (30 min, landmark `playground` at the manifest's playground cell by the swing and sandbox) is in the four children's extra actions (`PLAYGROUND_CHILDREN`: Pebble, Fen, Posy, Juni), offered while awake, between 7 and 19 and with hunger under 60. Arrival eases boredom by 30 and adds a little contentment. A child who arrives while others are still playing there (within 64 px, `_check_playground_company`) plays with them: each pair's bond grows and everyone's loneliness eases ("Juni and Posy played together at the Underhill playground."); alone it is "played on the swing". No cooldown is saved. Test: `playground_smoke`.
+
+## Story evenings (2026-12-01, overnight run)
+
+Hazel (`STORYTELLER`) may `tell_story` (45 min) at the `story_ring` after dusk (darkness at least 0.35), once per night (`story_night`, saved, same noon-to-noon night as the commons lanterns). While she is on her way or telling it, every other awake gnome under 70 hunger is offered `hear_story` (40 min). A listener who arrives while she is still at the ring within her time (`_story_teller_at_ring`) grows their bond with her, eases loneliness (Hazel's a little too), loses some boredom and gains contentment; the event reads "Fen sat at the story ring and heard Hazel's story." Arriving after she left gives "Nobody was telling a story". The story itself is not written: the thought writer may say what it was about. Test: `story_evening_smoke`.
+
+## Tobias poles the mended punt (2026-12-01, overnight run)
+
+Tobias's want is "to cross the brook once more in a boat". Once `mend_punt` reaches its 8 planks he is offered `pole_the_punt` (40 min at the `ferry_dock`), by daylight 8 to 18, once a day (`last_punt_day`, saved). It gives him a large contentment gain and eases boredom. A gnome standing still within 64 px of the dock when he arrives rides along: their bond grows ("Tobias poled the old punt across the brook and back, with Hazel aboard."). The punt prop does not move yet. Test: `punt_crossing_smoke`.

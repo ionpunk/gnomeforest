@@ -19,6 +19,27 @@ const WANDERLUST_HOME_TARGETS := {
 }
 # Alder keeps the letter post; notes with no recipient (older saves) are his.
 const POST_KEEPER := "alder"
+# Alder's post round (2026-12-01): he may collect notes left for other villagers at the letter post
+# ("carried") and take each to its addressee's door ("delivered"), where they read it at home.
+# A note nobody collects stays readable at the post, as before.
+const POST_BAG_LIMIT := 4
+# The Underhill playground (2026-12-01): the four children may play there by day. Children playing
+# within PLAY_GATHER_RADIUS of each other play together: bonds grow and loneliness eases.
+const PLAYGROUND_CHILDREN := ["pebble", "fen", "posy", "juni"]
+const PLAY_GATHER_RADIUS := 64.0
+const PLAY_HUNGER_LIMIT := 60.0
+# Story evenings (2026-12-01): after dusk Hazel may tell a story at the story ring, once a night.
+# While she is telling it, other villagers are offered "hear_story"; arriving in time to sit within
+# STORY_RADIUS eases loneliness and grows the bond with Hazel.
+const STORYTELLER := "hazel"
+const STORY_RADIUS := 64.0
+const STORY_DARKNESS := 0.35
+# Lane jar-lanterns (2026-12-01): the jar-lantern posts on the homestead lanes stay dark unless a
+# villager carrying a lit hand lantern walks to one after dusk and lights it; it burns until noon.
+const LANE_LANTERN_REACH := 40.0
+# Tobias's want, once the punt is mended (2026-12-01): he may pole it across the brook and back,
+# once a day by daylight. A villager waiting at the ferry dock rides along.
+const PUNT_RIDER_RADIUS := 64.0
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -92,14 +113,28 @@ const LANDMARKS := {
 	"mossback_garden": Vector2(1200, 112),
 	"cobblestitch_garden": Vector2(1648, 496),
 	"underhill_garden": Vector2(1520, 784),
-	"burrowes_garden": Vector2(-272, 848)
+	"burrowes_garden": Vector2(-272, 848),
+	# Homestead workplaces (manifest landmarks, 2026-12-01): crafts happen in the yard where the
+	# work belongs instead of indoors.
+	"stone_yard": Vector2(624, -240),
+	"physic_garden": Vector2(-368, 848),
+	"story_ring": Vector2(1648, 624),
+	"dye_yard": Vector2(1712, 432),
+	"playground": Vector2(1424, 688),
+	# Drinking water (2026-12-01): the Lanternfold well and the Burrowes rain barrel join the brook,
+	# the pond shore and the old ferry dock as places to drink.
+	"well": Vector2(1520, 144),
+	"burrowes_rain_barrel": Vector2(-236, 732)
 }
 const THOUGHT_LANDMARK_NAMES := {
 	"home": "old clearing", "garden": "garden", "berries": "berry patch",
 	"clover": "clover bank", "stump": "meeting stump", "post": "letter post",
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
-	"pond_shore": "pond shore", "ferry_dock": "old ferry dock", "pasture": "short-grass pasture",
+	"pond_shore": "pond shore", "ferry_dock": "old ferry dock",
+	"stone_yard": "Ashbark stone yard", "physic_garden": "Burrowes physic garden and drying shed",
+	"story_ring": "story ring of stump seats", "playground": "Underhill playground",
+	"well": "Lanternfold well", "burrowes_rain_barrel": "Burrowes rain barrel", "dye_yard": "Cobblestitch dye yard and quilt frame", "pasture": "short-grass pasture",
 	"commons": "root-fall commons",
 	"pasture_shelter": "pasture corner", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
@@ -123,10 +158,10 @@ const THOUGHT_LANDMARK_NAMES := {
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
 const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_samples"],
-	"marigold": ["sort_seeds", "dry_remedy"], "fen": ["tally_frogs"], "hazel": ["write_down_story"],
-	"juni": ["sew_doll_clothes"],
-	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"],
-	"posy": ["tend_winter_flower"], "tobias": ["mend_punt", "make_hand_lantern"]}
+	"marigold": ["sort_seeds", "dry_remedy"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
+	"juni": ["sew_doll_clothes", "play_playground"],
+	"wren": ["stitch_quilt"], "alder": ["write_story", "collect_post", "deliver_post"], "pebble": ["find_stone", "play_playground"],
+	"posy": ["tend_winter_flower", "play_playground"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
 # to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
 # the model; nothing here decides when a villager crafts.
@@ -167,7 +202,13 @@ const TALK_OFFER_LIMIT := 3
 const TALK_HUNGER_LIMIT := 70.0
 const TALK_MINUTES := 20
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest",
-	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk", "eat_winter_kale"]
+	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk", "eat_winter_kale", "drink", "hear_story",
+	"light_lane_lantern"]
+# Drinking (2026-12-01; thirst used to rise with no way down). Offered to any resident but the fish
+# once thirst passes DRINK_THIRST_MIN; the place is the nearest reachable water source.
+const DRINK_PLACES := ["brook", "pond_shore", "ferry_dock", "well", "burrowes_rain_barrel"]
+const DRINK_THIRST_MIN := 35.0
+const DRINK_RELIEF := 70.0
 # Hand lanterns (Kevin 2026-11-30): Tobias makes them and hands spares to villagers he talks with.
 # A carried lantern glows after dusk, eases unease away from home and opens a lantern-lit night walk.
 const HAND_LANTERN := "hand_lantern"
@@ -189,6 +230,14 @@ const ACTIONS := {
 	"talk_posy": ["villager", "Talking with Posy", 20],
 	"talk_juni": ["villager", "Talking with Juni", 20],
 	"rest": ["home", "Resting in the old clearing", 85],
+	"drink": ["brook", "Drinking water", 6],
+	"play_playground": ["playground", "Playing at the Underhill playground", 30],
+	"tell_story": ["story_ring", "Telling a story at the story ring", 45],
+	"light_lane_lantern": ["lane_lantern", "Lighting a jar-lantern post on the lane", 6],
+	"pole_the_punt": ["ferry_dock", "Poling the mended punt across the brook and back", 40],
+	"hear_story": ["story_ring", "Sitting at the story ring to hear Hazel's story", 40],
+	"collect_post": ["post", "Collecting letters from the letter post for the round", 10],
+	"deliver_post": ["villager", "Delivering a letter to a neighbour's door", 8],
 	"garden": ["garden", "Tending the garden", 23],
 	"sort_seeds": ["garden", "Sorting garden seeds", 20],
 	"harvest": ["garden", "Harvesting a carrot", 17],
@@ -221,15 +270,15 @@ const ACTIONS := {
 	"spread_seeds": ["flower_opening", "Spreading seeds in the Flower Opening", 20],
 	"mine_work": ["mine", "Quarrying stone at the Rocky Ridge mine", 24],
 	"lay_ridge_stone": ["stump", "Laying ridge stone along the forest path", 18],
-	"stitch_quilt": ["den", "Stitching a square for the Quilt of the Year", 40],
+	"stitch_quilt": ["dye_yard", "Stitching a square on the Quilt of the Year frame", 40],
 	"write_story": ["den", "Writing a story at home", 30],
 	"find_stone": ["fern", "Looking for smooth warm stones along the fern trail", 25],
 	"tend_winter_flower": ["burrowes_garden", "Tending the winter flower in its pot", 25],
 	"mend_punt": ["ferry_dock", "Mending the old ferry punt", 35],
-	"sort_samples": ["den", "Labelling ridge sample stones for the drawers", 30],
+	"sort_samples": ["stone_yard", "Labelling ridge sample stones in the stone yard", 30],
 	"tally_frogs": ["brook", "Measuring frogs against his hat at the brook", 25],
-	"write_down_story": ["den", "Writing a story into the story book", 35],
-	"dry_remedy": ["den", "Drying herbs into a remedy", 30],
+	"write_down_story": ["story_ring", "Writing a story into the story book at the story ring", 35],
+	"dry_remedy": ["physic_garden", "Drying herbs into a remedy in the drying shed", 30],
 	"sew_doll_clothes": ["den", "Sewing the rag doll an outfit from scraps", 30],
 	"push_pebble_north": ["forest_pebble", "Pushing a small pebble north", 8],
 	"push_pebble_south": ["forest_pebble", "Pushing a small pebble south", 8],
@@ -340,6 +389,10 @@ var world_history_ledger: WorldHistoryLedger = WORLD_HISTORY.new()
 var cast: Array[GladeResident] = []
 var movable_world_items: Dictionary = {}
 var notes: Array = []
+var story_night := -1000000  # commons_night() of the last story evening, saved
+var last_punt_day := -1  # day Tobias last poled the mended punt, saved
+var lane_lanterns_lit := {}  # lane jar-lantern placement name -> commons_night() it was lit, saved
+var _lane_lantern_approach := {}  # placement name -> walkable cell beside the post (cached)
 var events: Array = []
 var foods := {"berries": 4, "clover": 4}
 var meals_eaten := {"carrot": 0, "turnip": 0, "winter_kale": 0, "berries": 0, "clover": 0}
@@ -1664,6 +1717,32 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return not _wanderlust_home_target(actor).is_empty() and actor.wanderlust_phase.is_empty() \
 			and actor.wanderlust_progress >= WANDERLUST_THRESHOLD
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
+	if action == "drink":
+		return float(actor.needs.get("thirst", 0.0)) >= DRINK_THIRST_MIN and not _drink_place(actor).is_empty()
+	if action == "light_lane_lantern":
+		return (actor.species == "gnome" and inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor)
+			and actor.hunger < CRAFT_HUNGER_LIMIT and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS
+			and not _lane_lantern_target(actor).is_empty())
+	if action == "pole_the_punt":
+		var punt_hour := posmod(minute, DAY) / 60.0
+		var punt: Dictionary = VILLAGER_CRAFTS.mend_punt
+		return (actor.id == str(punt.owner) and craft_count("mend_punt") >= int(punt.max) and not is_sleeping(actor)
+			and actor.hunger < CRAFT_HUNGER_LIMIT and punt_hour >= 8.0 and punt_hour < 18.0
+			and last_punt_day != int(minute / DAY)
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.ferry_dock)).is_empty())
+	if action == "tell_story":
+		return (actor.id == STORYTELLER and not is_sleeping(actor) and actor.hunger < CRAFT_HUNGER_LIMIT
+			and 1.0 - sunlight_at(minute) >= STORY_DARKNESS and story_night != commons_night(minute)
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.story_ring)).is_empty())
+	if action == "hear_story":
+		return (actor.species == "gnome" and actor.id != STORYTELLER and not is_sleeping(actor)
+			and _story_underway() and actor.hunger < 70.0
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.story_ring)).is_empty())
+	if action == "play_playground":
+		var play_hour := posmod(minute, DAY) / 60.0
+		return (actor.id in PLAYGROUND_CHILDREN and not is_sleeping(actor) and actor.hunger < PLAY_HUNGER_LIMIT
+			and play_hour >= 7.0 and play_hour < 19.0
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.playground)).is_empty())
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", "catch_mouse", habitat.food]:
 		return false
 	if action == "graze_pasture":
@@ -1761,8 +1840,16 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		"den":
 			return true
 		"read":
-			return actor.species == "gnome" and _unread_note(actor.id) >= 0 \
-				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty()
+			var readable := _readable_note(actor.id)
+			return (actor.species == "gnome" and readable >= 0 and not map_grid.get_point_path(
+				_cell(actor.spot), _cell(LANDMARKS[_read_place(actor, readable)])).is_empty())
+		"collect_post":
+			return (actor.id == POST_KEEPER and not _collectable_notes().is_empty()
+				and _post_bag(actor.id).size() < POST_BAG_LIMIT
+				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty())
+		"deliver_post":
+			return (actor.id == POST_KEEPER and not _post_bag(actor.id).is_empty()
+				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS[_delivery_door(actor)])).is_empty())
 		"social":
 			return minute - last_social > 45
 	return true
@@ -1988,6 +2075,123 @@ func _check_commons_gathering() -> void:
 		group_names = "%s and %s" % [names[0], names[1]]
 	record("%s sat together on a bench at the root-fall commons." % group_names)
 
+# A child arriving at the playground plays with the other children already there: each pair's bond
+# grows and their loneliness eases. Returns true when someone was there to play with.
+func _check_playground_company(arrived: GladeResident) -> bool:
+	var company: Array[GladeResident] = [arrived]
+	for actor in cast:
+		if (actor != arrived and actor.intent == "play_playground" and actor.trail.is_empty()
+				and actor.until > minute and actor.spot.distance_to(LANDMARKS.playground) <= PLAY_GATHER_RADIUS):
+			company.append(actor)
+	if company.size() < 2:
+		return false
+	var names := PackedStringArray()
+	for actor in company:
+		if actor != arrived:
+			_increase_bond(arrived, actor)
+		actor.needs["social"] = maxf(0.0, float(actor.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF)
+		names.append(actor.label)
+	var group := "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
+	record("%s played together at the Underhill playground." % group)
+	return true
+
+# ---- Lane jar-lanterns ----
+
+func lane_lantern_lit(post: String) -> bool:
+	return int(lane_lanterns_lit.get(post, -1000000)) == commons_night(minute)
+
+func lit_lane_lanterns() -> Dictionary:
+	var out := {}
+	for post: String in GladeVillage.lane_lantern_feet():
+		out[post] = lane_lantern_lit(post)
+	return out
+
+# A walkable cell beside the post that the glade can reach, or none.
+func _lane_lantern_cell(post: String) -> Variant:
+	if _lane_lantern_approach.has(post):
+		var cached: Variant = _lane_lantern_approach[post]
+		return null if cached is bool else cached
+	var foot: Vector2 = GladeVillage.lane_lantern_feet().get(post, Vector2.INF)
+	if foot == Vector2.INF:
+		return null
+	var candidates: Array = []
+	for dy in range(-6, 5):
+		for dx in range(-5, 6):
+			var point := foot + Vector2(dx * 8, dy * 8)
+			if point.distance_to(foot) <= LANE_LANTERN_REACH:
+				candidates.append(point)
+	candidates.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(foot) < b.distance_to(foot))
+	_lane_lantern_approach[post] = false
+	for point: Vector2 in candidates:
+		var cell := _cell(point)
+		if not map_grid.region.has_point(cell) or map_grid.is_point_solid(cell):
+			continue
+		if map_grid.get_point_path(_cell(LANDMARKS.home), cell).is_empty():
+			continue
+		_lane_lantern_approach[post] = cell
+		return cell
+	return null
+
+# The nearest unlit lane jar-lantern post the resident can walk to tonight.
+func _lane_lantern_target(actor: GladeResident) -> String:
+	var best := ""
+	var best_distance := INF
+	var feet := GladeVillage.lane_lantern_feet()
+	for post: String in feet:
+		if lane_lantern_lit(post):
+			continue
+		var distance := actor.spot.distance_to(feet[post])
+		if distance >= best_distance or _lane_lantern_cell(post) == null:
+			continue
+		best = post
+		best_distance = distance
+	return best
+
+func _arrive_lane_lantern(actor: GladeResident) -> void:
+	actor.until = minute + int(ACTIONS.light_lane_lantern[2])
+	var feet := GladeVillage.lane_lantern_feet()
+	for post: String in feet:
+		if not lane_lantern_lit(post) and actor.spot.distance_to(feet[post]) <= LANE_LANTERN_REACH + 4.0:
+			if not _can_do(actor, "light_lane_lantern"):
+				break
+			lane_lanterns_lit[post] = commons_night(minute)
+			var near := _nearest_door_name(feet[post])
+			record("%s lit the jar-lantern post%s." % [actor.label, (" by the " + near) if not near.is_empty() else ""])
+			actor.last_action_result = "Lit a jar-lantern post on the lane."
+			if terrain != null and terrain.village != null:
+				terrain.village.set_lane_lanterns(lit_lane_lanterns(), 1.0 - sunlight_at(minute))
+			return
+	actor.last_action_result = "No unlit jar-lantern post within reach."
+	actor.until = minute + 4
+
+func _nearest_door_name(point: Vector2) -> String:
+	var best := ""
+	var best_distance := 12.0 * 32.0
+	for key: String in LANDMARKS:
+		if key.ends_with("_door") and point.distance_to(LANDMARKS[key]) < best_distance:
+			best = key
+			best_distance = point.distance_to(LANDMARKS[key])
+	return str(THOUGHT_LANDMARK_NAMES.get(best, ""))
+
+# Hazel at the story ring, telling tonight's story (arrived, still within her telling time).
+func _story_teller_at_ring() -> GladeResident:
+	if story_night != commons_night(minute):
+		return null
+	for actor in cast:
+		if (actor.id == STORYTELLER and actor.intent == "tell_story" and actor.trail.is_empty()
+				and actor.until > minute and actor.spot.distance_to(LANDMARKS.story_ring) <= STORY_RADIUS):
+			return actor
+	return null
+
+# A story is underway or about to be: Hazel is telling it, or on her way to tell it tonight.
+func _story_underway() -> bool:
+	if _story_teller_at_ring() != null:
+		return true
+	for actor in cast:
+		if actor.id == STORYTELLER and actor.intent == "tell_story" and not actor.trail.is_empty():
+			return true
+	return false
+
 func companion_options(actor: GladeResident) -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
 	for peer in cast:
@@ -2134,6 +2338,11 @@ func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Arr
 		return map_grid.get_point_path(_cell(actor.spot), _cell(plan.approach))
 	if action == "notice_rustle":
 		return _visitor_tree_rustle_route(actor)
+	if action == "light_lane_lantern":
+		var post := _lane_lantern_target(actor)
+		if post.is_empty():
+			return PackedVector2Array()
+		return map_grid.get_point_path(_cell(actor.spot), _lane_lantern_approach[post])
 	var habitat_target := _habitat_target(actor, action)
 	var landmark: String = habitat_target if not habitat_target.is_empty() else ACTIONS[action][0]
 	if not LANDMARKS.has(landmark):
@@ -2270,7 +2479,11 @@ func _arrive(actor: GladeResident) -> void:
 			actor.until = minute + 1
 			return
 		visitor_tree_rustle.handled = true
-	if action == "read" and (actor.species != "gnome" or _cell(actor.spot) != _cell(LANDMARKS.post)):
+	if action == "read" and (actor.species != "gnome" or _readable_note(actor.id) < 0
+			or _cell(actor.spot) != _cell(LANDMARKS[_read_place(actor, _readable_note(actor.id))])):
+		return
+	if action == "light_lane_lantern":
+		_arrive_lane_lantern(actor)
 		return
 	var habitat_target := _habitat_target(actor, action)
 	if not habitat_target.is_empty() and _cell(actor.spot) != _cell(LANDMARKS[habitat_target]):
@@ -2322,10 +2535,30 @@ func _arrive(actor: GladeResident) -> void:
 			else:
 				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 		"read":
-			var index := _unread_note(actor.id)
+			var index := _readable_note(actor.id)
 			if index >= 0:
 				notes[index]["read"] = true
-				record("%s read your note." % actor.label)
+				record("%s read your note%s." % [actor.label,
+					" at home" if bool(notes[index].get("delivered", false)) else ""])
+		"collect_post":
+			var taken := 0
+			for index: int in _collectable_notes():
+				if _post_bag(actor.id).size() >= POST_BAG_LIMIT:
+					break
+				notes[index]["carried"] = true
+				taken += 1
+			if taken > 0:
+				record("%s collected %s from the letter post for his round." % [actor.label,
+					"a letter" if taken == 1 else "%d letters" % taken])
+		"deliver_post":
+			var door := _delivery_door(actor)
+			for index: int in _post_bag(actor.id):
+				if VillagerCast.home(str(notes[index].get("to", ""))) == door:
+					notes[index]["carried"] = false
+					notes[index]["delivered"] = true
+					var peer := _conversation_resident(str(notes[index].to))
+					record("%s delivered a letter to %s's door." % [actor.label,
+						peer.label if peer != null else str(notes[index].to)])
 		"western_walk":
 			var visit_day := int(minute / DAY)
 			if actor.spot == LANDMARKS.western_pines and last_western_visit_day != visit_day:
@@ -2412,6 +2645,53 @@ func _arrive(actor: GladeResident) -> void:
 				trace_action = action
 				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
 				record("%s swept the leaves off the commons terrace." % actor.label)
+		"pole_the_punt":
+			if not _can_do(actor, action):
+				actor.until = minute + 4
+				return
+			last_punt_day = int(minute / DAY)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 2.0)
+			actor.needs["boredom"] = maxf(0.0, float(actor.needs.get("boredom", 0.0)) - 40.0)
+			var rider: GladeResident = null
+			for other in cast:
+				if (other != actor and other.species == "gnome" and other.trail.is_empty() and not is_sleeping(other)
+						and other.spot.distance_to(LANDMARKS.ferry_dock) <= PUNT_RIDER_RADIUS):
+					rider = other
+					break
+			if rider != null:
+				_increase_bond(actor, rider)
+				NeedsTraits.add_contentment(rider.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+				record("%s poled the old punt across the brook and back, with %s aboard." % [actor.label, rider.label])
+			else:
+				record("%s poled the old punt across the brook and back." % actor.label)
+		"tell_story":
+			if story_night == commons_night(minute) or 1.0 - sunlight_at(minute) < STORY_DARKNESS:
+				actor.until = minute + 4
+				return
+			story_night = commons_night(minute)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+			record("%s began telling a story at the story ring." % actor.label)
+		"hear_story":
+			var teller := _story_teller_at_ring()
+			if teller == null:
+				actor.last_action_result = "Nobody was telling a story at the story ring just then."
+				actor.until = minute + 4
+				return
+			_increase_bond(actor, teller)
+			actor.needs["social"] = maxf(0.0, float(actor.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF)
+			teller.needs["social"] = maxf(0.0, float(teller.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF * 0.5)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+			actor.needs["boredom"] = maxf(0.0, float(actor.needs.get("boredom", 0.0)) - 20.0)
+			record("%s sat at the story ring and heard %s's story." % [actor.label, teller.label])
+		"play_playground":
+			actor.needs["boredom"] = maxf(0.0, float(actor.needs.get("boredom", 0.0)) - 30.0)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
+			if not _check_playground_company(actor):
+				record("%s played on the swing at the Underhill playground." % actor.label)
+		"drink":
+			var thirst := float(actor.needs.get("thirst", 0.0))
+			actor.needs["thirst"] = maxf(0.0, thirst - DRINK_RELIEF)
+			actor.last_action_result = "Drank at the %s." % str(THOUGHT_LANDMARK_NAMES.get(habitat_target, "water"))
 		"graze_pasture":
 			_eat_relief(actor)
 			trace_action = "graze"
@@ -2826,6 +3106,57 @@ func _unread_note(recipient := "") -> int:
 			return i
 	return -1
 
+# The first unread note the recipient can read now: one still at the post or one delivered to their
+# door. A note in Alder's bag waits until he delivers it.
+func _readable_note(recipient: String) -> int:
+	for i in range(notes.size()):
+		if (not notes[i].get("read", false) and _note_is_for(notes[i], recipient)
+				and not bool(notes[i].get("carried", false))):
+			return i
+	return -1
+
+func _read_place(actor: GladeResident, index: int) -> String:
+	if index >= 0 and bool(notes[index].get("delivered", false)) and VillagerCast.has(actor.id):
+		return VillagerCast.home(actor.id)
+	return "post"
+
+# Unread notes at the post addressed to a villager other than the post keeper.
+func _collectable_notes() -> Array[int]:
+	var out: Array[int] = []
+	for i in range(notes.size()):
+		var note: Dictionary = notes[i]
+		var to := str(note.get("to", POST_KEEPER))
+		if (not note.get("read", false) and not bool(note.get("carried", false))
+				and not bool(note.get("delivered", false)) and to != POST_KEEPER and VillagerCast.has(to)):
+			out.append(i)
+	return out
+
+# Unread notes in the post keeper's bag (one post keeper, so the carrier is implied).
+func _post_bag(_carrier: String) -> Array[int]:
+	var out: Array[int] = []
+	for i in range(notes.size()):
+		if bool(notes[i].get("carried", false)) and not notes[i].get("read", false):
+			out.append(i)
+	return out
+
+# The door of the nearest addressee among the letters in the bag.
+func _delivery_door(actor: GladeResident) -> String:
+	var best := ""
+	for index: int in _post_bag(actor.id):
+		var door := VillagerCast.home(str(notes[index].get("to", "")))
+		if LANDMARKS.has(door) and (best.is_empty()
+				or actor.spot.distance_squared_to(LANDMARKS[door]) < actor.spot.distance_squared_to(LANDMARKS[best])):
+			best = door
+	return best
+
+# True while an unread note still sits at the letter post (not in the bag, not delivered).
+func _note_waiting_at_post() -> bool:
+	for note: Dictionary in notes:
+		if (not note.get("read", false) and not bool(note.get("carried", false))
+				and not bool(note.get("delivered", false))):
+			return true
+	return false
+
 func _unread_note_count(recipient := "") -> int:
 	var count := 0
 	for note: Dictionary in notes:
@@ -3102,6 +3433,11 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 				var note_minute := int(notes[unread_index].get("minute", minute))
 				mailbox["oldest_unread_day"] = maxi(1, int(note_minute / DAY) + 1)
 			context["mailbox"] = mailbox
+		if actor.id == POST_KEEPER and (not _collectable_notes().is_empty() or not _post_bag(actor.id).is_empty()):
+			var post_round := {"waiting_at_post": _collectable_notes().size(), "in_bag": _post_bag(actor.id).size()}
+			if not _post_bag(actor.id).is_empty():
+				post_round["next_door"] = str(THOUGHT_LANDMARK_NAMES.get(_delivery_door(actor), ""))
+			context["post_round"] = post_round
 		if share_note and actor.species == "gnome":
 			for i in range(notes.size() - 1, -1, -1):
 				if notes[i].get("read", false) and _note_is_for(notes[i], actor.id):
@@ -3113,6 +3449,12 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 	var targets: Dictionary = OWL_GOAL_TARGETS.duplicate() if actor is OWL_RESIDENT else {}
 	targets["explore"] = "distant woodland"
+	if float(actor.needs.get("thirst", 0.0)) >= DRINK_THIRST_MIN:
+		targets["drink"] = _drink_place(actor)
+	if _readable_note(actor.id) >= 0 and VillagerCast.has(actor.id):
+		targets["read"] = _read_place(actor, _readable_note(actor.id))
+	if actor.id == POST_KEEPER and not _post_bag(actor.id).is_empty():
+		targets["deliver_post"] = _delivery_door(actor)
 	if VillagerCast.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		for craft_action: String in VILLAGER_EXTRA_ACTIONS.get(actor.id, []):
@@ -3135,7 +3477,24 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 		targets["notice_rustle"] = "shaken_tree_%d" % int(visitor_tree_rustle.sequence)
 	return targets
 
+# The nearest water source the resident can walk to, or "" when none is reachable.
+func _drink_place(actor: GladeResident) -> String:
+	var by_distance := DRINK_PLACES.duplicate()
+	by_distance.sort_custom(func(a: String, b: String) -> bool:
+		return actor.spot.distance_squared_to(LANDMARKS[a]) < actor.spot.distance_squared_to(LANDMARKS[b]))
+	for place: String in by_distance:
+		if _cell(actor.spot) == _cell(LANDMARKS[place]) or not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS[place])).is_empty():
+			return place
+	return ""
+
 func _habitat_target(actor: GladeResident, action: String) -> String:
+	if action == "drink":
+		return _drink_place(actor)
+	if action == "deliver_post":
+		return _delivery_door(actor) if not _post_bag(actor.id).is_empty() else ""
+	if action == "read":
+		var readable := _readable_note(actor.id)
+		return _read_place(actor, readable) if readable >= 0 and VillagerCast.has(actor.id) else ""
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
 	if VillagerCast.has(actor.id) and (action in ["den", "make_hand_lantern", "eat_winter_kale"] or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
 		return VillagerCast.home(actor.id)
@@ -3753,7 +4112,8 @@ func persist() -> bool:
 	var resident_traces := resident_trace_ledger.capture_state(minute)
 	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
 		"events": events, "foods": foods, "last_social": last_social,
-		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night,
+		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night, "story_night": story_night, "last_punt_day": last_punt_day,
+		"lane_lanterns_lit": lane_lanterns_lit,
 		"last_terrace_tidy_day": last_terrace_tidy_day,
 		"flower_stewardship": flower_stewardship.capture_state(),
 		"weather_memories": weather_memory_facts.duplicate(true),
@@ -3795,6 +4155,14 @@ func _restore(saved: Dictionary) -> void:
 	last_social = int(saved.get("last_social", -120))
 	last_commons_gathering = int(saved.get("last_commons_gathering", -120))
 	commons_lanterns_night = int(saved.get("commons_lanterns_night", -1))
+	story_night = int(saved.get("story_night", -1000000))
+	last_punt_day = int(saved.get("last_punt_day", -1))
+	lane_lanterns_lit = {}
+	var saved_lanes: Variant = saved.get("lane_lanterns_lit", {})
+	if saved_lanes is Dictionary:
+		for post: Variant in saved_lanes:
+			if GladeVillage.lane_lantern_feet().has(str(post)):
+				lane_lanterns_lit[str(post)] = int(saved_lanes[post])
 	last_terrace_tidy_day = int(saved.get("last_terrace_tidy_day", -1))
 	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
 	villager_crafts.clear()
@@ -4136,6 +4504,8 @@ func _refresh_decor() -> void:
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	if terrain.commons_props != null:
 		terrain.commons_props.set_darkness((1.0 - sunlight) if commons_lanterns_lit() else 0.0)
+	if terrain.village != null:
+		terrain.village.set_lane_lanterns(lit_lane_lanterns(), 1.0 - sunlight)
 	firefly_lights.set_world_minute(shown_minute)
 	dragonflies.set_world_minute(shown_minute)
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
@@ -4143,7 +4513,7 @@ func _refresh_decor() -> void:
 	surface_worms.set_world_minute(minute, weather_cycle)
 	terrain.set_shared_path_stage(int(shared_path_project.get("stage", 0)))
 	terrain.set_season(current_season())
-	terrain.update_landmarks(false, foods.berries, foods.clover, _unread_note() >= 0)
+	terrain.update_landmarks(false, foods.berries, foods.clover, _note_waiting_at_post())
 	terrain.update_movable_items(movable_world_items)
 	terrain.update_resident_traces(resident_trace_ledger.traces, minute, cast, map_grid)
 	terrain.update_homestead_gardens(homestead_gardens)

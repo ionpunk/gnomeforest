@@ -65,6 +65,27 @@
           "delta": -30
         }
       ]
+    },
+    {
+      "id": "core.drink_water",
+      "label": "Drink at the nearest water",
+      "place": "brook",
+      "minutes": 6,
+      "legacy_action": "drink",
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "thirst",
+          "min": 35
+        }
+      ],
+      "effects": [
+        {
+          "type": "need",
+          "need": "thirst",
+          "delta": -70
+        }
+      ]
     }
   ],
   "goals": [
@@ -359,6 +380,42 @@
         "Agreeableness": 0.25,
         "Neuroticism": -0.5
       }
+    },
+    {
+      "id": "core.quench_thirst",
+      "label": "Get a drink",
+      "category": "rest",
+      "description": "Walk to the nearest water (the brook, the pond, the old ferry dock, the Lanternfold well or the Burrowes rain barrel) and drink.",
+      "tags": [
+        "water",
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.drink_water"
+        }
+      ],
+      "weight": 0.5,
+      "preconditions": [
+        {
+          "type": "need",
+          "need": "thirst",
+          "min": 35
+        }
+      ],
+      "drives": [
+        {
+          "type": "need",
+          "need": "thirst",
+          "weight": 3.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 60
     }
   ]
 }
