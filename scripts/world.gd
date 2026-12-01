@@ -1537,6 +1537,7 @@ func advance() -> void:
 			current_season())
 		var lantern_lit := lantern_lit_for(actor)
 		actor.set_lantern_light(lantern_lit)
+		actor.set_carrying_lantern(inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor))
 		NeedsTraits.advance_felt(actor.needs, actor.spot.distance_to(_wanderlust_home_position(actor)),
 			posmod(minute, DAY), _near_menace(actor), not actor.trail.is_empty(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,

@@ -52,6 +52,18 @@ func _initialize() -> void:
 	check(not world._can_do(marigold, "night_walk"), "not to someone without a lantern")
 	world.advance()
 	check(wren.lantern_light_on(), "the lantern's light shows on the map")
+	check(wren.is_carrying_lantern() and wren.carried_lantern.texture.get_size() == Vector2(16, 16),
+		"Wren carries the 16 x 16 lantern at her side")
+	check(not marigold.is_carrying_lantern(), "Marigold, without one, carries nothing")
+	wren.facing = "left"
+	wren._sync_carried_lantern()
+	var left_x := wren.carried_lantern.position.x
+	wren.facing = "right"
+	wren._sync_carried_lantern()
+	check(left_x < 0.0 and wren.carried_lantern.position.x > 0.0, "it hangs on the side she faces")
+	wren.facing = "up"
+	wren._sync_carried_lantern()
+	check(wren.carried_lantern.show_behind_parent, "and behind her when she walks away")
 	# Unease away from home at night: rises without a lantern, not with one.
 	var needs_with := {"unease": 20.0}
 	var needs_without := {"unease": 20.0}

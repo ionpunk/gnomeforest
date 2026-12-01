@@ -238,6 +238,37 @@ const PORTRAIT_GROUND_ROW := 30
 var _portrait_cache: Texture2D
 
 var _lantern_light: PointLight2D
+# The carried hand lantern (16 x 16 item art, Kevin 2026-11-30), hanging at the resident's side.
+const HAND_LANTERN_ART := "res://art/items/hand_lantern/batch-5_m0sg6g-02.png"
+var carried_lantern: Sprite2D
+
+func set_carrying_lantern(on: bool) -> void:
+	if on and carried_lantern == null:
+		var texture := GladeVillage.load_texture_file(HAND_LANTERN_ART)
+		if texture == null:
+			return
+		carried_lantern = Sprite2D.new()
+		carried_lantern.name = "CarriedLantern"
+		carried_lantern.texture = texture
+		carried_lantern.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(carried_lantern)
+		animation_changed.connect(_sync_carried_lantern)
+	if carried_lantern != null:
+		carried_lantern.visible = on
+		_sync_carried_lantern()
+
+func is_carrying_lantern() -> bool:
+	return carried_lantern != null and carried_lantern.visible
+
+# Held on the side the resident faces; behind them when they walk away.
+func _sync_carried_lantern() -> void:
+	if carried_lantern == null:
+		return
+	var side := -1.0 if facing == "left" else 1.0
+	carried_lantern.position = Vector2(9.0 * side, -6.0)
+	carried_lantern.show_behind_parent = facing == "up"
+	if _lantern_light != null:
+		_lantern_light.position = carried_lantern.position
 
 # A carried hand lantern's warm light (world.lantern_lit_for).
 func set_lantern_light(on: bool) -> void:
@@ -257,7 +288,7 @@ func set_lantern_light(on: bool) -> void:
 		texture.height = 64
 		_lantern_light.texture = texture
 		_lantern_light.texture_scale = 1.6
-		_lantern_light.position = Vector2(6, -10)
+		_lantern_light.position = carried_lantern.position if carried_lantern != null else Vector2(9, -6)
 		add_child(_lantern_light)
 	if _lantern_light != null:
 		_lantern_light.visible = on
