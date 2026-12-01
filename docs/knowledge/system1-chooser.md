@@ -77,3 +77,13 @@ Every thought-request entry carries `open_goal` (`{label, step, of, doing}` from
 
 Kevin chose to build the companion micro-decision. When a chooser pick that runs `social` is applied (the action or a goal whose step is `social`) and the resident knows at least two neighbours who could come to the stump, `glade.gd` asks the chooser a second question, "Who should this resident sit with at the meeting stump?", with one option per neighbour ("Sit with Tobias", familiarity shown; weight 1.5 for anyone other than last time's companion). `GladeWorld.apply_companion_choice()` accepts only an offered neighbour while the resident is still going to socialise, and sets `preferred_companion_id`, the same preference a thought-writer reply can set. The meeting itself still needs both to be at the stump. No thought is written for this pick. Test: `tests/companion_pick_smoke.gd`.
 
+
+## Second live session, after the overnight additions (2026-12-01)
+
+Headless `tools/live_session.gd`, 12 real minutes, 1,309 game minutes (morning to evening of day one), 20 residents, scratch APPDATA. **255 decisions: 251 applied, 4 refused, 0 failed; p50 255 ms. 183 thoughts.** No script errors.
+
+- New actions picked: `drink` 10 times (offered to anyone at thirst 35+). `talk_<id>` was picked 3 times (none in the first session), so the novelty weight helps a little.
+- Still never picked: every personal craft and every other overnight action (bread, post round, playground, story evening, lane lanterns, remedies, Rowan's window, Tobias's punt and bloom). Several had no chance in this window (no letters waiting, no remedies on the shelf, the punt unmended, no spring rain, evening only began at the end), but bread and the playground were open all day. The picks are still dominated by `social` (51), `den` (41), `fern` (32), `survey_habitat` (29) and `brook` (19).
+- Refusals: personal goals whose step is `social` once the stump visit was no longer allowed (Hazel twice, Grum), and Pip's lookout goal.
+- Thoughts pick up the context: Fen drinks at the brook while looking for his big frog, Grum hums about the singing vein, Pebble looks for a warm stone, Juni hopes Rowan will peek out.
+- Reading: the Decider's prior for everyday options outweighs the 3x novelty weight. Options if Kevin wants the personal actions to show up: a higher `NOVELTY_MAX` for owned actions, listing personal options first in the chooser prompt, or offering fewer generic options when a personal one is open. Not changed overnight (it is a tuning call).
