@@ -121,6 +121,7 @@ const LANDMARKS := {
 	"story_ring": Vector2(1648, 624),
 	"dye_yard": Vector2(1712, 432),
 	"playground": Vector2(1424, 688),
+	"bakehouse": Vector2(-272, 848),
 	# Drinking water (2026-12-01): the Lanternfold well and the Burrowes rain barrel join the brook,
 	# the pond shore and the old ferry dock as places to drink.
 	"well": Vector2(1520, 144),
@@ -134,6 +135,7 @@ const THOUGHT_LANDMARK_NAMES := {
 	"pond_shore": "pond shore", "ferry_dock": "old ferry dock",
 	"stone_yard": "Ashbark stone yard", "physic_garden": "Burrowes physic garden and drying shed",
 	"story_ring": "story ring of stump seats", "playground": "Underhill playground",
+	"bakehouse": "Burrowes bakehouse",
 	"well": "Lanternfold well", "burrowes_rain_barrel": "Burrowes rain barrel", "dye_yard": "Cobblestitch dye yard and quilt frame", "pasture": "short-grass pasture",
 	"commons": "root-fall commons",
 	"pasture_shelter": "pasture corner", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
@@ -158,10 +160,10 @@ const THOUGHT_LANDMARK_NAMES := {
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
 const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_samples"],
-	"marigold": ["sort_seeds", "dry_remedy"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
+	"marigold": ["sort_seeds", "dry_remedy", "bake_bread"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
 	"juni": ["sew_doll_clothes", "play_playground"],
 	"wren": ["stitch_quilt"], "alder": ["write_story", "collect_post", "deliver_post"], "pebble": ["find_stone", "play_playground"],
-	"posy": ["tend_winter_flower", "play_playground"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt"]}
+	"posy": ["tend_winter_flower", "play_playground", "bake_bread"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
 # to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
 # the model; nothing here decides when a villager crafts.
@@ -203,7 +205,7 @@ const TALK_HUNGER_LIMIT := 70.0
 const TALK_MINUTES := 20
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest",
 	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk", "eat_winter_kale", "drink", "hear_story",
-	"light_lane_lantern"]
+	"light_lane_lantern", "share_bread", "eat_commons_bread"]
 # Drinking (2026-12-01; thirst used to rise with no way down). Offered to any resident but the fish
 # once thirst passes DRINK_THIRST_MIN; the place is the nearest reachable water source.
 const DRINK_PLACES := ["brook", "pond_shore", "ferry_dock", "well", "burrowes_rain_barrel"]
@@ -235,6 +237,9 @@ const ACTIONS := {
 	"tell_story": ["story_ring", "Telling a story at the story ring", 45],
 	"light_lane_lantern": ["lane_lantern", "Lighting a jar-lantern post on the lane", 6],
 	"pole_the_punt": ["ferry_dock", "Poling the mended punt across the brook and back", 40],
+	"bake_bread": ["bakehouse", "Baking bread in the Burrowes bakehouse", 45],
+	"share_bread": ["commons", "Leaving fresh loaves at the root-fall commons", 8],
+	"eat_commons_bread": ["commons", "Eating a loaf left at the root-fall commons", 12],
 	"hear_story": ["story_ring", "Sitting at the story ring to hear Hazel's story", 40],
 	"collect_post": ["post", "Collecting letters from the letter post for the round", 10],
 	"deliver_post": ["villager", "Delivering a letter to a neighbour's door", 8],
@@ -298,14 +303,23 @@ const MOVABLE_ITEM_DEFAULTS := {
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
 const INVENTORY_SLOT_LIMIT := 5
-const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone", "hand_lantern", "winter_kale"]
+const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone", "hand_lantern", "winter_kale", "loaf"]
 const INVENTORY_ITEMS := {
 	"packed_berry": preload("res://resources/items/packed_berry.tres"),
 	"clover_sprig": preload("res://resources/items/clover_sprig.tres"),
 	"ridge_stone": preload("res://resources/items/ridge_stone.tres"),
 	"hand_lantern": preload("res://resources/items/hand_lantern.tres"),
-	"winter_kale": preload("res://resources/items/winter_kale.tres")
+	"winter_kale": preload("res://resources/items/winter_kale.tres"),
+	"loaf": preload("res://resources/items/loaf.tres")
 }
+# Bread (2026-12-01, overnight run): the Burrowes household bakes at the bakehouse in their yard
+# once a day, carries the loaves to the root-fall commons and leaves them there for anyone hungry.
+# Loaves left at the commons go stale after BREAD_STALE_DAYS.
+const BAKERS := ["marigold", "posy"]
+const LOAVES_PER_BAKE := 3
+const COMMONS_BREAD_LIMIT := 6
+const BREAD_STALE_DAYS := 2
+const BREAD_HUNGER_MIN := 40.0
 # Kevin 2026-11-30: a ripe winter kale breaks into four small kales for the harvester's inventory.
 const KALE_PER_HARVEST := 4
 # What the resident last ate or worked on, as a plain fact (Kevin 2026-11-30: worded as ready-made
@@ -391,11 +405,13 @@ var movable_world_items: Dictionary = {}
 var notes: Array = []
 var story_night := -1000000  # commons_night() of the last story evening, saved
 var last_punt_day := -1  # day Tobias last poled the mended punt, saved
+var last_bake_day := -1  # day the Burrowes bakehouse oven was last fired, saved
+var commons_bread := {"count": 0, "day": -1}  # loaves left at the commons and the day they were left, saved
 var lane_lanterns_lit := {}  # lane jar-lantern placement name -> commons_night() it was lit, saved
 var _lane_lantern_approach := {}  # placement name -> walkable cell beside the post (cached)
 var events: Array = []
 var foods := {"berries": 4, "clover": 4}
-var meals_eaten := {"carrot": 0, "turnip": 0, "winter_kale": 0, "berries": 0, "clover": 0}
+var meals_eaten := {"carrot": 0, "turnip": 0, "winter_kale": 0, "berries": 0, "clover": 0, "loaf": 0}
 var resident_inventory: Dictionary = {}
 var has_pocket_clover_sprig: bool:
 	get:
@@ -1723,6 +1739,20 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return (actor.species == "gnome" and inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor)
 			and actor.hunger < CRAFT_HUNGER_LIMIT and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS
 			and not _lane_lantern_target(actor).is_empty())
+	if action == "bake_bread":
+		var bake_hour := posmod(minute, DAY) / 60.0
+		return (actor.id in BAKERS and not is_sleeping(actor) and actor.hunger < CRAFT_HUNGER_LIMIT
+			and bake_hour >= 6.0 and bake_hour < 16.0 and last_bake_day != int(minute / DAY)
+			and can_add_inventory_item(actor.id, "loaf", LOAVES_PER_BAKE)
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.bakehouse)).is_empty())
+	if action == "share_bread":
+		return (actor.species == "gnome" and inventory_count(actor.id, "loaf") > 0 and not is_sleeping(actor)
+			and commons_bread_count() < COMMONS_BREAD_LIMIT
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.commons)).is_empty())
+	if action == "eat_commons_bread":
+		return (actor.species == "gnome" and commons_bread_count() > 0 and actor.hunger >= BREAD_HUNGER_MIN
+			and not is_sleeping(actor)
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.commons)).is_empty())
 	if action == "pole_the_punt":
 		var punt_hour := posmod(minute, DAY) / 60.0
 		var punt: Dictionary = VILLAGER_CRAFTS.mend_punt
@@ -2094,6 +2124,12 @@ func _check_playground_company(arrived: GladeResident) -> bool:
 	var group := "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
 	record("%s played together at the Underhill playground." % group)
 	return true
+
+# Loaves waiting at the commons, or 0 once they have gone stale.
+func commons_bread_count() -> int:
+	if int(minute / DAY) - int(commons_bread.get("day", -1)) > BREAD_STALE_DAYS:
+		return 0
+	return maxi(0, int(commons_bread.get("count", 0)))
 
 # ---- Lane jar-lanterns ----
 
@@ -2645,6 +2681,38 @@ func _arrive(actor: GladeResident) -> void:
 				trace_action = action
 				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
 				record("%s swept the leaves off the commons terrace." % actor.label)
+		"bake_bread":
+			if not _can_do(actor, action):
+				actor.until = minute + 4
+				return
+			last_bake_day = int(minute / DAY)
+			try_add_inventory_item(actor.id, "loaf", LOAVES_PER_BAKE)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
+			actor.last_item_action = action
+			record("%s baked %d loaves in the Burrowes bakehouse." % [actor.label, LOAVES_PER_BAKE])
+		"share_bread":
+			var left := 0
+			while (inventory_count(actor.id, "loaf") > 0 and commons_bread_count() + left < COMMONS_BREAD_LIMIT
+					and try_remove_inventory_item(actor.id, "loaf")):
+				left += 1
+			if left == 0:
+				actor.until = minute + 4
+				return
+			commons_bread = {"count": commons_bread_count() + left, "day": int(minute / DAY)}
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+			actor.last_item_action = action
+			record("%s left %s at the root-fall commons for anyone hungry." % [actor.label,
+				"a loaf" if left == 1 else "%d loaves" % left])
+		"eat_commons_bread":
+			if commons_bread_count() <= 0:
+				actor.last_action_result = "The bread at the commons was all gone."
+				actor.until = minute + 4
+				return
+			commons_bread["count"] = commons_bread_count() - 1
+			_eat_relief(actor)
+			meals_eaten["loaf"] = int(meals_eaten.get("loaf", 0)) + 1
+			actor.last_item_action = action
+			record("%s ate a loaf of bread left at the root-fall commons." % actor.label)
 		"pole_the_punt":
 			if not _can_do(actor, action):
 				actor.until = minute + 4
@@ -4113,6 +4181,7 @@ func persist() -> bool:
 	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
 		"events": events, "foods": foods, "last_social": last_social,
 		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night, "story_night": story_night, "last_punt_day": last_punt_day,
+		"last_bake_day": last_bake_day, "commons_bread": commons_bread,
 		"lane_lanterns_lit": lane_lanterns_lit,
 		"last_terrace_tidy_day": last_terrace_tidy_day,
 		"flower_stewardship": flower_stewardship.capture_state(),
@@ -4157,6 +4226,10 @@ func _restore(saved: Dictionary) -> void:
 	commons_lanterns_night = int(saved.get("commons_lanterns_night", -1))
 	story_night = int(saved.get("story_night", -1000000))
 	last_punt_day = int(saved.get("last_punt_day", -1))
+	last_bake_day = int(saved.get("last_bake_day", -1))
+	var saved_bread: Variant = saved.get("commons_bread", {})
+	commons_bread = {"count": clampi(int(saved_bread.get("count", 0)), 0, COMMONS_BREAD_LIMIT),
+		"day": int(saved_bread.get("day", -1))} if saved_bread is Dictionary else {"count": 0, "day": -1}
 	lane_lanterns_lit = {}
 	var saved_lanes: Variant = saved.get("lane_lanterns_lit", {})
 	if saved_lanes is Dictionary:

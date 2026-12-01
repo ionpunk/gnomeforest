@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "loaf"
+display_name = "Loaf of bread"
+max_stack = 9
+acquisition_rule = "Marigold or Posy bakes three loaves at the Burrowes bakehouse, once a day."
+use_rule = "Carried to the root-fall commons and left there; anyone hungry may eat one there."

@@ -10,7 +10,7 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ### Art and level design
 
-- [ ] **Inventory item art, 16 x 16** (Kevin 2026-11-30: items residents can carry are 16 x 16, [FOREST-SPRITES.md](docs/FOREST-SPRITES.md#sprite-sizes)). Done 2026-11-30: hand lantern and winter kale (`art/items/<item_id>/`, one look in use per item with spares to switch to by hand, Kevin). Kevin 2026-11-30: items stack to 9 (he may change the limit; so far applied to winter kale only, the older items keep their stacks). The packed berry, clover sprig and ridge stone have no item sprites yet; the forest pebble on the ground is a 32 x 32 atlas cell. Generate 16 x 16 art for each carryable item when items are shown.
+- [ ] **Inventory item art, 16 x 16** (Kevin 2026-11-30: items residents can carry are 16 x 16, [FOREST-SPRITES.md](docs/FOREST-SPRITES.md#sprite-sizes)). Done 2026-11-30: hand lantern and winter kale (`art/items/<item_id>/`, one look in use per item with spares to switch to by hand, Kevin). Kevin 2026-11-30: items stack to 9 (he may change the limit; so far applied to winter kale only, the older items keep their stacks). The packed berry, clover sprig, ridge stone and loaf (2026-12-01) have no item sprites yet; the forest pebble on the ground is a 32 x 32 atlas cell. Generate 16 x 16 art for each carryable item when items are shown.
 
 - [ ] **Lanternfold sprites and wiring** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md), [layout notes](docs/knowledge/village-layout.md)). Placeholders are in game. Open: the village-art session generates `art/village/<id>.png` (picks in `art/village/PICKS.md`; an unattended run of 83 more props was in progress 2026-12-01); foreground fade for tall buildings done 2026-12-01 (`village_foreground_smoke`); routes and goal-ledger entries once the gnome residents and new animal species exist; check glade enrichment spots against the garden rebuild. (The village brook now flows from the pond, 2026-11-30.)
 
@@ -18,7 +18,6 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 ### Overnight additions (2026-12-01, chosen by the overnight run; small calls Kevin can change)
 
-- [ ] **Bake and share bread.** The Burrowes bakehouse turns gathered food into loaves that a villager carries to the commons, where anyone hungry may take one. Needs a 16 x 16 loaf item sprite (spritegen once the GPU is free).
 
 ### Residents and UI
 
@@ -38,6 +37,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-12-01 Bread (overnight): Marigold or Posy bakes three loaves a day at the Burrowes bakehouse, a villager carrying loaves leaves them at the commons, and anyone hungry eats one there; stale after two days (`bread_smoke`). The loaf needs its 16 x 16 sprite (inventory item art item).
 - [x] 2026-12-01 Tobias's crossing (overnight): once the old punt is mended he may pole it across the brook and back once a day, with anyone waiting at the dock aboard (`punt_crossing_smoke`). The punt sprite does not move yet.
 - [x] 2026-12-01 Lane jar-lanterns (overnight): the jar-lantern posts on the homestead lanes glow only on nights a villager carrying a hand lantern walks over and lights them (`lane_lanterns_smoke`). The post at (45,-4) is in the forest and cannot be reached.
 - [x] 2026-12-01 Story evenings (overnight): after dusk Hazel may tell one story a night at the story ring; villagers who come while she tells it hear it and grow closer to her (`story_evening_smoke`).

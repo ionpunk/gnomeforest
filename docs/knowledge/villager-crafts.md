@@ -55,3 +55,7 @@ Hazel (`STORYTELLER`) may `tell_story` (45 min) at the `story_ring` after dusk (
 ## Tobias poles the mended punt (2026-12-01, overnight run)
 
 Tobias's want is "to cross the brook once more in a boat". Once `mend_punt` reaches its 8 planks he is offered `pole_the_punt` (40 min at the `ferry_dock`), by daylight 8 to 18, once a day (`last_punt_day`, saved). It gives him a large contentment gain and eases boredom. A gnome standing still within 64 px of the dock when he arrives rides along: their bond grows ("Tobias poled the old punt across the brook and back, with Hazel aboard."). The punt prop does not move yet. Test: `punt_crossing_smoke`.
+
+## Bread for the commons (2026-12-01, overnight run)
+
+Marigold and Posy (`BAKERS`; the bakehouse stands in the Burrowes yard) may `bake_bread` (45 min at the `bakehouse` landmark, 6 to 16, once a day for the oven, `last_bake_day` saved), which puts `LOAVES_PER_BAKE` 3 `loaf` items (`resources/items/loaf.tres`, stacks to 9) in the baker's pack. Any gnome carrying loaves may `share_bread` at the root-fall commons: the loaves move to `commons_bread {count, day}` (saved, at most 6). A gnome with hunger 40 or more may `eat_commons_bread` there (normal meal relief, `meals_eaten.loaf`). Loaves left at the commons go stale after 2 days (`commons_bread_count`). Loaves are not drawn on the terrace yet; the loaf item has no 16 x 16 sprite until spritegen runs. Test: `bread_smoke`.
