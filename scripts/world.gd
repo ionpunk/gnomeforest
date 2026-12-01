@@ -2233,6 +2233,35 @@ func far_bank_in_bloom() -> bool:
 			return true
 	return false
 
+# Wants from the cast bios that the world has seen met, as short phrases for the model's context.
+func wants_met_for(actor_id: String) -> Array[String]:
+	var out: Array[String] = []
+	match actor_id:
+		"fen":
+			if wants_met.has("fen.big_frog"):
+				out.append("caught a frog bigger than his hat")
+		"pebble":
+			if wants_met.has("pebble.warm_stone"):
+				out.append("found a stone that is warm in his hand")
+		"tobias":
+			if craft_count("mend_punt") >= int(VILLAGER_CRAFTS.mend_punt.max) and last_punt_day >= 0:
+				out.append("crossed the brook in a boat once more")
+			if bloom_seen:
+				out.append("saw the far bank in full flood bloom")
+		"juni":
+			if window_seen > 0:
+				out.append("Rowan came to the window")
+		"posy":
+			if craft_count("tend_winter_flower") >= int(VILLAGER_CRAFTS.tend_winter_flower.max):
+				out.append("grew a flower that bloomed in the deep winter")
+		"wren":
+			if craft_count("stitch_quilt") >= int(VILLAGER_CRAFTS.stitch_quilt.max):
+				out.append("finished the Quilt of the Year")
+		"hazel":
+			if (talked_with.get("hazel", []) as Array).size() >= VillagerCast.ids().size() - 1:
+				out.append("heard every villager's true story")
+	return out
+
 # A frog's size (0-99), fixed by when and which frog it is.
 static func frog_size(at_minute: int, number: int) -> int:
 	return posmod(hash([at_minute / 10, number, "frog"]), 100)
@@ -3680,6 +3709,9 @@ func perception(share_note: bool, ready_only := false, only_ids := {}, batch_lim
 				var note_minute := int(notes[unread_index].get("minute", minute))
 				mailbox["oldest_unread_day"] = maxi(1, int(note_minute / DAY) + 1)
 			context["mailbox"] = mailbox
+		var met := wants_met_for(actor.id)
+		if not met.is_empty():
+			context["wants_met"] = met
 		if actor.id == POST_KEEPER and (not _collectable_notes().is_empty() or not _post_bag(actor.id).is_empty()):
 			var post_round := {"waiting_at_post": _collectable_notes().size(), "in_bag": _post_bag(actor.id).size()}
 			if not _post_bag(actor.id).is_empty():

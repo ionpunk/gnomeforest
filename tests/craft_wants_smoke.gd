@@ -60,6 +60,9 @@ func _run() -> void:
 	world._arrive(pebble)
 	check(world.wants_met.has("pebble.warm_stone"), "Pebble found his warm stone")
 
+	var fen_context: Dictionary = world.perception(false, false, {"fen": true})[0]
+	check(fen_context.has("wants_met") and str(fen_context.wants_met).contains("bigger than his hat"),
+		"Fen's context says his wish came true")
 	world.persist()
 	world.free()
 	var reopened: GladeWorld = WORLD.new()
