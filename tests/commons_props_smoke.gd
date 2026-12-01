@@ -5,6 +5,7 @@ extends SceneTree
 # right-click finds each one, nothing under them blocks the walk from home to the meeting stump.
 
 const WORLD := preload("res://scripts/world.gd")
+const DAY_MINUTES := 1440
 
 var failed := 0
 
@@ -46,12 +47,16 @@ func _initialize() -> void:
 	check(not commons.lanterns_lit() and not commons.lights[0].visible, "the jar-lanterns are dark by day")
 	commons.set_darkness(1.0)
 	check(commons.lanterns_lit() and commons.lights[0].visible and commons.lights[0].energy > 0.5, "the jar-lanterns glow at night")
+	# Kevin 2026-11-30: they stay dark unless a resident lights them (commons_actions_smoke).
 	world.minute = 23 * 60
 	world._refresh_decor()
-	check(commons.lanterns_lit(), "the world lights them after dusk")
-	world.minute = 12 * 60
+	check(not commons.lanterns_lit(), "nobody lit them, so they stay dark after dusk")
+	world.commons_lanterns_night = WORLD.commons_night(world.minute)
 	world._refresh_decor()
-	check(not commons.lanterns_lit(), "and puts them out by day")
+	check(commons.lanterns_lit(), "once lit they glow through the night")
+	world.minute = DAY_MINUTES + 12 * 60
+	world._refresh_decor()
+	check(not commons.lanterns_lit(), "and are out by the next day")
 	# Right-click finds each prop, frontmost first.
 	for key: String in ["commons:lantern:west", "commons:bench:north", "commons:shelter", "commons:terrace"]:
 		var sprite: Sprite2D = commons.sprites[key]

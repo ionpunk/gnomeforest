@@ -38,4 +38,14 @@ Kevin placed the commons at the old clearing by the meeting stump. `GladeTerrain
 
 ## Root-fall commons props (Kevin 2026-11-30)
 
-`RootfallCommons` (`scripts/rootfall_commons.gd`, a child of the terrain made in `_place_rootfall`) lays a flagstone terrace on `TERRACE_RECT` (tiles 3..7, 1..2), the open ground between the root-fall and the meeting stump, with two benches on it, a rain shelter at its east end and three jar-lanterns set on the ground at its edges (Kevin: lanterns on the ground, not posts). Floor flora is cleared from `COMMONS_CLEAR_RECT`. Each prop draws its own sprite from `art/props/commons/<kind>/` through `UniqueArt` (right-click to switch or "Rework art" to ask for a new batch; an empty pool draws nothing). Nothing blocks walking. The world calls `set_darkness(1 - sunlight)` from `_refresh_decor`; lanterns light a `PointLight2D` once darkness passes 0.35. Kevin's pick of the shelter is a stand-in: the real one should hold a gathering of many residents and needs brainstorming. Test: `commons_props_smoke`.
+`RootfallCommons` (`scripts/rootfall_commons.gd`, a child of the terrain made in `_place_rootfall`) lays a flagstone terrace on `TERRACE_RECT` (tiles 3..7, 1..2), the open ground between the root-fall and the meeting stump, with two benches on it, a rain shelter at its east end and three jar-lanterns set on the ground at its edges (Kevin: lanterns on the ground, not posts). Floor flora is cleared from `COMMONS_CLEAR_RECT`. Each prop draws its own sprite from `art/props/commons/<kind>/` through `UniqueArt` (right-click to switch or "Rework art" to ask for a new batch; an empty pool draws nothing). Nothing blocks walking. The world calls `set_darkness` from `_refresh_decor`; a lantern `PointLight2D` glows once darkness passes 0.35, but only on a night someone lit them (below). Kevin's pick of the shelter is a stand-in: the real one should hold a gathering of many residents and needs brainstorming. Test: `commons_props_smoke`.
+
+### Commons actions (Kevin 2026-11-30)
+
+The `commons` landmark is the terrace centre. Gnomes (villagers get them in `VILLAGER_ACTIONS`) have three actions there, checked in `_can_use_commons`:
+- `commons_bench`: sitting together. `_check_commons_gathering` works like the meeting-stump visit: two or more at the commons within 48 px ease loneliness and grow bonds (no shared-path progress). The companion pick follows a bench pick too. Sitting alone gives a little contentment.
+- `light_lanterns`: offered when darkness is at least 0.35 and nobody has lit them this night. `commons_night(minute)` runs noon to noon, so lanterns lit at dusk stay lit through the small hours. Kevin: they stay dark unless a resident lights them, never automatic.
+- `tidy_terrace`: daytime 8 to 18, once a day for everyone.
+
+Saved as `last_commons_gathering`, `commons_lanterns_night` and `last_terrace_tidy_day`. Test: `commons_actions_smoke`.
+

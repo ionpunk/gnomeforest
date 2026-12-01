@@ -12,6 +12,10 @@ Open the eight candidates alongside their raw images at 1× on a contrasting che
 
 Run with the GPU free of other inference workloads. The command reuses the approved local ComfyUI server or starts it with scratch directories and a batch log. If interrupted, use the printed batch path with `.\SpriteGenerator\spritegen.cmd --resume "<batch path>"`. The batch runner verifies saved renders and checks ComfyUI history for submitted candidates. If the server lost its history, keep the batch and check its `comfy-output` folder before starting a replacement batch.
 
+## Sprite sizes
+
+Items a resident can carry in their inventory (berries, clover sprigs, ridge stones and any later item) are 16 × 16 (Kevin 2026-11-30). Fixtures that stay where they stand, such as the commons jar-lanterns, keep their own sizes.
+
 ## Rework art ledger
 
 Right-click an asset in the grove and choose **Rework art** to record that it needs new art. This works on residents, village props (with or without art), trees, mushrooms and landmark tiles; the tree and village art choosers carry the entry at the bottom of their menus. Asking again for an asset already in the ledger shows "Rework art (already requested)" and a "Withdraw request" entry. Nothing is generated from the game.

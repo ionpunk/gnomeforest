@@ -75,6 +75,8 @@ const LANDMARKS := {
 	"marsh": Vector2(592, 432), "flower_opening": Vector2(336, 496),
 	"ridge_cairn": RIDGE_CAIRN_POSITION, "mine": MINE_POSITION,
 	"ferry_dock": Vector2(1232, 208),
+	# The root-fall commons terrace (Kevin 2026-11-30), in front of the root-fall.
+	"commons": Vector2(176, 72),
 	"pasture": Vector2(16, -144), "pasture_shelter": Vector2(-48, -176),
 	"birch_shelter": Vector2(368, -144), "birch_trail": Vector2(368, -80),
 	"ridge_shelter": Vector2(1040, -176),
@@ -98,6 +100,7 @@ const THOUGHT_LANDMARK_NAMES := {
 	"brook": "brook", "den": "root den", "fern": "fern trail",
 	"western_pines": "western pines", "lookout": "far-bank lookout",
 	"pond_shore": "pond shore", "ferry_dock": "old ferry dock", "pasture": "short-grass pasture",
+	"commons": "root-fall commons",
 	"pasture_shelter": "pasture corner", "marsh": "fern marsh", "ridge_cairn": "Rocky Ridge cairn",
 	"flower_opening": "Flower Opening", "mine": "Rocky Ridge mine",
 	"birch_shelter": "birch shelter", "birch_trail": "birch trail",
@@ -163,7 +166,13 @@ const TALK_RADIUS := 48.0
 const TALK_OFFER_LIMIT := 3
 const TALK_HUNGER_LIMIT := 70.0
 const TALK_MINUTES := 20
-const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest"]
+const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest",
+	"commons_bench", "light_lanterns", "tidy_terrace"]
+# Root-fall commons actions (Kevin 2026-11-30): sitting together on a bench, lighting the jar-lanterns
+# at dusk (they stay dark unless someone does) and sweeping the terrace. Gnomes only.
+const COMMONS_ACTIONS := ["commons_bench", "light_lanterns", "tidy_terrace"]
+const COMMONS_GATHER_RADIUS := 48.0
+const COMMONS_LANTERN_DARKNESS := 0.35
 const ACTIONS := {
 	"talk_grum": ["villager", "Talking with Grum", 20],
 	"talk_alder": ["villager", "Talking with Alder", 20],
@@ -189,6 +198,9 @@ const ACTIONS := {
 	"survey_habitat": ["habitat", "Watching the local trail", 20],
 	"catch_mouse": ["habitat", "Stalking a field mouse along the trail", 16],
 	"graze_pasture": ["pasture", "Grazing the short grass in the pasture", 20],
+	"commons_bench": ["commons", "Sitting on a bench at the root-fall commons", 36],
+	"light_lanterns": ["commons", "Lighting the jar-lanterns at the root-fall commons", 10],
+	"tidy_terrace": ["commons", "Sweeping leaves off the commons terrace", 15],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -359,6 +371,9 @@ var manual_sun_angle_active := false
 var manual_sun_angle_degrees := 0.0
 var visits := 0
 var last_social := -120
+var last_commons_gathering := -120
+var commons_lanterns_night := -1  # the night (see commons_night) whose lanterns someone lit
+var last_terrace_tidy_day := -1
 var last_mine_work_day := -1
 var villager_crafts := {}  # VILLAGER_CRAFTS key -> count, saved with the world
 var talked_with := {}  # resident id -> ids of villagers they have talked with (Hazel's true stories), saved
@@ -1520,6 +1535,7 @@ func advance() -> void:
 			if actor.advance_trail(STEP):
 				_arrive(actor)
 	_check_social()
+	_check_commons_gathering()
 	if not _catching_up and minute % CURIOSITY_LOOK_MINUTES == 0:
 		look_around_for_new_things()
 	_continue_active_goals()  # An offline model still lets a started goal finish.
@@ -1620,6 +1636,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return false
 	if action == "graze_pasture":
 		return actor.species in ["sheep", "cow"] and actor.hunger >= 20.0
+	if action in COMMONS_ACTIONS:
+		return _can_use_commons(actor, action)
 	if action == "catch_mouse":
 		return not habitat.is_empty() and actor.hunger >= MOUSE_HUNGER_MIN 			and int(prey_stock.get(_mouse_key(actor), 0)) > 0
 	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS \
@@ -1847,6 +1865,61 @@ func _known_social_peer(actor: GladeResident, peer_id: String) -> GladeResident:
 # with. The options are the neighbours this resident knows who could come to the stump; the pick is
 # validated like a model's preferred_companion and only sets the preference (the meeting still
 # needs both to be there).
+func _can_use_commons(actor: GladeResident, action: String) -> bool:
+	if actor.species != "gnome" or is_sleeping(actor) or actor.hunger >= 70.0 \
+			or map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.commons)).is_empty():
+		return false
+	var hour := posmod(minute, DAY) / 60.0
+	match action:
+		"commons_bench":
+			return minute - last_commons_gathering > 45
+		"light_lanterns":
+			return 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS and not commons_lanterns_lit()
+		"tidy_terrace":
+			return actor.hunger < 45.0 and hour >= 8.0 and hour < 18.0 and last_terrace_tidy_day != int(minute / DAY)
+	return false
+
+# A night runs from noon to the next noon, so lanterns lit at dusk stay lit through the small hours.
+static func commons_night(at_minute: int) -> int:
+	return floori(float(at_minute - DAY / 2) / DAY)
+
+func commons_lanterns_lit() -> bool:
+	return commons_lanterns_night == commons_night(minute)
+
+static func sunlight_at(at_minute: int) -> float:
+	var minute_of_day := posmod(at_minute, DAY)
+	return smoothstep(310.0, 470.0, float(minute_of_day)) * (1.0 - smoothstep(1060.0, 1280.0, float(minute_of_day)))
+
+# Residents sitting at the commons together: like a meeting-stump visit, both feel less lonely and
+# know each other better. Sitting alone still rests a little.
+func _check_commons_gathering() -> void:
+	if minute - last_commons_gathering <= 45:
+		return
+	var company: Array[GladeResident] = []
+	for actor in cast:
+		if actor.intent == "commons_bench" and actor.trail.is_empty() and actor.until > minute \
+				and actor.spot.distance_to(LANDMARKS.commons) <= COMMONS_GATHER_RADIUS:
+			company.append(actor)
+	if company.size() < 2:
+		return
+	last_commons_gathering = minute
+	for i in company.size():
+		for j in range(i + 1, company.size()):
+			_increase_bond(company[i], company[j])
+	var names := PackedStringArray()
+	for actor in company:
+		actor.needs["social"] = maxf(0.0, float(actor.needs["social"]) - NeedsTraits.SOCIAL_VISIT_RELIEF)
+		NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+		var companion := _preferred_companion(actor, company, actor.preferred_companion_id)
+		if companion != null:
+			actor.last_companion_id = companion.id
+		actor.preferred_companion_id = ""
+		names.append(actor.label)
+	var group_names := ", ".join(names)
+	if names.size() == 2:
+		group_names = "%s and %s" % [names[0], names[1]]
+	record("%s sat together on a bench at the root-fall commons." % group_names)
+
 func companion_options(actor: GladeResident) -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
 	for peer in cast:
@@ -1864,7 +1937,7 @@ func apply_companion_choice(actor_id: String, peer_id: String) -> bool:
 	for member in cast:
 		if member.id == actor_id:
 			actor = member
-	if actor == null or actor.intent != "social":
+	if actor == null or actor.intent not in ["social", "commons_bench"]:
 		return false
 	for option: Dictionary in companion_options(actor):
 		if str(option.id) == peer_id:
@@ -2225,6 +2298,26 @@ func _arrive(actor: GladeResident) -> void:
 			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
+		"commons_bench":
+			trace_action = action
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
+			record("%s sat on a bench at the root-fall commons." % actor.label)
+		"light_lanterns":
+			if commons_lanterns_lit():
+				actor.last_action_result = "Someone had already lit the lanterns."
+			else:
+				commons_lanterns_night = commons_night(minute)
+				trace_action = action
+				record("%s lit the jar-lanterns at the root-fall commons." % actor.label)
+				_refresh_decor()
+		"tidy_terrace":
+			if last_terrace_tidy_day == int(minute / DAY):
+				actor.last_action_result = "The terrace had already been swept today."
+			else:
+				last_terrace_tidy_day = int(minute / DAY)
+				trace_action = action
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
+				record("%s swept the leaves off the commons terrace." % actor.label)
 		"graze_pasture":
 			_eat_relief(actor)
 			trace_action = "graze"
@@ -2704,7 +2797,7 @@ func activity(actor: GladeResident) -> String:
 		return "%s the %s" % [description, THOUGHT_LANDMARK_NAMES[habitat_target]]
 	if not actor.trail.is_empty():
 		var names := {"home":"the old clearing", "garden":"the garden", "post":"the letter post",
-			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump",
+			"berries":"the berry patch", "clover":"the clover bank", "stump":"the meeting stump", "commons":"the root-fall commons",
 			"brook":"the brook", "den":"the roots", "fern":"the fern trail",
 			"western_pines":"the western pines", "lookout":"the far-bank lookout",
 			"pond_shore":"the pond", "marsh":"the fern marsh", "ridge_cairn":"the Rocky Ridge cairn",
@@ -3566,6 +3659,8 @@ func persist() -> bool:
 	var resident_traces := resident_trace_ledger.capture_state(minute)
 	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
 		"events": events, "foods": foods, "last_social": last_social,
+		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night,
+		"last_terrace_tidy_day": last_terrace_tidy_day,
 		"flower_stewardship": flower_stewardship.capture_state(),
 		"weather_memories": weather_memory_facts.duplicate(true),
 		"weather_seen": weather_seen, "weather_changed": weather_changed.duplicate(),
@@ -3604,6 +3699,9 @@ func _restore(saved: Dictionary) -> void:
 	visits = int(saved.get("visits", 0))
 	# Older saves kept Himp's own garden ("garden", "garden_plots", "carrot_growth", "garden_lifecycle"); it is dropped.
 	last_social = int(saved.get("last_social", -120))
+	last_commons_gathering = int(saved.get("last_commons_gathering", -120))
+	commons_lanterns_night = int(saved.get("commons_lanterns_night", -1))
+	last_terrace_tidy_day = int(saved.get("last_terrace_tidy_day", -1))
 	last_mine_work_day = int(saved.get("last_mine_work_day", -1))
 	villager_crafts.clear()
 	var saved_crafts: Variant = saved.get("villager_crafts")
@@ -3943,7 +4041,7 @@ func _refresh_decor() -> void:
 			actor.set_sun_angle(sun_angle)
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	if terrain.commons_props != null:
-		terrain.commons_props.set_darkness(1.0 - sunlight)
+		terrain.commons_props.set_darkness((1.0 - sunlight) if commons_lanterns_lit() else 0.0)
 	firefly_lights.set_world_minute(shown_minute)
 	dragonflies.set_world_minute(shown_minute)
 	dragonflies.set_present_count(int(prey_stock.dragonfly))

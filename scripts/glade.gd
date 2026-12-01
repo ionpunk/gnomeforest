@@ -2195,7 +2195,7 @@ func _on_chooser_decided(resident_id: String, result: Dictionary) -> void:
 	outcome["probabilities"] = result.get("probabilities", {})
 	if result.has("model_probabilities"):
 		outcome["model_probabilities"] = result.model_probabilities  # before the continue weight
-	if bool(outcome.get("applied", false)) and str(outcome.get("action", "")) == "social":
+	if bool(outcome.get("applied", false)) and str(outcome.get("action", "")) in ["social", "commons_bench"]:
 		_request_companion(resident_id, request)
 	chooser_outcomes.append(outcome)
 	if chooser_outcomes.size() > CHOOSER_OUTCOME_LIMIT:

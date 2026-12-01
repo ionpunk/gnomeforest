@@ -3882,18 +3882,18 @@
   {
    "sprite": "glade_rain_barrel",
    "cell": [
-    6,
-    0
+    11,
+    1
    ],
-   "name": "glade_rain_barrel@6,0"
+   "name": "glade_rain_barrel@11,1"
   },
   {
    "sprite": "glade_woodshed",
    "cell": [
-    8,
-    1
+    9,
+    -2
    ],
-   "name": "glade_woodshed@8,1"
+   "name": "glade_woodshed@9,-2"
   },
   {
    "sprite": "birdbath",

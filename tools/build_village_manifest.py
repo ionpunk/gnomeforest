@@ -278,7 +278,7 @@ PATHS = (
 )
 # Non-solid: the glade is dense and the garden is due a rebuild.
 GLADE = (
-    ("glade_rain_barrel", 6, 0), ("glade_woodshed", 8, 1), ("birdbath", 6, 8),
+    ("glade_rain_barrel", 11, 1), ("glade_woodshed", 9, -2), ("birdbath", 6, 8),
     ("fire_pit", 8, 8), ("stepping_stones_1", 6, 6), ("hammock_pair", 12, -1),
     ("glade_clothesline", 12, 4), ("pond_dock", 28, 3),
 )
