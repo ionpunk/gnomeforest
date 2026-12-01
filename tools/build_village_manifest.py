@@ -279,7 +279,7 @@ PATHS = (
 # Non-solid: the glade is dense and the garden is due a rebuild.
 GLADE = (
     ("glade_rain_barrel", 11, 1), ("glade_woodshed", 9, -2), ("birdbath", 6, 8),
-    ("fire_pit", 8, 8), ("stepping_stones_1", 6, 6), ("hammock_pair", 12, -1),
+    ("fire_pit", 8, 8), ("stepping_stones_1", 5, 7), ("hammock_pair", 12, -1),
     ("glade_clothesline", 12, 4), ("pond_dock", 28, 3),
 )
 # Existing residents at their landmark cells, then new species.
@@ -356,6 +356,15 @@ def check():
                 errors.append("%s blocks lane at %s" % (item["name"], cell))
             if cell in water_cells and not entry["walkable"] and entry["solid"]:
                 errors.append("%s sits in water at %s" % (item["name"], cell))
+    # Glade ground that props must leave clear (2026-12-01): the garden soil, the root-fall, the
+    # commons terrace and the pasture (tile rects x, y, w, h, as in glade_terrain.gd).
+    keep_clear = {"garden soil": (6, 2, 4, 6), "root-fall": (-3, -3, 6, 4), "commons terrace": (3, 1, 5, 2),
+                  "pasture": (-2, -6, 5, 3)}
+    for item in PLACEMENTS:
+        for cell in footprint_cells(item):
+            for area, (ax, ay, aw, ah) in keep_clear.items():
+                if ax <= cell[0] < ax + aw and ay <= cell[1] < ay + ah:
+                    errors.append("%s sits on the %s at %s" % (item["name"], area, cell))
     for name, cell in LANDMARKS.items():
         owner = taken.get(tuple(cell))
         if owner and CATALOG[by_name[owner]["sprite"]]["solid"]:

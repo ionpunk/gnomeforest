@@ -3914,10 +3914,10 @@
   {
    "sprite": "stepping_stones_1",
    "cell": [
-    6,
-    6
+    5,
+    7
    ],
-   "name": "stepping_stones_1@6,6"
+   "name": "stepping_stones_1@5,7"
   },
   {
    "sprite": "hammock_pair",
