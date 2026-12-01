@@ -59,3 +59,9 @@ Tobias's want is "to cross the brook once more in a boat". Once `mend_punt` reac
 ## Bread for the commons (2026-12-01, overnight run)
 
 Marigold and Posy (`BAKERS`; the bakehouse stands in the Burrowes yard) may `bake_bread` (45 min at the `bakehouse` landmark, 6 to 16, once a day for the oven, `last_bake_day` saved), which puts `LOAVES_PER_BAKE` 3 `loaf` items (`resources/items/loaf.tres`, stacks to 9) in the baker's pack. Any gnome carrying loaves may `share_bread` at the root-fall commons: the loaves move to `commons_bread {count, day}` (saved, at most 6). A gnome with hunger 40 or more may `eat_commons_bread` there (normal meal relief, `meals_eaten.loaf`). Loaves left at the commons go stale after 2 days (`commons_bread_count`). Loaves are not drawn on the terrace yet; the loaf item has no 16 x 16 sprite until spritegen runs. Test: `bread_smoke`.
+
+## Neighbourly care (2026-12-01, overnight run)
+
+- **Remedies.** Marigold (`HEALER`) is offered `bring_remedy` while her shelf (the `dry_remedy` count, `villager_crafts.remedies`) is not empty and some villager is cold or damp at 60 or more (`_remedy_patient_for`: the neediest one she can walk to). The route goes to where they stand when chosen (`remedy_patient`, not saved); arriving within 48 px uses one remedy, lowers their cold and damp by 40, adds contentment to both and grows the bond. The shelf count therefore goes down as well as up.
+- **Sharing food in a talk.** `_arrive_talk` calls `_share_food`: if one of the two carries a loaf or a small winter kale and the other is hungry (50+) and hungrier than the giver, one is handed over and eaten on the spot ("Posy shared a loaf with Fen.").
+- Test: `neighbour_care_smoke`.

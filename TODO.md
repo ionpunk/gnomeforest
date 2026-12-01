@@ -37,6 +37,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-12-01 Neighbourly care (overnight): Marigold brings a remedy from her shelf to a chilled or soaked villager; a villager carrying a loaf or small kale shares it with a hungry friend they talk with (`neighbour_care_smoke`).
 - [x] 2026-12-01 Bread (overnight): Marigold or Posy bakes three loaves a day at the Burrowes bakehouse, a villager carrying loaves leaves them at the commons, and anyone hungry eats one there; stale after two days (`bread_smoke`). The loaf needs its 16 x 16 sprite (inventory item art item).
 - [x] 2026-12-01 Tobias's crossing (overnight): once the old punt is mended he may pole it across the brook and back once a day, with anyone waiting at the dock aboard (`punt_crossing_smoke`). The punt sprite does not move yet.
 - [x] 2026-12-01 Lane jar-lanterns (overnight): the jar-lantern posts on the homestead lanes glow only on nights a villager carrying a hand lantern walks over and lights them (`lane_lanterns_smoke`). The post at (45,-4) is in the forest and cannot be reached.

@@ -160,7 +160,7 @@ const THOUGHT_LANDMARK_NAMES := {
 # bios, voices and homes). Until the goal ledger carries their goals, they may use these actions.
 # Work that belongs to one villager's trade (see docs/knowledge/himp-removal-plan.md).
 const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_samples"],
-	"marigold": ["sort_seeds", "dry_remedy", "bake_bread"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
+	"marigold": ["sort_seeds", "dry_remedy", "bake_bread", "bring_remedy"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
 	"juni": ["sew_doll_clothes", "play_playground"],
 	"wren": ["stitch_quilt"], "alder": ["write_story", "collect_post", "deliver_post"], "pebble": ["find_stone", "play_playground"],
 	"posy": ["tend_winter_flower", "play_playground", "bake_bread"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt"]}
@@ -238,6 +238,7 @@ const ACTIONS := {
 	"light_lane_lantern": ["lane_lantern", "Lighting a jar-lantern post on the lane", 6],
 	"pole_the_punt": ["ferry_dock", "Poling the mended punt across the brook and back", 40],
 	"bake_bread": ["bakehouse", "Baking bread in the Burrowes bakehouse", 45],
+	"bring_remedy": ["villager", "Bringing a warming remedy to a chilled neighbour", 15],
 	"share_bread": ["commons", "Leaving fresh loaves at the root-fall commons", 8],
 	"eat_commons_bread": ["commons", "Eating a loaf left at the root-fall commons", 12],
 	"hear_story": ["story_ring", "Sitting at the story ring to hear Hazel's story", 40],
@@ -320,6 +321,15 @@ const LOAVES_PER_BAKE := 3
 const COMMONS_BREAD_LIMIT := 6
 const BREAD_STALE_DAYS := 2
 const BREAD_HUNGER_MIN := 40.0
+# Remedies (2026-12-01): Marigold may take one from her shelf (the dry_remedy count) to the villager
+# who is coldest or dampest, at least REMEDY_NEED_MIN; on reaching them it warms and dries them.
+const HEALER := "marigold"
+const REMEDY_NEED_MIN := 60.0
+const REMEDY_RELIEF := 40.0
+# Sharing food in a talk (2026-12-01): a villager carrying a loaf or a small kale gives one to the
+# person they talk with when that person is hungry (SHARE_FOOD_HUNGER or more); they eat it there.
+const SHARE_FOODS := ["loaf", "winter_kale"]
+const SHARE_FOOD_HUNGER := 50.0
 # Kevin 2026-11-30: a ripe winter kale breaks into four small kales for the harvester's inventory.
 const KALE_PER_HARVEST := 4
 # What the resident last ate or worked on, as a plain fact (Kevin 2026-11-30: worded as ready-made
@@ -405,6 +415,7 @@ var movable_world_items: Dictionary = {}
 var notes: Array = []
 var story_night := -1000000  # commons_night() of the last story evening, saved
 var last_punt_day := -1  # day Tobias last poled the mended punt, saved
+var remedy_patient := ""  # who Marigold set out to bring a remedy to (not saved: re-chosen on load)
 var last_bake_day := -1  # day the Burrowes bakehouse oven was last fired, saved
 var commons_bread := {"count": 0, "day": -1}  # loaves left at the commons and the day they were left, saved
 var lane_lanterns_lit := {}  # lane jar-lantern placement name -> commons_night() it was lit, saved
@@ -1739,6 +1750,9 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return (actor.species == "gnome" and inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor)
 			and actor.hunger < CRAFT_HUNGER_LIMIT and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS
 			and not _lane_lantern_target(actor).is_empty())
+	if action == "bring_remedy":
+		return (actor.id == HEALER and craft_count("dry_remedy") > 0 and not is_sleeping(actor)
+			and actor.hunger < CRAFT_HUNGER_LIMIT and _remedy_patient_for(actor) != null)
 	if action == "bake_bread":
 		var bake_hour := posmod(minute, DAY) / 60.0
 		return (actor.id in BAKERS and not is_sleeping(actor) and actor.hunger < CRAFT_HUNGER_LIMIT
@@ -2125,6 +2139,58 @@ func _check_playground_company(arrived: GladeResident) -> bool:
 	record("%s played together at the Underhill playground." % group)
 	return true
 
+# The awake villager most in need of warming or drying (cold or damp at least REMEDY_NEED_MIN) whom
+# the healer can walk to; the healer herself is not her own patient.
+func _remedy_patient_for(healer: GladeResident) -> GladeResident:
+	var best: GladeResident = null
+	var best_need := REMEDY_NEED_MIN - 0.001
+	for other in cast:
+		if other == healer or not VillagerCast.has(other.id):
+			continue
+		var need := maxf(float(other.needs.get("warmth", 0.0)), float(other.needs.get("damp", 0.0)))
+		if need <= best_need:
+			continue
+		if map_grid.get_point_path(_cell(healer.spot), _cell(other.spot)).is_empty():
+			continue
+		best = other
+		best_need = need
+	return best
+
+func _arrive_remedy(actor: GladeResident) -> void:
+	var patient: GladeResident = null
+	for other in cast:
+		if other.id == remedy_patient:
+			patient = other
+	remedy_patient = ""
+	if patient == null or actor.spot.distance_to(patient.spot) > TALK_RADIUS or craft_count("dry_remedy") <= 0:
+		actor.until = minute + 4
+		actor.last_action_result = "%s had moved on by the time I got there." % (patient.label if patient != null else "They")
+		return
+	actor.until = minute + int(ACTIONS.bring_remedy[2])
+	villager_crafts["remedies"] = craft_count("dry_remedy") - 1
+	patient.needs["warmth"] = maxf(0.0, float(patient.needs.get("warmth", 0.0)) - REMEDY_RELIEF)
+	patient.needs["damp"] = maxf(0.0, float(patient.needs.get("damp", 0.0)) - REMEDY_RELIEF)
+	NeedsTraits.add_contentment(patient.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+	NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
+	_increase_bond(actor, patient)
+	actor.last_action_result = "Gave %s a warming remedy." % patient.label
+	record("%s brought %s a warming remedy from her shelf." % [actor.label, patient.label])
+
+# In a talk, a carried loaf or small kale goes to whichever of the two is hungry, eaten on the spot.
+func _share_food(first: GladeResident, second: GladeResident) -> void:
+	for pair: Array in [[first, second], [second, first]]:
+		var giver: GladeResident = pair[0]
+		var taker: GladeResident = pair[1]
+		if taker.hunger < SHARE_FOOD_HUNGER or taker.hunger <= giver.hunger:
+			continue
+		for food: String in SHARE_FOODS:
+			if inventory_count(giver.id, food) > 0 and try_remove_inventory_item(giver.id, food):
+				_eat_relief(taker)
+				meals_eaten[food] = int(meals_eaten.get(food, 0)) + 1
+				record("%s shared %s with %s." % [giver.label,
+					"a loaf" if food == "loaf" else "a small winter kale", taker.label])
+				return
+
 # Loaves waiting at the commons, or 0 once they have gone stale.
 func commons_bread_count() -> int:
 	if int(minute / DAY) - int(commons_bread.get("day", -1)) > BREAD_STALE_DAYS:
@@ -2345,6 +2411,7 @@ func _arrive_talk(actor: GladeResident, action: String) -> void:
 	_increase_bond(actor, peer)
 	actor.last_companion_id = peer.id
 	_hand_over_lantern(actor, peer)
+	_share_food(actor, peer)
 	var heard: Array = talked_with.get(actor.id, [])
 	var first_time := not heard.has(peer.id)
 	if first_time:
@@ -2374,6 +2441,12 @@ func _route_for_action(actor: GladeResident, action: String) -> PackedVector2Arr
 		return map_grid.get_point_path(_cell(actor.spot), _cell(plan.approach))
 	if action == "notice_rustle":
 		return _visitor_tree_rustle_route(actor)
+	if action == "bring_remedy":
+		var patient := _remedy_patient_for(actor)
+		if patient == null:
+			return PackedVector2Array()
+		remedy_patient = patient.id
+		return map_grid.get_point_path(_cell(actor.spot), _cell(patient.spot))
 	if action == "light_lane_lantern":
 		var post := _lane_lantern_target(actor)
 		if post.is_empty():
@@ -2520,6 +2593,9 @@ func _arrive(actor: GladeResident) -> void:
 		return
 	if action == "light_lane_lantern":
 		_arrive_lane_lantern(actor)
+		return
+	if action == "bring_remedy":
+		_arrive_remedy(actor)
 		return
 	var habitat_target := _habitat_target(actor, action)
 	if not habitat_target.is_empty() and _cell(actor.spot) != _cell(LANDMARKS[habitat_target]):
