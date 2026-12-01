@@ -73,3 +73,9 @@ Tobias's second want ("to see the far bank in full flood bloom"). `far_bank_in_b
 ## Rowan at the window (2026-12-01, overnight run)
 
 Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit_window` (20 min at the `cobblestitch_door`) from 19 to 23, once a night (`window_night`, saved) while not hungry; it is allowed past the habitat action filter. Arriving within 48 px of the door, if Juni is at home (within 96 px), awake and standing still, she sees him: `window_seen` (saved) counts, she gains contentment, their bond grows, and the first time reads "Rowan came to the Cobblestitch window, and Juni was there to see him, as she had wished." Otherwise it is just Rowan nosing around. The fox walks far from the Berry Thicket to get there; nothing pulls him. Test: `fox_window_smoke`.
+
+## Wants met through crafts (2026-12-01, overnight run)
+
+- **Fen's frog bigger than his hat.** Each `tally_frogs` gives the measured frog a size `frog_size(minute, number)` (a hash of the ten-minute slot and the tally number, 0-99, no randomness). In spring or summer a size above `FROG_HAT_SIZE` (92) beats the hat, so roughly one frog in fourteen then. The first records "Fen caught a frog bigger than his hat at last!"; later ones are ordinary events.
+- **Pebble's warm stone.** A `find_stone` on a clear summer afternoon (12 to 17) finds a sun-warmed stone (`stone_is_warm`); the first records his want met.
+- Both are saved in `wants_met` (want id -> minute; unknown ids are dropped on load). Test: `craft_wants_smoke`.

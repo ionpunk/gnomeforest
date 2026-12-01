@@ -37,6 +37,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-12-01 Fen's big frog and Pebble's warm stone (overnight): a rare spring or summer frog Fen measures beats his hat, and a stone Pebble finds on a clear summer afternoon is sun-warmed; each want is recorded once (`craft_wants_smoke`).
 - [x] 2026-12-01 Rowan at the window (overnight): Rowan the fox may nose around the Cobblestitch house in the evening; if Juni is home and awake she sees him, meeting her want (`fox_window_smoke`).
 - [x] 2026-12-01 Far-bank bloom (overnight): in spring after a drizzle Tobias may watch the far bank bloom from the lookout; the first time meets his want (`far_bank_bloom_smoke`). Nothing blooms visibly yet.
 - [x] 2026-12-01 Neighbourly care (overnight): Marigold brings a remedy from her shelf to a chilled or soaked villager; a villager carrying a loaf or small kale shares it with a hungry friend they talk with (`neighbour_care_smoke`).

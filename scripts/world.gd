@@ -49,6 +49,12 @@ const BLOOM_RAIN_DAYS := 2
 const WINDOW_FOX := "rowan"
 const WINDOW_WATCHER := "juni"
 const WINDOW_HOME_RADIUS := 96.0
+# Fen's want, a frog bigger than his hat (2026-12-01): each frog he measures has a size from the
+# world minute and the tally (no randomness), and only a big spring or summer frog at the brook
+# beats the hat. Pebble's want, a stone warm in his hand: a stone found on a clear summer
+# afternoon has lain in the sun. Each is recorded once and saved in `wants_met`.
+const FROG_HAT_SIZE := 92  # a frog's size is 0-99; above this it is bigger than Fen's hat
+const WARM_STONE_HOURS := [12, 17]
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -430,6 +436,7 @@ var last_bloom_day := -1  # day Tobias last watched the far bank bloom, saved
 var bloom_seen := false  # Tobias has seen the flood bloom at least once, saved
 var window_night := -1000000  # commons_night() of Rowan's last visit to the window, saved
 var window_seen := 0  # times Juni has seen Rowan at the window, saved
+var wants_met := {}  # want id -> world minute it was met (Fen's frog, Pebble's warm stone), saved
 var remedy_patient := ""  # who Marigold set out to bring a remedy to (not saved: re-chosen on load)
 var last_bake_day := -1  # day the Burrowes bakehouse oven was last fired, saved
 var commons_bread := {"count": 0, "day": -1}  # loaves left at the commons and the day they were left, saved
@@ -2226,6 +2233,37 @@ func far_bank_in_bloom() -> bool:
 			return true
 	return false
 
+# A frog's size (0-99), fixed by when and which frog it is.
+static func frog_size(at_minute: int, number: int) -> int:
+	return posmod(hash([at_minute / 10, number, "frog"]), 100)
+
+func frog_beats_hat(at_minute: int, number: int) -> bool:
+	return CALENDAR.season_for_minute(at_minute) in ["Spring", "Summer"] and frog_size(at_minute, number) > FROG_HAT_SIZE
+
+func stone_is_warm(at_minute: int) -> bool:
+	var hour := posmod(at_minute, DAY) / 60
+	var weather := weather_cycle.weather_type if weather_cycle != null and weather_cycle.manual_override \
+		else WEATHER_CYCLE.weather_for_day(int(at_minute / DAY))
+	return (CALENDAR.season_for_minute(at_minute) == "Summer" and hour >= WARM_STONE_HOURS[0]
+		and hour < WARM_STONE_HOURS[1] and weather == WEATHER_CYCLE.WeatherType.CLEAR)
+
+func _check_craft_want(actor: GladeResident, action: String, count: int) -> void:
+	match action:
+		"tally_frogs":
+			if frog_beats_hat(minute, count):
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 2.0)
+				if not wants_met.has("fen.big_frog"):
+					wants_met["fen.big_frog"] = minute
+					record("%s caught a frog bigger than his hat at last!" % actor.label)
+				else:
+					record("%s caught another frog bigger than his hat." % actor.label)
+		"find_stone":
+			if stone_is_warm(minute):
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+				if not wants_met.has("pebble.warm_stone"):
+					wants_met["pebble.warm_stone"] = minute
+					record("%s found a stone that is warm in his hand, sun-warmed on the fern trail." % actor.label)
+
 # Loaves waiting at the commons, or 0 once they have gone stale.
 func commons_bread_count() -> int:
 	if int(minute / DAY) - int(commons_bread.get("day", -1)) > BREAD_STALE_DAYS:
@@ -2939,6 +2977,7 @@ func _arrive(actor: GladeResident) -> void:
 			villager_crafts[str(craft.key)] = count
 			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
 			record(str(craft.event) % [actor.label, count])
+			_check_craft_want(actor, action, count)
 			if int(craft.max) > 0 and count >= int(craft.max) and craft.has("finish"):
 				record(str(craft.finish))
 		"mine_work":
@@ -4322,7 +4361,7 @@ func persist() -> bool:
 		"events": events, "foods": foods, "last_social": last_social,
 		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night, "story_night": story_night, "last_punt_day": last_punt_day,
 		"last_bloom_day": last_bloom_day, "bloom_seen": bloom_seen,
-		"window_night": window_night, "window_seen": window_seen,
+		"window_night": window_night, "window_seen": window_seen, "wants_met": wants_met,
 		"last_bake_day": last_bake_day, "commons_bread": commons_bread,
 		"lane_lanterns_lit": lane_lanterns_lit,
 		"last_terrace_tidy_day": last_terrace_tidy_day,
@@ -4372,6 +4411,12 @@ func _restore(saved: Dictionary) -> void:
 	bloom_seen = bool(saved.get("bloom_seen", false))
 	window_night = int(saved.get("window_night", -1000000))
 	window_seen = maxi(0, int(saved.get("window_seen", 0)))
+	wants_met = {}
+	var saved_wants: Variant = saved.get("wants_met", {})
+	if saved_wants is Dictionary:
+		for want: Variant in saved_wants:
+			if str(want) in ["fen.big_frog", "pebble.warm_stone"]:
+				wants_met[str(want)] = int(saved_wants[want])
 	last_bake_day = int(saved.get("last_bake_day", -1))
 	var saved_bread: Variant = saved.get("commons_bread", {})
 	commons_bread = {"count": clampi(int(saved_bread.get("count", 0)), 0, COMMONS_BREAD_LIMIT),
