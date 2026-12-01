@@ -1947,6 +1947,7 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.post)).is_empty())
 		"deliver_post":
 			return (actor.id == POST_KEEPER and not _post_bag(actor.id).is_empty()
+				and not _delivery_door(actor).is_empty()
 				and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS[_delivery_door(actor)])).is_empty())
 		"social":
 			return minute - last_social > 45
