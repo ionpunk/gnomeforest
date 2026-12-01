@@ -21,6 +21,14 @@ const PROPS := [
 	{"key": "commons:shelter", "kind": "shelter", "foot": Vector2(296, 66), "label": "Rain shelter"},
 	{"key": "commons:terrace", "kind": "terrace", "foot": Vector2(), "label": "Commons terrace"},
 ]
+# Ground kept dry under the rain shelter's roof (2026-12-01): the 64 px sprite's footprint and the
+# strip just in front of it, in world pixels. Used by the world for damp; see RAIN-SHELTER-OPTIONS.md.
+static func shelter_dry_area() -> Rect2:
+	for prop: Dictionary in PROPS:
+		if prop.kind == "shelter":
+			return Rect2(Vector2(prop.foot) + Vector2(-32, -40), Vector2(64, 48))
+	return Rect2()
+
 const LANTERN_COLOR := Color("#ffc46b")
 const LANTERN_ENERGY := 0.85
 

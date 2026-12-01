@@ -1672,7 +1672,8 @@ func advance() -> void:
 		if actor.glow_until > 0 and minute >= actor.glow_until:
 			actor.glow_until = 0
 			actor.set_glow(false)
-		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
+		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY),
+			_wanderlust_is_raining() and not under_roof(actor.spot),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,
 			current_season())
 		var lantern_lit := lantern_lit_for(actor)
@@ -2307,6 +2308,10 @@ func silent_dinner(grum: GladeResident) -> bool:
 	var pebble := _conversation_resident("pebble")
 	return (pebble != null and grum.spot.distance_to(home) <= NeedsTraits.HOME_NEAR_DISTANCE
 		and pebble.spot.distance_to(home) > LEFT_ALONE_DISTANCE)
+
+# Standing under a roof keeps the rain off (2026-12-01): for now only the commons rain shelter.
+static func under_roof(point: Vector2) -> bool:
+	return RootfallCommons.shelter_dry_area().has_point(point)
 
 # Fen at home after dark while Alder is far from it.
 func left_alone_at_night(child: GladeResident) -> bool:

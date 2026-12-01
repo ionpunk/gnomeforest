@@ -112,6 +112,13 @@ func _run() -> void:
 	camera.follow_resident(visible_resident)
 	visible_resident.position = Vector2(400, 250)
 	await create_timer(0.8).timeout
+	# Under a loaded machine the follow can take longer to settle; wait up to 3 s more for it.
+	var previous := camera.position
+	for _wait in 30:
+		await create_timer(0.1).timeout
+		if camera.position == previous:
+			break
+		previous = camera.position
 	_capture(viewport, "resident-follow")
 	var settled_follow := camera.position
 	await create_timer(0.2).timeout

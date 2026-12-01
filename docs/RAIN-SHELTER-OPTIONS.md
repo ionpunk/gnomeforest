@@ -13,7 +13,7 @@ What the shelter has to do in the simulation: hold the ten villagers (and a curi
 
 ## The simulation side (any option)
 
-- A `commons_shelter` rect: residents standing in it while it rains do not get damper and dry slowly, like the rest spots.
+- A dry area under the roof: **built 2026-12-01 for the stand-in shelter** (`RootfallCommons.shelter_dry_area`, `GladeWorld.under_roof`): residents standing there in rain do not get damper. Resize it for the chosen shelter.
 - In rain, the bench gathering and Hazel's story evening could move under it (offered as the same actions, so nothing is scripted).
 - A rainy-evening event ("Eight villagers sat out the rain under the root-fall") when several are sheltering together.
 
