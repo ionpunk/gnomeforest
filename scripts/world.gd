@@ -61,6 +61,7 @@ const LEFT_ALONE_CHILD := "fen"
 const LEFT_ALONE_GUARDIAN := "alder"
 const LEFT_ALONE_RATE := 0.55  # unease per minute; at home the calm easing takes 0.3, so a net +0.25
 const LEFT_ALONE_DISTANCE := 350.0
+const GUARDIAN_FRET_RATE := 0.15  # Alder's extra unease per minute while Fen is left alone
 # Wren's fear of her own temper when tired (2026-12-01): a talk with Wren while her fatigue is at
 # least TEMPER_FATIGUE eases loneliness only half as much and does not bring the two closer.
 const TEMPER_VILLAGER := "wren"
@@ -1685,6 +1686,11 @@ func advance() -> void:
 			lantern_lit)
 		if actor.id == LEFT_ALONE_CHILD and left_alone_at_night(actor):
 			actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + LEFT_ALONE_RATE)
+		# Alder's fear of being a bad guardian: away at night while Fen waits at home, he frets too.
+		if actor.id == LEFT_ALONE_GUARDIAN:
+			var ward := _conversation_resident(LEFT_ALONE_CHILD)
+			if ward != null and left_alone_at_night(ward):
+				actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + GUARDIAN_FRET_RATE)
 		if actor.id == "grum" and silent_dinner(actor):
 			actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + LEFT_ALONE_RATE)
 		if not actor.trail.is_empty():

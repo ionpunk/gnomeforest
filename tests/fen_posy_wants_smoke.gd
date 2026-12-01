@@ -30,6 +30,19 @@ func _run() -> void:
 	check(not world.left_alone_at_night(fen), "by day nobody is left alone")
 	world.minute = 23 * 60
 	check(world.left_alone_at_night(fen), "Fen at home at night with Alder at the glade post is left alone")
+	# Over twenty minutes both grow uneasy: Fen at home, Alder (a fretting guardian) away.
+	for actor: GladeResident in [fen, alder]:
+		actor.needs["unease"] = 0.0
+		actor.trail.clear()
+		actor.intent = "den"
+		actor.until = world.minute + 600
+	var alder_spot := alder.spot
+	for _minute in 20:
+		fen.spot = home
+		alder.spot = alder_spot
+		world.advance()
+	check(float(fen.needs.unease) >= 4.0, "Fen grows uneasy (%.1f)" % float(fen.needs.unease))
+	check(float(alder.needs.unease) >= 4.0, "Alder frets about him (%.1f)" % float(alder.needs.unease))
 	alder.spot = home + Vector2(16, 0)
 	check(not world.left_alone_at_night(fen), "with Alder home he is not")
 

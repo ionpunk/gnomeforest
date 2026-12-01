@@ -93,3 +93,4 @@ Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit
 - **Grum's fear of silence at the dinner table.** From 18 to 20, Grum at home with Pebble more than 350 px away (`silent_dinner`) grows uneasy at the same net rate as Fen left alone.
 - Test: `tired_temper_smoke`.
 - **Shown on the terrace (2026-12-01).** `RootfallCommons.set_bread(count)` (from `_refresh_decor`, cached on the count) draws up to three loaf sprites, the 16 x 16 `loaf` item art at 1:1, on the terrace in front of the south bench. Nothing shows until the loaf has art in `art/items/loaf/`.
+- **Alder frets (2026-12-01).** While Fen is left alone at night, Alder gains `GUARDIAN_FRET_RATE` (0.15) unease a minute on top of the usual night-away rate (his fear of being a bad guardian). Checked over twenty simulated minutes in `fen_posy_wants_smoke`.
