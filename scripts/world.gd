@@ -822,7 +822,11 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 		"facts": {"forage.berries_available": int(foods.get("berries", 0)),
 			"garden.ready_count": _garden_ready_for(actor), "garden.empty_bed": _garden_has_empty_bed_for(actor),
 			"mailbox.unread": _unread_note_count(actor.id) > 0, "bond.familiar_neighbor": familiar,
-			"craft.unfinished": _craft_unfinished(actor), "season.name": current_season()},
+			"craft.unfinished": _craft_unfinished(actor), "season.name": current_season(),
+			"bread.can_bake": _can_do(actor, "bake_bread"),
+			"post.round_waiting": actor.id == POST_KEEPER and not _collectable_notes().is_empty(),
+			"punt.mended": craft_count("mend_punt") >= int(VILLAGER_CRAFTS.mend_punt.max),
+			"far_bank.bloom": far_bank_in_bloom()},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
 		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}

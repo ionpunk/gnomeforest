@@ -9,6 +9,20 @@
       "place": "den",
       "minutes": 30,
       "legacy_action": "write_story"
+    },
+    {
+      "id": "alder.collect_post",
+      "label": "Collect letters at the letter post",
+      "place": "post",
+      "minutes": 10,
+      "legacy_action": "collect_post"
+    },
+    {
+      "id": "alder.deliver_post",
+      "label": "Deliver a letter to a neighbour's door",
+      "place": "quill_door",
+      "minutes": 8,
+      "legacy_action": "deliver_post"
     }
   ],
   "goals": [
@@ -69,6 +83,47 @@
       "trait_bias": {
         "Openness": 1.0
       }
+    },
+    {
+      "id": "alder.post_round",
+      "label": "Walk the post round",
+      "category": "personal",
+      "description": "Collect the letters waiting at the letter post and take each to its neighbour's door, so nothing is misdelivered.",
+      "tags": [
+        "mail",
+        "outdoors"
+      ],
+      "owner": "alder",
+      "steps": [
+        {
+          "action": "alder.collect_post"
+        },
+        {
+          "action": "alder.deliver_post"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 7,
+          "to_hour": 19
+        },
+        {
+          "type": "fact",
+          "key": "post.round_waiting",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 180,
+      "drives": [
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 17,
+          "weight": 1.0
+        }
+      ]
     }
   ]
 }

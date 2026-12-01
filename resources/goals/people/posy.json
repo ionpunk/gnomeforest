@@ -9,6 +9,20 @@
       "place": "burrowes_garden",
       "minutes": 25,
       "legacy_action": "tend_winter_flower"
+    },
+    {
+      "id": "posy.bake_bread",
+      "label": "Bake bread in the Burrowes bakehouse",
+      "place": "bakehouse",
+      "minutes": 45,
+      "legacy_action": "bake_bread"
+    },
+    {
+      "id": "posy.leave_bread",
+      "label": "Leave the loaves at the root-fall commons",
+      "place": "commons",
+      "minutes": 8,
+      "legacy_action": "share_bread"
     }
   ],
   "goals": [
@@ -47,6 +61,48 @@
         }
       ],
       "cooldown_minutes": 90
+    },
+    {
+      "id": "posy.bread_for_the_commons",
+      "label": "Bread for the commons",
+      "category": "personal",
+      "description": "Fire the bakehouse oven, bake three loaves and carry them to the root-fall commons for anyone hungry.",
+      "tags": [
+        "food",
+        "social"
+      ],
+      "owner": "posy",
+      "steps": [
+        {
+          "action": "posy.bake_bread"
+        },
+        {
+          "action": "posy.leave_bread"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 16
+        },
+        {
+          "type": "fact",
+          "key": "bread.can_bake",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 720,
+      "daily_limit": 1,
+      "drives": [
+        {
+          "type": "time",
+          "from_hour": 6,
+          "to_hour": 11,
+          "weight": 1.0
+        }
+      ]
     }
   ]
 }

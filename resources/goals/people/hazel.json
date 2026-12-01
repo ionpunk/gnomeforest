@@ -9,6 +9,13 @@
       "place": "story_ring",
       "minutes": 35,
       "legacy_action": "write_down_story"
+    },
+    {
+      "id": "hazel.tell_story",
+      "label": "Tell a story at the story ring",
+      "place": "story_ring",
+      "minutes": 45,
+      "legacy_action": "tell_story"
     }
   ],
   "goals": [
@@ -110,6 +117,39 @@
         }
       ],
       "cooldown_minutes": 120
+    },
+    {
+      "id": "hazel.story_evening",
+      "label": "A story evening",
+      "category": "personal",
+      "description": "After dusk, take a seat at the story ring and tell a story for whoever comes, so the gatherings do not fade.",
+      "tags": [
+        "social",
+        "evening"
+      ],
+      "owner": "hazel",
+      "steps": [
+        {
+          "action": "hazel.tell_story"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 18,
+          "to_hour": 24
+        }
+      ],
+      "cooldown_minutes": 600,
+      "daily_limit": 1,
+      "drives": [
+        {
+          "type": "need",
+          "need": "social",
+          "weight": 1.5
+        }
+      ]
     }
   ]
 }

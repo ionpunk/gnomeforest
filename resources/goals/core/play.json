@@ -1,0 +1,62 @@
+{
+  "_comment": "Play for the four children at the Underhill playground (2026-12-01).",
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.play_at_playground",
+      "label": "Play at the Underhill playground",
+      "place": "playground",
+      "minutes": 30,
+      "legacy_action": "play_playground"
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.play_together",
+      "label": "Play at the playground",
+      "category": "social",
+      "description": "Run to the Underhill playground and play on the swing, the seesaw and in the sandbox, with whoever else is there.",
+      "tags": [
+        "play",
+        "social",
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.play_at_playground"
+        }
+      ],
+      "weight": 1.0,
+      "preconditions": [
+        {
+          "type": "resident",
+          "ids": [
+            "pebble",
+            "fen",
+            "posy",
+            "juni"
+          ]
+        },
+        {
+          "type": "time",
+          "from_hour": 7,
+          "to_hour": 19
+        }
+      ],
+      "cooldown_minutes": 180,
+      "drives": [
+        {
+          "type": "need",
+          "need": "social",
+          "weight": 1.0
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      }
+    }
+  ]
+}

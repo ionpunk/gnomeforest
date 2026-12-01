@@ -30,6 +30,8 @@ func _run() -> void:
 	check(not world._can_do(fen, "bake_bread"), "Fen does not bake")
 	check(not world._can_do(fen, "eat_commons_bread"), "no bread at the commons yet")
 
+	check(world.goal_ledger.validate_proposal(world._goal_context(marigold), {"goal": "marigold.bread_for_the_commons"}).ok,
+		"the bread goal is open for Marigold")
 	marigold.spot = WORLD.LANDMARKS.bakehouse
 	marigold.trail.clear()
 	marigold.intent = "bake_bread"
@@ -37,6 +39,8 @@ func _run() -> void:
 	check(world.inventory_count("marigold", "loaf") == WORLD.LOAVES_PER_BAKE, "three loaves in her pack")
 	check(str(world.events[0].text).contains("baked 3 loaves"), "the baking is recorded (%s)" % str(world.events[0].text))
 	check(not world._can_do(marigold, "bake_bread"), "the oven is fired once a day")
+	check(not world.goal_ledger.validate_proposal(world._goal_context(posy_or(world)), {"goal": "posy.bread_for_the_commons"}).ok,
+		"once the oven is used Posy's bread goal is closed")
 
 	check(world._can_do(marigold, "share_bread"), "she may take the loaves to the commons")
 	marigold.spot = WORLD.LANDMARKS.commons
@@ -66,6 +70,9 @@ func _run() -> void:
 	reopened.free()
 	print("bread_smoke: %d failed" % failed)
 	quit(1 if failed > 0 else 0)
+
+func posy_or(world: GladeWorld) -> GladeResident:
+	return _actor(world, "posy")
 
 func _actor(world: GladeWorld, id: String) -> GladeResident:
 	for actor: GladeResident in world.cast:

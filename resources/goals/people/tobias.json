@@ -16,6 +16,20 @@
       "place": "ferry_dock",
       "minutes": 35,
       "legacy_action": "mend_punt"
+    },
+    {
+      "id": "tobias.pole_punt",
+      "label": "Pole the mended punt across the brook",
+      "place": "ferry_dock",
+      "minutes": 40,
+      "legacy_action": "pole_the_punt"
+    },
+    {
+      "id": "tobias.watch_bloom",
+      "label": "Watch the far bank bloom from the lookout",
+      "place": "lookout",
+      "minutes": 35,
+      "legacy_action": "watch_bloom"
     }
   ],
   "goals": [
@@ -124,6 +138,68 @@
         }
       ],
       "cooldown_minutes": 120
+    },
+    {
+      "id": "tobias.cross_once_more",
+      "label": "Cross the brook once more",
+      "category": "personal",
+      "description": "Pole the mended old punt across the brook and back, as he did for sixty years.",
+      "tags": [
+        "water",
+        "outdoors"
+      ],
+      "owner": "tobias",
+      "steps": [
+        {
+          "action": "tobias.pole_punt"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 8,
+          "to_hour": 18
+        },
+        {
+          "type": "fact",
+          "key": "punt.mended",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 720,
+      "daily_limit": 1
+    },
+    {
+      "id": "tobias.see_the_bloom",
+      "label": "See the far bank bloom",
+      "category": "personal",
+      "description": "In spring after rain, watch the far bank flood into bloom from the lookout.",
+      "tags": [
+        "calm",
+        "water"
+      ],
+      "owner": "tobias",
+      "steps": [
+        {
+          "action": "tobias.watch_bloom"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "time",
+          "from_hour": 7,
+          "to_hour": 19
+        },
+        {
+          "type": "fact",
+          "key": "far_bank.bloom",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 720,
+      "daily_limit": 1
     }
   ]
 }
