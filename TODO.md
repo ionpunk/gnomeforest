@@ -37,6 +37,8 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-12-01 Rowan at the window (overnight): Rowan the fox may nose around the Cobblestitch house in the evening; if Juni is home and awake she sees him, meeting her want (`fox_window_smoke`).
+- [x] 2026-12-01 Far-bank bloom (overnight): in spring after a drizzle Tobias may watch the far bank bloom from the lookout; the first time meets his want (`far_bank_bloom_smoke`). Nothing blooms visibly yet.
 - [x] 2026-12-01 Neighbourly care (overnight): Marigold brings a remedy from her shelf to a chilled or soaked villager; a villager carrying a loaf or small kale shares it with a hungry friend they talk with (`neighbour_care_smoke`).
 - [x] 2026-12-01 Bread (overnight): Marigold or Posy bakes three loaves a day at the Burrowes bakehouse, a villager carrying loaves leaves them at the commons, and anyone hungry eats one there; stale after two days (`bread_smoke`). The loaf needs its 16 x 16 sprite (inventory item art item).
 - [x] 2026-12-01 Tobias's crossing (overnight): once the old punt is mended he may pole it across the brook and back once a day, with anyone waiting at the dock aboard (`punt_crossing_smoke`). The punt sprite does not move yet.

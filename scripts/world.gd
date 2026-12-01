@@ -40,6 +40,15 @@ const LANE_LANTERN_REACH := 40.0
 # Tobias's want, once the punt is mended (2026-12-01): he may pole it across the brook and back,
 # once a day by daylight. A villager waiting at the ferry dock rides along.
 const PUNT_RIDER_RADIUS := 64.0
+# Tobias's other want (2026-12-01): to see the far bank in full flood bloom. In spring, within two
+# days of a drizzle, he may watch it from the far-bank lookout by day, once a day.
+const BLOOM_SEASON := "Spring"
+const BLOOM_RAIN_DAYS := 2
+# Juni's want (2026-12-01): for Rowan to come to the window. Rowan may nose around the Cobblestitch
+# house in the evening (19 to 23), once a night; Juni sees him if she is at home and awake.
+const WINDOW_FOX := "rowan"
+const WINDOW_WATCHER := "juni"
+const WINDOW_HOME_RADIUS := 96.0
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -163,7 +172,7 @@ const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_
 	"marigold": ["sort_seeds", "dry_remedy", "bake_bread", "bring_remedy"], "fen": ["tally_frogs", "play_playground"], "hazel": ["write_down_story", "tell_story"],
 	"juni": ["sew_doll_clothes", "play_playground"],
 	"wren": ["stitch_quilt"], "alder": ["write_story", "collect_post", "deliver_post"], "pebble": ["find_stone", "play_playground"],
-	"posy": ["tend_winter_flower", "play_playground", "bake_bread"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt"]}
+	"posy": ["tend_winter_flower", "play_playground", "bake_bread"], "tobias": ["mend_punt", "make_hand_lantern", "pole_the_punt", "watch_bloom"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
 # to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
 # the model; nothing here decides when a villager crafts.
@@ -237,6 +246,8 @@ const ACTIONS := {
 	"tell_story": ["story_ring", "Telling a story at the story ring", 45],
 	"light_lane_lantern": ["lane_lantern", "Lighting a jar-lantern post on the lane", 6],
 	"pole_the_punt": ["ferry_dock", "Poling the mended punt across the brook and back", 40],
+	"watch_bloom": ["lookout", "Watching the far bank in flood bloom from the lookout", 35],
+	"visit_window": ["cobblestitch_door", "Nosing around the Cobblestitch house under the lit window", 20],
 	"bake_bread": ["bakehouse", "Baking bread in the Burrowes bakehouse", 45],
 	"bring_remedy": ["villager", "Bringing a warming remedy to a chilled neighbour", 15],
 	"share_bread": ["commons", "Leaving fresh loaves at the root-fall commons", 8],
@@ -415,6 +426,10 @@ var movable_world_items: Dictionary = {}
 var notes: Array = []
 var story_night := -1000000  # commons_night() of the last story evening, saved
 var last_punt_day := -1  # day Tobias last poled the mended punt, saved
+var last_bloom_day := -1  # day Tobias last watched the far bank bloom, saved
+var bloom_seen := false  # Tobias has seen the flood bloom at least once, saved
+var window_night := -1000000  # commons_night() of Rowan's last visit to the window, saved
+var window_seen := 0  # times Juni has seen Rowan at the window, saved
 var remedy_patient := ""  # who Marigold set out to bring a remedy to (not saved: re-chosen on load)
 var last_bake_day := -1  # day the Burrowes bakehouse oven was last fired, saved
 var commons_bread := {"count": 0, "day": -1}  # loaves left at the commons and the day they were left, saved
@@ -1767,6 +1782,11 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return (actor.species == "gnome" and commons_bread_count() > 0 and actor.hunger >= BREAD_HUNGER_MIN
 			and not is_sleeping(actor)
 			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.commons)).is_empty())
+	if action == "watch_bloom":
+		var bloom_hour := posmod(minute, DAY) / 60.0
+		return (actor.id == "tobias" and not is_sleeping(actor) and far_bank_in_bloom()
+			and bloom_hour >= 7.0 and bloom_hour < 19.0 and last_bloom_day != int(minute / DAY)
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.lookout)).is_empty())
 	if action == "pole_the_punt":
 		var punt_hour := posmod(minute, DAY) / 60.0
 		var punt: Dictionary = VILLAGER_CRAFTS.mend_punt
@@ -1787,6 +1807,11 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return (actor.id in PLAYGROUND_CHILDREN and not is_sleeping(actor) and actor.hunger < PLAY_HUNGER_LIMIT
 			and play_hour >= 7.0 and play_hour < 19.0
 			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.playground)).is_empty())
+	if action == "visit_window":
+		var window_hour := posmod(minute, DAY) / 60.0
+		return (actor.id == WINDOW_FOX and window_hour >= 19.0 and window_hour < 23.0
+			and window_night != commons_night(minute) and actor.hunger < 60.0
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.cobblestitch_door)).is_empty())
 	if not habitat.is_empty() and action not in ["den", "survey_habitat", "social", "catch_mouse", habitat.food]:
 		return false
 	if action == "graze_pasture":
@@ -2190,6 +2215,16 @@ func _share_food(first: GladeResident, second: GladeResident) -> void:
 				record("%s shared %s with %s." % [giver.label,
 					"a loaf" if food == "loaf" else "a small winter kale", taker.label])
 				return
+
+# Spring, with a drizzle today or in the last BLOOM_RAIN_DAYS days: the far bank floods into bloom.
+func far_bank_in_bloom() -> bool:
+	if current_season() != BLOOM_SEASON:
+		return false
+	var today := int(minute / DAY)
+	for day in range(today - BLOOM_RAIN_DAYS, today + 1):
+		if WEATHER_CYCLE.weather_for_day(day) == WEATHER_CYCLE.WeatherType.DRIZZLE:
+			return true
+	return false
 
 # Loaves waiting at the commons, or 0 once they have gone stale.
 func commons_bread_count() -> int:
@@ -2789,6 +2824,35 @@ func _arrive(actor: GladeResident) -> void:
 			meals_eaten["loaf"] = int(meals_eaten.get("loaf", 0)) + 1
 			actor.last_item_action = action
 			record("%s ate a loaf of bread left at the root-fall commons." % actor.label)
+		"visit_window":
+			if window_night == commons_night(minute) or actor.spot.distance_to(LANDMARKS.cobblestitch_door) > 48.0:
+				actor.until = minute + 4
+				return
+			window_night = commons_night(minute)
+			actor.needs["boredom"] = maxf(0.0, float(actor.needs.get("boredom", 0.0)) - 20.0)
+			var watcher: GladeResident = _conversation_resident(WINDOW_WATCHER)
+			if (watcher != null and not is_sleeping(watcher) and watcher.trail.is_empty()
+					and watcher.spot.distance_to(LANDMARKS.cobblestitch_door) <= WINDOW_HOME_RADIUS):
+				window_seen += 1
+				NeedsTraits.add_contentment(watcher.needs, NeedsTraits.CONTENT_VISIT_GAIN * 2.0)
+				_increase_bond(watcher, actor)
+				if window_seen == 1:
+					record("Rowan came to the Cobblestitch window, and Juni was there to see him, as she had wished.")
+				else:
+					record("Rowan came to the Cobblestitch window again; Juni saw him.")
+			else:
+				record("%s nosed around the Cobblestitch house under the window." % actor.label)
+		"watch_bloom":
+			if not _can_do(actor, action):
+				actor.until = minute + 4
+				return
+			last_bloom_day = int(minute / DAY)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * (2.0 if not bloom_seen else 1.0))
+			if not bloom_seen:
+				bloom_seen = true
+				record("Tobias saw the far bank in full flood bloom from the lookout, as he had hoped to once more.")
+			else:
+				record("%s watched the far bank bloom from the lookout." % actor.label)
 		"pole_the_punt":
 			if not _can_do(actor, action):
 				actor.until = minute + 4
@@ -4257,6 +4321,8 @@ func persist() -> bool:
 	save_ok = journal.write("world", {"minute": minute, "visits": visits, "notes": notes,
 		"events": events, "foods": foods, "last_social": last_social,
 		"last_commons_gathering": last_commons_gathering, "commons_lanterns_night": commons_lanterns_night, "story_night": story_night, "last_punt_day": last_punt_day,
+		"last_bloom_day": last_bloom_day, "bloom_seen": bloom_seen,
+		"window_night": window_night, "window_seen": window_seen,
 		"last_bake_day": last_bake_day, "commons_bread": commons_bread,
 		"lane_lanterns_lit": lane_lanterns_lit,
 		"last_terrace_tidy_day": last_terrace_tidy_day,
@@ -4302,6 +4368,10 @@ func _restore(saved: Dictionary) -> void:
 	commons_lanterns_night = int(saved.get("commons_lanterns_night", -1))
 	story_night = int(saved.get("story_night", -1000000))
 	last_punt_day = int(saved.get("last_punt_day", -1))
+	last_bloom_day = int(saved.get("last_bloom_day", -1))
+	bloom_seen = bool(saved.get("bloom_seen", false))
+	window_night = int(saved.get("window_night", -1000000))
+	window_seen = maxi(0, int(saved.get("window_seen", 0)))
 	last_bake_day = int(saved.get("last_bake_day", -1))
 	var saved_bread: Variant = saved.get("commons_bread", {})
 	commons_bread = {"count": clampi(int(saved_bread.get("count", 0)), 0, COMMONS_BREAD_LIMIT),

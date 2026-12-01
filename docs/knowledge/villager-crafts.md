@@ -65,3 +65,11 @@ Marigold and Posy (`BAKERS`; the bakehouse stands in the Burrowes yard) may `bak
 - **Remedies.** Marigold (`HEALER`) is offered `bring_remedy` while her shelf (the `dry_remedy` count, `villager_crafts.remedies`) is not empty and some villager is cold or damp at 60 or more (`_remedy_patient_for`: the neediest one she can walk to). The route goes to where they stand when chosen (`remedy_patient`, not saved); arriving within 48 px uses one remedy, lowers their cold and damp by 40, adds contentment to both and grows the bond. The shelf count therefore goes down as well as up.
 - **Sharing food in a talk.** `_arrive_talk` calls `_share_food`: if one of the two carries a loaf or a small winter kale and the other is hungry (50+) and hungrier than the giver, one is handed over and eaten on the spot ("Posy shared a loaf with Fen.").
 - Test: `neighbour_care_smoke`.
+
+## Tobias and the far-bank bloom (2026-12-01, overnight run)
+
+Tobias's second want ("to see the far bank in full flood bloom"). `far_bank_in_bloom()` is true in Spring when the natural schedule (`WeatherCycle.weather_for_day`, ignoring a manual override) had a drizzle today or in the two days before. Then, by day 7 to 19 and once a day (`last_bloom_day`, saved), Tobias is offered `watch_bloom` (35 min at the far-bank `lookout`). The first time sets `bloom_seen` (saved) and records "Tobias saw the far bank in full flood bloom from the lookout, as he had hoped to once more."; later visits are ordinary events. No bloom is drawn on the far bank. Test: `far_bank_bloom_smoke`.
+
+## Rowan at the window (2026-12-01, overnight run)
+
+Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit_window` (20 min at the `cobblestitch_door`) from 19 to 23, once a night (`window_night`, saved) while not hungry; it is allowed past the habitat action filter. Arriving within 48 px of the door, if Juni is at home (within 96 px), awake and standing still, she sees him: `window_seen` (saved) counts, she gains contentment, their bond grows, and the first time reads "Rowan came to the Cobblestitch window, and Juni was there to see him, as she had wished." Otherwise it is just Rowan nosing around. The fox walks far from the Berry Thicket to get there; nothing pulls him. Test: `fox_window_smoke`.
