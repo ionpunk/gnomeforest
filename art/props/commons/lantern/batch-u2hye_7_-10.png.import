@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi0um54bhdq2v"
-path="res://.godot/imported/batch-8iwyzk5d-10.png-aa39c942249111e300b6eb070e1b5e77.ctex"
+uid="uid://b6pe8ql7411f8"
+path="res://.godot/imported/batch-u2hye_7_-10.png-65e15c697734ac67d1536157cb086137.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/props/commons/lantern/batch-8iwyzk5d-10.png"
-dest_files=["res://.godot/imported/batch-8iwyzk5d-10.png-aa39c942249111e300b6eb070e1b5e77.ctex"]
+source_file="res://art/props/commons/lantern/batch-u2hye_7_-10.png"
+dest_files=["res://.godot/imported/batch-u2hye_7_-10.png-65e15c697734ac67d1536157cb086137.ctex"]
 
 [params]
 

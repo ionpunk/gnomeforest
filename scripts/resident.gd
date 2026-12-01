@@ -237,6 +237,34 @@ const PORTRAIT_GROUND_ROW := 30
 
 var _portrait_cache: Texture2D
 
+var _lantern_light: PointLight2D
+
+# A carried hand lantern's warm light (world.lantern_lit_for).
+func set_lantern_light(on: bool) -> void:
+	if on and _lantern_light == null:
+		_lantern_light = PointLight2D.new()
+		_lantern_light.name = "HandLantern"
+		_lantern_light.color = Color("#ffc46b")
+		_lantern_light.energy = 0.7
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(1.0, 0.5)
+		texture.width = 64
+		texture.height = 64
+		_lantern_light.texture = texture
+		_lantern_light.texture_scale = 1.6
+		_lantern_light.position = Vector2(6, -10)
+		add_child(_lantern_light)
+	if _lantern_light != null:
+		_lantern_light.visible = on
+
+func lantern_light_on() -> bool:
+	return _lantern_light != null and _lantern_light.visible
+
 func set_glow(on: bool) -> void:
 	if on and _glow_light == null:
 		_glow_light = PointLight2D.new()

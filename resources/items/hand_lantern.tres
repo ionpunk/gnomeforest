@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "hand_lantern"
+display_name = "Hand lantern"
+max_stack = 2
+acquisition_rule = "Tobias makes hand lanterns at home and keeps one; when he talks with a villager who has none, he gives them a spare."
+use_rule = "Carried after dusk it glows, eases unease away from home, and makes a lantern-lit night walk possible."
+use_action = &"night_walk"

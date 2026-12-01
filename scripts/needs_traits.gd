@@ -136,11 +136,11 @@ static func advance_moodlets(needs: Dictionary, minute_of_day: int, raining: boo
 # One minute for the place-and-company moodlets. `home_distance` is pixels from the resident's
 # home; `near_menace` is true when a non-friend is close to Wolfy; `moving` means on a trail.
 static func advance_felt(needs: Dictionary, home_distance: float, minute_of_day: int, near_menace: bool,
-		moving: bool, resting: bool) -> void:
+		moving: bool, resting: bool, lantern := false) -> void:
 	var unease := float(needs.get("unease", 0.0))
 	if near_menace:
 		unease += UNEASE_MENACE_RATE
-	elif in_active_window(minute_of_day, true) and home_distance > HOMESICK_DISTANCE:
+	elif in_active_window(minute_of_day, true) and home_distance > HOMESICK_DISTANCE and not lantern:
 		unease += UNEASE_NIGHT_AWAY_RATE
 	else:
 		unease -= UNEASE_CALM_RATE

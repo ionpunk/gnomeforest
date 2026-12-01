@@ -126,7 +126,7 @@ const VILLAGER_EXTRA_ACTIONS := {"grum": ["mine_work", "lay_ridge_stone", "sort_
 	"marigold": ["sort_seeds", "dry_remedy"], "fen": ["tally_frogs"], "hazel": ["write_down_story"],
 	"juni": ["sew_doll_clothes"],
 	"wren": ["stitch_quilt"], "alder": ["write_story"], "pebble": ["find_stone"],
-	"posy": ["tend_winter_flower"], "tobias": ["mend_punt"]}
+	"posy": ["tend_winter_flower"], "tobias": ["mend_punt", "make_hand_lantern"]}
 # Personal crafts (docs/knowledge/villager-crafts.md): an action only its owner is offered, which adds
 # to a saved count when it finishes at the right place. "max" 0 means no end. The count is context for
 # the model; nothing here decides when a villager crafts.
@@ -167,7 +167,11 @@ const TALK_OFFER_LIMIT := 3
 const TALK_HUNGER_LIMIT := 70.0
 const TALK_MINUTES := 20
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest",
-	"commons_bench", "light_lanterns", "tidy_terrace"]
+	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk"]
+# Hand lanterns (Kevin 2026-11-30): Tobias makes them and hands spares to villagers he talks with.
+# A carried lantern glows after dusk, eases unease away from home and opens a lantern-lit night walk.
+const HAND_LANTERN := "hand_lantern"
+const HAND_LANTERN_MAKER := "tobias"
 # Root-fall commons actions (Kevin 2026-11-30): sitting together on a bench, lighting the jar-lanterns
 # at dusk (they stay dark unless someone does) and sweeping the terrace. Gnomes only.
 const COMMONS_ACTIONS := ["commons_bench", "light_lanterns", "tidy_terrace"]
@@ -201,6 +205,8 @@ const ACTIONS := {
 	"commons_bench": ["commons", "Sitting on a bench at the root-fall commons", 36],
 	"light_lanterns": ["commons", "Lighting the jar-lanterns at the root-fall commons", 10],
 	"tidy_terrace": ["commons", "Sweeping leaves off the commons terrace", 15],
+	"make_hand_lantern": ["den", "Making a hand lantern at his workbench", 35],
+	"night_walk": ["fern", "Taking a lantern-lit walk along the fern trail", 30],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -242,11 +248,12 @@ const MOVABLE_ITEM_DEFAULTS := {
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
 const INVENTORY_SLOT_LIMIT := 5
-const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone"]
+const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone", "hand_lantern"]
 const INVENTORY_ITEMS := {
 	"packed_berry": preload("res://resources/items/packed_berry.tres"),
 	"clover_sprig": preload("res://resources/items/clover_sprig.tres"),
-	"ridge_stone": preload("res://resources/items/ridge_stone.tres")
+	"ridge_stone": preload("res://resources/items/ridge_stone.tres"),
+	"hand_lantern": preload("res://resources/items/hand_lantern.tres")
 }
 # What the resident last ate or worked on, as a plain fact (Kevin 2026-11-30: worded as ready-made
 # sentences they were copied into thoughts, "just like last time"). The prompt gets one only now and
@@ -1528,9 +1535,12 @@ func advance() -> void:
 		NeedsTraits.advance_moodlets(actor.needs, posmod(minute, DAY), _wanderlust_is_raining(),
 			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,
 			current_season())
+		var lantern_lit := lantern_lit_for(actor)
+		actor.set_lantern_light(lantern_lit)
 		NeedsTraits.advance_felt(actor.needs, actor.spot.distance_to(_wanderlust_home_position(actor)),
 			posmod(minute, DAY), _near_menace(actor), not actor.trail.is_empty(),
-			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS)
+			actor.trail.is_empty() and actor.until > minute and actor.intent in NeedsTraits.REST_INTENTS,
+			lantern_lit)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
 				_arrive(actor)
@@ -1638,6 +1648,13 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return actor.species in ["sheep", "cow"] and actor.hunger >= 20.0
 	if action in COMMONS_ACTIONS:
 		return _can_use_commons(actor, action)
+	if action == "make_hand_lantern":
+		return actor.id == HAND_LANTERN_MAKER and actor.hunger < CRAFT_HUNGER_LIMIT \
+			and can_add_inventory_item(actor.id, HAND_LANTERN) and _hand_lantern_wanted()
+	if action == "night_walk":
+		return actor.species == "gnome" and inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor) \
+			and actor.hunger < CRAFT_HUNGER_LIMIT and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS \
+			and not map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.fern)).is_empty()
 	if action == "catch_mouse":
 		return not habitat.is_empty() and actor.hunger >= MOUSE_HUNGER_MIN 			and int(prey_stock.get(_mouse_key(actor), 0)) > 0
 	if VillagerCast.has(actor.id) and action not in VILLAGER_ACTIONS \
@@ -1865,6 +1882,33 @@ func _known_social_peer(actor: GladeResident, peer_id: String) -> GladeResident:
 # with. The options are the neighbours this resident knows who could come to the stump; the pick is
 # validated like a model's preferred_companion and only sets the preference (the meeting still
 # needs both to be there).
+# Someone still needs a lantern: Tobias himself, or a villager with none.
+func _hand_lantern_wanted() -> bool:
+	if inventory_count(HAND_LANTERN_MAKER, HAND_LANTERN) == 0:
+		return true
+	for villager_id: String in VillagerCast.ids():
+		if villager_id != HAND_LANTERN_MAKER and _has_inventory_holder(villager_id) \
+				and inventory_count(villager_id, HAND_LANTERN) == 0:
+			return true
+	return false
+
+# A carried lantern is lit while it is dark and its carrier is up and about.
+func lantern_lit_for(actor: GladeResident) -> bool:
+	return inventory_count(actor.id, HAND_LANTERN) > 0 and not is_sleeping(actor) \
+		and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS
+
+# Tobias keeps one lantern; a spare goes to a villager he talks with who has none.
+func _hand_over_lantern(actor: GladeResident, peer: GladeResident) -> void:
+	var maker: GladeResident = actor if actor.id == HAND_LANTERN_MAKER else (peer if peer.id == HAND_LANTERN_MAKER else null)
+	if maker == null:
+		return
+	var other: GladeResident = peer if maker == actor else actor
+	if inventory_count(maker.id, HAND_LANTERN) < 2 or inventory_count(other.id, HAND_LANTERN) > 0 \
+			or not can_add_inventory_item(other.id, HAND_LANTERN):
+		return
+	if try_remove_inventory_item(maker.id, HAND_LANTERN) and try_add_inventory_item(other.id, HAND_LANTERN):
+		record("%s gave %s a hand lantern." % [maker.label, other.label])
+
 func _can_use_commons(actor: GladeResident, action: String) -> bool:
 	if actor.species != "gnome" or is_sleeping(actor) or actor.hunger >= 70.0 \
 			or map_grid.get_point_path(_cell(actor.spot), _cell(LANDMARKS.commons)).is_empty():
@@ -2036,6 +2080,7 @@ func _arrive_talk(actor: GladeResident, action: String) -> void:
 		NeedsTraits.add_contentment(person.needs, NeedsTraits.CONTENT_VISIT_GAIN)
 	_increase_bond(actor, peer)
 	actor.last_companion_id = peer.id
+	_hand_over_lantern(actor, peer)
 	var heard: Array = talked_with.get(actor.id, [])
 	var first_time := not heard.has(peer.id)
 	if first_time:
@@ -2298,6 +2343,23 @@ func _arrive(actor: GladeResident) -> void:
 			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
+		"make_hand_lantern":
+			if not _can_do(actor, action):
+				actor.until = minute + 4
+				return
+			if try_add_inventory_item(actor.id, HAND_LANTERN):
+				villager_crafts["hand_lanterns_made"] = int(villager_crafts.get("hand_lanterns_made", 0)) + 1
+				actor.last_item_action = action
+				NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_TEND_GAIN)
+				record("%s made a hand lantern (number %d)." % [actor.label, int(villager_crafts.hand_lanterns_made)])
+		"night_walk":
+			if not lantern_lit_for(actor):
+				actor.until = minute + 4
+				return
+			trace_action = action
+			actor.needs["boredom"] = maxf(0.0, float(actor.needs.get("boredom", 0.0)) - 30.0)
+			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
+			record("%s took a lantern-lit walk along the fern trail." % actor.label)
 		"commons_bench":
 			trace_action = action
 			NeedsTraits.add_contentment(actor.needs, NeedsTraits.CONTENT_VISIT_GAIN * 0.5)
@@ -3043,7 +3105,7 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 
 func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
-	if VillagerCast.has(actor.id) and (action == "den" or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
+	if VillagerCast.has(actor.id) and (action in ["den", "make_hand_lantern"] or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
 		return VillagerCast.home(actor.id)
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest", "sort_seeds"] and not _garden_key(actor).is_empty():
 		return "%s_garden" % _garden_key(actor)

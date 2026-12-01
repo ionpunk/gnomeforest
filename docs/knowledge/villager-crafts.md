@@ -34,3 +34,8 @@ Kevin's call: one option per person, so the fast chooser can pick who. `ACTIONS`
 - Test: `tests/talk_action_smoke.gd`.
 
 - A villager with four personal goals (Grum) does not always show all of them: the shortlist keeps at most three per category, ranked by need, time and traits.
+
+## Hand lanterns (Kevin 2026-11-30)
+
+`hand_lantern` is an inventory item (`resources/items/hand_lantern.tres`, max 2; its art is 16 x 16 like every carryable item). Tobias alone has `make_hand_lantern` (at his home, routed like a home craft through `_habitat_target`), offered while he can carry another and someone still needs one (`_hand_lantern_wanted`: he has none, or a villager has none). He keeps one; when he talks with a villager who has none (either side starts the talk), `_arrive_talk` hands over a spare (`_hand_over_lantern`). `lantern_lit_for(actor)` is true for a carrier who is awake while darkness is at least 0.35: the resident shows a warm `PointLight2D` (`set_lantern_light`), `NeedsTraits.advance_felt(..., lantern)` stops night-away unease from rising, and `night_walk` (to the fern trail, eases boredom) is offered only then. Test: `hand_lantern_smoke`.
+
