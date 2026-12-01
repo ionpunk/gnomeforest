@@ -46,6 +46,22 @@ static func candidates(pool: String) -> Array:
 	names.sort()
 	return names
 
+# Inventory items (Kevin 2026-11-30): one artwork in use per item, spares kept in
+# art/items/<item_id>/ for switching by hand. The look in use is remembered under "item:<item_id>".
+const ITEM_DIR := "res://art/items/"
+
+static func item_pool(item_id: String) -> String:
+	return ITEM_DIR + item_id + "/"
+
+static func item_key(item_id: String) -> String:
+	return "item:" + item_id
+
+static func item_texture(item_id: String) -> Texture2D:
+	var assigned := assign([[item_key(item_id), item_pool(item_id)]])
+	if not assigned.has(item_key(item_id)):
+		return null
+	return GladeVillage.load_texture_file(path_of(item_pool(item_id), assigned[item_key(item_id)]))
+
 static func path_of(pool: String, candidate: String) -> String:
 	return pool.path_join(candidate + ".png")
 

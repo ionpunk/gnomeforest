@@ -1433,6 +1433,20 @@ func rework_target_at(point: Vector2) -> Dictionary:
 # Right-click menu for an asset with no alternate-art chooser: its name and "Rework art".
 # Returns true when a menu opened.
 # Shore art and logs: one look per placement, never repeated (UniqueArt). Returns true when opened.
+# A carried hand lantern: switching its look changes every carrier's (one artwork per item).
+func _carried_lantern_target_at(world_point: Vector2) -> Dictionary:
+	for actor in world.cast:
+		if actor is GladeResident and actor.is_carrying_lantern() 				and actor.carried_lantern.is_pixel_opaque(actor.carried_lantern.to_local(world_point)):
+			return {"key": UniqueArt.item_key("hand_lantern"), "pool": UniqueArt.item_pool("hand_lantern"),
+				"label": "Hand lantern", "asset_id": UniqueArt.item_key("hand_lantern"),
+				"on_change": _refresh_carried_lanterns}
+	return {}
+
+func _refresh_carried_lanterns() -> void:
+	for actor in world.cast:
+		if actor is GladeResident:
+			actor.refresh_carried_lantern_art()
+
 func open_unique_art_chooser(world_point: Vector2, screen_point: Vector2i) -> bool:
 	if world.terrain == null:
 		return false
@@ -1444,6 +1458,10 @@ func open_unique_art_chooser(world_point: Vector2, screen_point: Vector2i) -> bo
 		if not target.is_empty():
 			for item: Array in water.bank:
 				siblings.append([item[3], item[4]])
+	if target.is_empty():
+		target = _carried_lantern_target_at(world_point)
+		if not target.is_empty():
+			siblings.append([target.key, target.pool])
 	if target.is_empty() and world.terrain.commons_props != null:
 		target = world.terrain.commons_props.target_at(world_point)
 		if not target.is_empty():

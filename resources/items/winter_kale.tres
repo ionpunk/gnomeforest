@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResidentItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resident_item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "winter_kale"
+display_name = "Winter kale"
+max_stack = 9
+acquisition_rule = "Harvesting a ripe winter kale breaks it into four small kales for the harvester's inventory."
+use_rule = "A hungry resident eats one at home."
+use_action = &"eat_winter_kale"

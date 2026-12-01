@@ -50,6 +50,30 @@ func _initialize() -> void:
 		if sprite.visible and sprite.texture != null and sprite.texture.get_size() == Vector2(16, 16):
 			kale_shown += 1
 	check(kale_shown == 1, "the new kale shows as its own 16 x 16 seedling, not a turnip cue")
+	# Kevin 2026-11-30: ripe kale alternates two looks by bed and breaks into four small kales.
+	var kale_life: GardenLifecycle = world.homestead_gardens.lifecycle("burrowes")
+	for bed_id in kale_life.bed_ids:
+		kale_life.beds[bed_id] = {"state": "growing", "growth_stage": 3, "crop_id": "winter_kale"}
+	world.terrain.update_homestead_gardens(world.homestead_gardens)
+	var ripe_looks := {}
+	for sprite: Sprite2D in world.terrain.kale_sprites.values():
+		if sprite.visible:
+			ripe_looks[sprite.texture.resource_path] = true
+	check(ripe_looks.size() == 2, "ripe kale beds alternate the two full-grown looks")
+	check(world._can_do(posy, "harvest"), "Posy may harvest a ripe kale")
+	posy.spot = world.homestead_gardens.tend_spot("burrowes")
+	posy.intent = "harvest"
+	world._arrive(posy)
+	check(world.inventory_count("posy", "winter_kale") == 4, "a harvested kale breaks into four small kales in Posy's pack")
+	check(WORLD.INVENTORY_ITEMS["winter_kale"].max_stack == 9, "small kales stack to nine")
+	posy.hunger = 60.0
+	posy.until = 0
+	posy.intent = ""
+	check(world._can_do(posy, "eat_winter_kale"), "hungry, she may eat one")
+	posy.spot = WORLD.LANDMARKS[VillagerCast.home("posy")]
+	posy.position = posy.spot
+	world._choose(posy, "eat_winter_kale")
+	check(world.inventory_count("posy", "winter_kale") == 3 and posy.hunger < 60.0, "eating one leaves three and eases hunger")
 	var context: Dictionary = world._goal_context(marigold)
 	var verdict: Dictionary = world.goal_ledger.validate_proposal(context, {"goal": "marigold.grow_through_winter"})
 	check(bool(verdict.ok), "Marigold's winter goal is open in winter (%s)" % str(verdict.get("reason", "")))

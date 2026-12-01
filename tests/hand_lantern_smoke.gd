@@ -55,6 +55,8 @@ func _initialize() -> void:
 	check(wren.is_carrying_lantern() and wren.carried_lantern.texture.get_size() == Vector2(16, 16),
 		"Wren carries the 16 x 16 lantern at her side")
 	check(not marigold.is_carrying_lantern(), "Marigold, without one, carries nothing")
+	check(UniqueArt.candidates(UniqueArt.item_pool("hand_lantern")).size() >= 2,
+		"the lantern keeps spare looks to switch to by hand")
 	wren.facing = "left"
 	wren._sync_carried_lantern()
 	var left_x := wren.carried_lantern.position.x

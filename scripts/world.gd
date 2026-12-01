@@ -167,7 +167,7 @@ const TALK_OFFER_LIMIT := 3
 const TALK_HUNGER_LIMIT := 70.0
 const TALK_MINUTES := 20
 const VILLAGER_ACTIONS := ["den", "social", "forage", "brook", "fern", "explore", "read", "garden", "harvest",
-	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk"]
+	"commons_bench", "light_lanterns", "tidy_terrace", "night_walk", "eat_winter_kale"]
 # Hand lanterns (Kevin 2026-11-30): Tobias makes them and hands spares to villagers he talks with.
 # A carried lantern glows after dusk, eases unease away from home and opens a lantern-lit night walk.
 const HAND_LANTERN := "hand_lantern"
@@ -207,6 +207,7 @@ const ACTIONS := {
 	"tidy_terrace": ["commons", "Sweeping leaves off the commons terrace", 15],
 	"make_hand_lantern": ["den", "Making a hand lantern at his workbench", 35],
 	"night_walk": ["fern", "Taking a lantern-lit walk along the fern trail", 30],
+	"eat_winter_kale": ["den", "Eating a small winter kale from the pack at home", 12],
 	"fern": ["fern", "Exploring the fern trail", 22],
 	"western_walk": ["western_pines", "Resting among the western pines", 16],
 	"lookout": ["lookout", "Watching the brook from the lookout", 28],
@@ -248,13 +249,16 @@ const MOVABLE_ITEM_DEFAULTS := {
 }
 const FOOD := {"forage": "berries", "graze": "clover"}
 const INVENTORY_SLOT_LIMIT := 5
-const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone", "hand_lantern"]
+const INVENTORY_ITEM_ORDER := ["packed_berry", "clover_sprig", "ridge_stone", "hand_lantern", "winter_kale"]
 const INVENTORY_ITEMS := {
 	"packed_berry": preload("res://resources/items/packed_berry.tres"),
 	"clover_sprig": preload("res://resources/items/clover_sprig.tres"),
 	"ridge_stone": preload("res://resources/items/ridge_stone.tres"),
-	"hand_lantern": preload("res://resources/items/hand_lantern.tres")
+	"hand_lantern": preload("res://resources/items/hand_lantern.tres"),
+	"winter_kale": preload("res://resources/items/winter_kale.tres")
 }
+# Kevin 2026-11-30: a ripe winter kale breaks into four small kales for the harvester's inventory.
+const KALE_PER_HARVEST := 4
 # What the resident last ate or worked on, as a plain fact (Kevin 2026-11-30: worded as ready-made
 # sentences they were copied into thoughts, "just like last time"). The prompt gets one only now and
 # then (RECOLLECTION_WINDOW); the journal always shows it.
@@ -1303,7 +1307,14 @@ func _can_tend_homestead_garden(actor: GladeResident, action: String) -> bool:
 		return false
 	var lifecycle: GardenLifecycle = homestead_gardens.lifecycle(key)
 	if action == "harvest":
-		return actor.hunger >= 45.0 and lifecycle.first_ripe_bed() >= 0
+		var ripe := lifecycle.first_ripe_bed()
+		if ripe < 0:
+			return false
+		# Kale goes into the pack (four small kales), so it needs room, not hunger.
+		var ripe_bed: Dictionary = lifecycle.beds.get(lifecycle.bed_ids[ripe], {})
+		if str(ripe_bed.get("crop_id", "")) == GardenLifecycle.WINTER_CROP and can_add_inventory_item(actor.id, "winter_kale"):
+			return true
+		return actor.hunger >= 45.0
 	return lifecycle.next_bed_to_tend_in_season(int(homestead_gardens.gardens[key].tendings),
 		current_season(), actor.id) >= 0
 
@@ -1323,6 +1334,15 @@ func _arrive_homestead_garden(actor: GladeResident, action: String) -> String:
 		if not GardenLifecycle.CROP_IDS.has(crop_id):
 			crop_id = "carrot"
 		lifecycle.transition(lifecycle.bed_ids[ripe], "harvest")
+		if crop_id == GardenLifecycle.WINTER_CROP:
+			var kept := 0
+			while kept < KALE_PER_HARVEST and try_add_inventory_item(actor.id, "winter_kale"):
+				kept += 1
+			if kept > 0:
+				actor.last_item_action = "harvest"
+				record("%s harvested a winter kale from the %s garden and broke it into %d small kales." % [
+					actor.label, key.capitalize(), kept])
+				return "harvest"
 		_eat_relief(actor)
 		meals_eaten[crop_id] = int(meals_eaten.get(crop_id, 0)) + 1
 		record("%s harvested and ate %s from the %s garden." % [actor.label,
@@ -1649,6 +1669,8 @@ func _can_do(actor: GladeResident, action: String) -> bool:
 		return actor.species in ["sheep", "cow"] and actor.hunger >= 20.0
 	if action in COMMONS_ACTIONS:
 		return _can_use_commons(actor, action)
+	if action == "eat_winter_kale":
+		return inventory_count(actor.id, "winter_kale") > 0 and actor.hunger >= 45.0
 	if action == "make_hand_lantern":
 		return actor.id == HAND_LANTERN_MAKER and actor.hunger < CRAFT_HUNGER_LIMIT \
 			and can_add_inventory_item(actor.id, HAND_LANTERN) and _hand_lantern_wanted()
@@ -2344,6 +2366,14 @@ func _arrive(actor: GladeResident) -> void:
 			_eat_relief(actor)
 			trace_action = action
 			record("%s caught an insect in the fern marsh." % actor.label)
+		"eat_winter_kale":
+			if not try_remove_inventory_item(actor.id, "winter_kale"):
+				actor.until = minute + 4
+				return
+			_eat_relief(actor)
+			meals_eaten["winter_kale"] = int(meals_eaten.get("winter_kale", 0)) + 1
+			actor.last_item_action = action
+			record("%s ate a small winter kale from the pack." % actor.label)
 		"make_hand_lantern":
 			if not _can_do(actor, action):
 				actor.until = minute + 4
@@ -3106,7 +3136,7 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 
 func _habitat_target(actor: GladeResident, action: String) -> String:
 	var habitat: Dictionary = HABITAT_RESIDENTS.get(actor.id, {})
-	if VillagerCast.has(actor.id) and (action in ["den", "make_hand_lantern"] or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
+	if VillagerCast.has(actor.id) and (action in ["den", "make_hand_lantern", "eat_winter_kale"] or (VILLAGER_CRAFTS.has(action) and ACTIONS[action][0] == "den")):
 		return VillagerCast.home(actor.id)
 	if VillagerCast.has(actor.id) and action in ["garden", "harvest", "sort_seeds"] and not _garden_key(actor).is_empty():
 		return "%s_garden" % _garden_key(actor)

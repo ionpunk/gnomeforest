@@ -239,12 +239,11 @@ var _portrait_cache: Texture2D
 
 var _lantern_light: PointLight2D
 # The carried hand lantern (16 x 16 item art, Kevin 2026-11-30), hanging at the resident's side.
-const HAND_LANTERN_ART := "res://art/items/hand_lantern/batch-5_m0sg6g-02.png"
 var carried_lantern: Sprite2D
 
 func set_carrying_lantern(on: bool) -> void:
 	if on and carried_lantern == null:
-		var texture := GladeVillage.load_texture_file(HAND_LANTERN_ART)
+		var texture := UniqueArt.item_texture("hand_lantern")
 		if texture == null:
 			return
 		carried_lantern = Sprite2D.new()
@@ -256,6 +255,10 @@ func set_carrying_lantern(on: bool) -> void:
 	if carried_lantern != null:
 		carried_lantern.visible = on
 		_sync_carried_lantern()
+
+func refresh_carried_lantern_art() -> void:
+	if carried_lantern != null:
+		carried_lantern.texture = UniqueArt.item_texture("hand_lantern")
 
 func is_carrying_lantern() -> bool:
 	return carried_lantern != null and carried_lantern.visible

@@ -1181,12 +1181,14 @@ func _clear_seasonal_accent_at(world_position: Vector2) -> void:
 # Intended reskin: proper self-contained garden-plot art per homestead (see TODO.md).
 var homestead_soil: Node2D
 # Winter kale has its own three-stage art (art/crops/winter_kale/stage_<n>.png: 16, 24 and 32 px),
-# drawn on the bed cell, rooted near the bottom of the soil strip.
+# drawn on the bed cell, rooted near the bottom of the soil strip. Ripe kale alternates between two
+# looks by bed (Kevin 2026-11-30: stage_3 and stage_3b).
 const KALE_ART_DIR := "res://art/crops/winter_kale/"
 var kale_sprites := {}  # Vector2i cell -> Sprite2D
 
-func _show_kale(cell: Vector2i, stage: int) -> bool:
-	var texture := GladeVillage.load_texture_file(KALE_ART_DIR + "stage_%d.png" % stage)
+func _show_kale(cell: Vector2i, stage: int, bed_index := 0) -> bool:
+	var variant := "b" if stage == 3 and bed_index % 2 == 1 else ""
+	var texture := GladeVillage.load_texture_file(KALE_ART_DIR + "stage_%d%s.png" % [stage, variant])
 	if texture == null:
 		return false
 	var sprite: Sprite2D = kale_sprites.get(cell)
@@ -1232,7 +1234,7 @@ func update_homestead_gardens(homestead) -> void:
 			var cell: Vector2i = cells[bed_index]
 			var slot := bed_index % 3
 			var is_kale := str(bed.get("crop_id", "carrot")) == GardenLifecycle.WINTER_CROP
-			if stage > 0 and is_kale and _show_kale(cell, stage):
+			if stage > 0 and is_kale and _show_kale(cell, stage, bed_index):
 				state_tiles.erase_cell(cell)
 				continue
 			_hide_kale(cell)
