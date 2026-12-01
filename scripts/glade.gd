@@ -696,6 +696,14 @@ func _build_resident_ui(hud: Control) -> void:
 		slot.custom_minimum_size = Vector2(32, 32)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.add_theme_stylebox_override("panel", _box("#26362a", "#526248", 1))
+		# The item's own 16 x 16 sprite at 1:1, centred (pixel art is never enlarged); the label
+		# below falls back to the name when an item has no art yet, and shows the count.
+		var slot_icon := TextureRect.new()
+		slot_icon.name = "Icon"
+		slot_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		slot_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		slot_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(slot_icon)
 		var slot_label := _label("", 9, CREAM)
 		slot_label.add_theme_constant_override("line_spacing", 0)
 		slot_label.name = "Label"
@@ -1642,12 +1650,21 @@ func _refresh() -> void:
 	for slot_index in inventory_slots.size():
 		var slot := inventory_slots[slot_index]
 		var slot_label := slot.get_node("Label") as Label
+		var slot_icon := slot.get_node("Icon") as TextureRect
 		if slot_index < slot_entries.size():
 			var entry: Dictionary = slot_entries[slot_index]
-			slot_label.text = "%s\n×%d" % [str(entry.name).substr(0, 3), int(entry.count)]
+			var icon := UniqueArt.item_texture(str(entry.get("id", "")))
+			slot_icon.texture = icon
+			if icon != null:
+				slot_label.text = "×%d" % int(entry.count) if int(entry.count) > 1 else ""
+				slot_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			else:
+				slot_label.text = "%s\n×%d" % [str(entry.name).substr(0, 3), int(entry.count)]
+				slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			slot.tooltip_text = "%s   ×%d / %d\nUse: %s" % [entry.name, entry.count, entry.max, entry.use]
 		else:
 			slot_label.text = ""
+			slot_icon.texture = null
 			slot.tooltip_text = "Empty slot"
 	var current_thought := "“%s”" % resident.thought if not resident.thought.is_empty() else "No model thought yet."
 	if thought.text != current_thought:

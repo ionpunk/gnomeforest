@@ -208,6 +208,20 @@ func _initialize() -> void:
 		check(slots[0].is_visible_in_tree() and slots[1].is_visible_in_tree()
 			and slots[0].size == slots[1].size and absf(slots[0].size.x - slots[0].size.y) < 1.0 and slots[0].size.x <= 40.0,
 			"the slots are small squares beside the name at %s (slot %s)" % [size, slots[0].size])
+	# An item with art shows its own 16 x 16 sprite, unscaled, and its count.
+	ui_world.try_add_inventory_item("hazel", "winter_kale", 3)
+	ui_world.changed.emit()
+	await process_frame
+	await process_frame
+	var kale_slot: PanelContainer = null
+	for slot: PanelContainer in slots:
+		if slot.tooltip_text.contains("Winter kale"):
+			kale_slot = slot
+	var kale_icon := kale_slot.get_node("Icon") as TextureRect if kale_slot != null else null
+	check(kale_icon != null and kale_icon.texture != null and kale_icon.texture.get_size() == Vector2(16, 16)
+		and kale_icon.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED,
+		"a winter kale slot shows the kale sprite at 1:1")
+	check(kale_slot != null and (kale_slot.get_node("Label") as Label).text == "×3", "and its count")
 	ui.queue_free()
 	await process_frame
 	root.size = saved_window_size

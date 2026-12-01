@@ -2014,7 +2014,7 @@ func inventory_slot_entries(actor_id: String) -> Array[Dictionary]:
 		var count := inventory_count(actor_id, item_id)
 		var item := _inventory_item(item_id)
 		if count > 0 and item != null:
-			entries.append({"name": item.display_name, "count": count, "max": item.max_stack,
+			entries.append({"id": item_id, "name": item.display_name, "count": count, "max": item.max_stack,
 				"use": item.use_rule})
 	return entries
 

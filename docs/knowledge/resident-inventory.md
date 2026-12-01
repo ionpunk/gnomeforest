@@ -15,3 +15,7 @@ New saves store `resident_inventory` as resident/item IDs and integer counts. Lo
 ## GNOME-97 boundary
 
 GNOME-17 defined the first two food items, and GNOME-97 added `ridge_stone` (`resources/items/ridge_stone.tres`) and its simulation-validated acquisition (`mine_work`) and downstream use (`lay_ridge_stone`). Registering an item or passing it in inference context alone does not authorize use; `world.gd` validates schedule, hunger, relationship bond, route, daily idempotency, and inventory capacity on both offer and arrival.
+
+## Slot icons (2026-12-01, overnight run)
+
+Each inventory slot in the resident panel has an `Icon` TextureRect that shows the item's own 16 x 16 sprite (`UniqueArt.item_texture`, the default look of `art/items/<item_id>/`) at 1:1, centred in the 32 px square (`STRETCH_KEEP_CENTERED`, nearest filtering: never enlarged). With art the label only shows the count when above one ("×3", bottom); without art it keeps the old three-letter name and count. `inventory_slot_entries` now includes the item `id`. Test: `resident_inventory_smoke`.
