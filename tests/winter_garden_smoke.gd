@@ -44,6 +44,12 @@ func _initialize() -> void:
 			kale_beds += 1
 	check(kale_beds == 1, "tending in winter sows winter kale in Marigold's garden")
 	check(world._can_do(posy, "garden"), "Posy may tend the kale her mother sowed")
+	world.terrain.update_homestead_gardens(world.homestead_gardens)
+	var kale_shown := 0
+	for sprite: Sprite2D in world.terrain.kale_sprites.values():
+		if sprite.visible and sprite.texture != null and sprite.texture.get_size() == Vector2(16, 16):
+			kale_shown += 1
+	check(kale_shown == 1, "the new kale shows as its own 16 x 16 seedling, not a turnip cue")
 	var context: Dictionary = world._goal_context(marigold)
 	var verdict: Dictionary = world.goal_ledger.validate_proposal(context, {"goal": "marigold.grow_through_winter"})
 	check(bool(verdict.ok), "Marigold's winter goal is open in winter (%s)" % str(verdict.get("reason", "")))

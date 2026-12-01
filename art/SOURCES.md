@@ -125,3 +125,7 @@ The selected sprites were inspected at native 64 × 64 and in `.development/gnom
 
 `art/items/hand_lantern/`: 16 × 16 hand-lantern art (carryable items are 16 × 16, Kevin 2026-11-30) from `SpriteGenerator/spritegen.cmd` batch `batch-5_m0sg6g` (prompt in `.development/commons/run_hand_lanterns.ps1`). `batch-5_m0sg6g-02.png` is the pick and `-11` the alternate; the other ten kept background or came out muddy. Prepared by spritegen only; nothing enlarged.
 
+## Winter kale (2026-11-30)
+
+`art/crops/winter_kale/stage_1.png` (16 × 16, `batch-n3egl6zd-04`), `stage_2.png` (24 × 24, `batch-0qvhcgxp-07`) and `stage_3.png` (32 × 32, `batch-sgu8rslc-05`): three `SpriteGenerator/spritegen.cmd` batches of eight (prompts in `.development/kale/run_kale.ps1`), picked as one plant growing. Prepared by spritegen only; nothing enlarged.
+

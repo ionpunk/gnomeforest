@@ -1180,6 +1180,34 @@ func _clear_seasonal_accent_at(world_position: Vector2) -> void:
 # The homestead gardens: placeholder tilled-soil rectangles under the shared crop tiles.
 # Intended reskin: proper self-contained garden-plot art per homestead (see TODO.md).
 var homestead_soil: Node2D
+# Winter kale has its own three-stage art (art/crops/winter_kale/stage_<n>.png: 16, 24 and 32 px),
+# drawn on the bed cell, rooted near the bottom of the soil strip.
+const KALE_ART_DIR := "res://art/crops/winter_kale/"
+var kale_sprites := {}  # Vector2i cell -> Sprite2D
+
+func _show_kale(cell: Vector2i, stage: int) -> bool:
+	var texture := GladeVillage.load_texture_file(KALE_ART_DIR + "stage_%d.png" % stage)
+	if texture == null:
+		return false
+	var sprite: Sprite2D = kale_sprites.get(cell)
+	if sprite == null:
+		sprite = Sprite2D.new()
+		sprite.name = "Kale_%d_%d" % [cell.x, cell.y]
+		sprite.centered = false
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(sprite)
+		move_child(sprite, state_tiles.get_index() + 1)
+		kale_sprites[cell] = sprite
+	sprite.texture = texture
+	var size := texture.get_size()
+	sprite.position = Vector2(cell * TILE_SIZE) + Vector2((TILE_SIZE - size.x) * 0.5, TILE_SIZE - 3.0 - size.y).round()
+	sprite.visible = true
+	return true
+
+func _hide_kale(cell: Vector2i) -> void:
+	var sprite: Sprite2D = kale_sprites.get(cell)
+	if sprite != null:
+		sprite.visible = false
 
 func update_homestead_gardens(homestead) -> void:
 	if homestead_soil == null:
@@ -1203,12 +1231,17 @@ func update_homestead_gardens(homestead) -> void:
 			var stage := clampi(int(bed.get("growth_stage", 0)), 0, 3)
 			var cell: Vector2i = cells[bed_index]
 			var slot := bed_index % 3
+			var is_kale := str(bed.get("crop_id", "carrot")) == GardenLifecycle.WINTER_CROP
+			if stage > 0 and is_kale and _show_kale(cell, stage):
+				state_tiles.erase_cell(cell)
+				continue
+			_hide_kale(cell)
 			if stage == 0:
 				if str(bed.get("state", "")) == "seed_sorted":
 					state_tiles.set_cell(cell, 1, GARDEN_SEED_TRAY_ATLAS)
 				else:
 					state_tiles.erase_cell(cell)
-			# Winter kale reuses the turnip cues: placeholder art (TODO.md).
+			# Winter kale falls back to the turnip cues only if its own art is missing.
 			elif str(bed.get("crop_id", "carrot")) in ["turnip", GardenLifecycle.WINTER_CROP]:
 				state_tiles.set_cell(cell, 0, Vector2i(slot + (stage - 1) * 3, 11))
 			elif stage == 3:

@@ -12,7 +12,6 @@ Do in this order. Each slice keeps legacy saves loading and adds its own smoke t
 
 - [ ] **Inventory item art, 16 x 16** (Kevin 2026-11-30: items residents can carry are 16 x 16, [FOREST-SPRITES.md](docs/FOREST-SPRITES.md#sprite-sizes)). The packed berry, clover sprig and ridge stone have no item sprites yet; the forest pebble on the ground is a 32 x 32 atlas cell. Generate 16 x 16 art for each carryable item when items are shown.
 - [ ] **Carryable hand lanterns** (Kevin 2026-11-30). Built 2026-11-30 (Kevin's design): Tobias makes them, hands spares to villagers he talks with; a lit lantern glows, eases night unease and opens a lantern-lit night walk (`hand_lantern_smoke`, [notes](docs/knowledge/villager-crafts.md#hand-lanterns-kevin-2026-11-30)). Item art made 2026-11-30 (`art/items/hand_lantern/`, pick 02, alternate 11). Shown 2026-11-30: awake carriers hold the 16 x 16 lantern at their side (facing side, behind them walking away) with the light on it. Open: the other items have no sprites yet.
-- [ ] **Winter kale art** (placeholder since 2026-11-30). Marigold's winter kale reuses the turnip cue tiles; intended reskin is its own seedling, leafing and ripe cue family on the three bed anchors, like the turnip row in `glade_terrain.png`.
 
 - [ ] **Lanternfold sprites and wiring** (approved 2026-11-28, [docs/VILLAGE-PLAN.md](docs/VILLAGE-PLAN.md), [layout notes](docs/knowledge/village-layout.md)). Placeholders are in game. Open: the village-art session generates `art/village/<id>.png` (picks in `art/village/PICKS.md`); then foreground fade for tall buildings; routes and goal-ledger entries once the gnome residents and new animal species exist; check glade enrichment spots against the garden rebuild. (The village brook now flows from the pond, 2026-11-30.)
 
@@ -38,6 +37,7 @@ Loft goals, not scheduled.
 
 ## Done
 
+- [x] 2026-11-30 Winter kale art: Marigold's kale grows through its own seedling, young rosette and frosty full-grown sprites instead of the turnip cues (`winter_garden_smoke`).
 - [x] 2026-11-30 More gnomes: all ten Wild Deep villagers are inference-driven residents with goal packs, family bonds, a personal craft each, talk-to-a-villager, winter kale for Marigold and Quirks beside the Big Five (kale still uses placeholder turnip art, tracked under the art items).
 - [x] 2026-11-30 Woolly the sheep and Daisy the cow live on a short-grass pasture just north of the root-fall commons (tiles -2..2, -6..-4, joined to the clearing's trails by a path): walk sheets rendered by the animal pipeline (new sheep and cow models in `render_animals.gd`), Big Five, voice, abilities, a grazing action and each other as a familiar pair (`pasture_smoke`). Names by Kevin. No concept art yet (their portrait is the framed sprite). Not yet seen in the running game.
 - [x] 2026-11-30 Quirks supplement the Big Five (Kevin): two or three habits per villager from the bios, listed under Quirks in the character details and given to the thought writer (`quirks_smoke`).
