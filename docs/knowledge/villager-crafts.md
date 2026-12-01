@@ -86,3 +86,9 @@ Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit
 - **Fen's fear** of being left at the post office overnight: after dark (darkness 0.35+), while Fen is within 80 px of the Quill house and Alder is more than 350 px from it (`left_alone_at_night`), Fen's unease rises by a net 0.25 a minute (0.55 against the 0.3 calm easing at home). It only feeds the unease moodlet; nothing makes Alder come home.
 - **Posy's want** to be taken seriously by Grum: once her winter flower has bloomed (6 tendings), the first talk between Posy and Grum (either starts it) records "Grum listened to Posy ... she is to be taken seriously." (`wants_met["posy.taken_seriously"]`, saved, in her `wants_met` context).
 - Test: `fen_posy_wants_smoke`.
+
+## Wren's temper, Grum's dinner table (2026-12-01, overnight run)
+
+- **Wren's fear of her temper when tired.** In `_arrive_talk`, if Wren is one of the two and her fatigue is 75 or more, the talk eases loneliness by half, gives no contentment, grows no bond and records "Wren was tired and short with Hazel."; it also skips the lantern hand-over, food sharing and Hazel's true-story count for that talk.
+- **Grum's fear of silence at the dinner table.** From 18 to 20, Grum at home with Pebble more than 350 px away (`silent_dinner`) grows uneasy at the same net rate as Fen left alone.
+- Test: `tired_temper_smoke`.

@@ -61,6 +61,13 @@ const LEFT_ALONE_CHILD := "fen"
 const LEFT_ALONE_GUARDIAN := "alder"
 const LEFT_ALONE_RATE := 0.55  # unease per minute; at home the calm easing takes 0.3, so a net +0.25
 const LEFT_ALONE_DISTANCE := 350.0
+# Wren's fear of her own temper when tired (2026-12-01): a talk with Wren while her fatigue is at
+# least TEMPER_FATIGUE eases loneliness only half as much and does not bring the two closer.
+const TEMPER_VILLAGER := "wren"
+const TEMPER_FATIGUE := 75.0
+# Grum's fear of silence at the dinner table (2026-12-01): at home between 18 and 20 while Pebble is
+# far from it, Grum's unease grows (net, like Fen's).
+const DINNER_HOURS := [18, 20]
 const WANDERLUST_OUTBOUND := "outbound"
 const WANDERLUST_STAYING := "staying"
 const WANDERLUST_RETURNING := "returning"
@@ -1673,6 +1680,8 @@ func advance() -> void:
 			lantern_lit)
 		if actor.id == LEFT_ALONE_CHILD and left_alone_at_night(actor):
 			actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + LEFT_ALONE_RATE)
+		if actor.id == "grum" and silent_dinner(actor):
+			actor.needs["unease"] = minf(100.0, float(actor.needs.get("unease", 0.0)) + LEFT_ALONE_RATE)
 		if not actor.trail.is_empty():
 			if actor.advance_trail(STEP):
 				_arrive(actor)
@@ -2285,6 +2294,16 @@ func wants_met_for(actor_id: String) -> Array[String]:
 				out.append("heard every villager's true story")
 	return out
 
+# Grum at home at dinner time while Pebble is far from it.
+func silent_dinner(grum: GladeResident) -> bool:
+	var hour := posmod(minute, DAY) / 60
+	if hour < DINNER_HOURS[0] or hour >= DINNER_HOURS[1]:
+		return false
+	var home: Vector2 = LANDMARKS.get(VillagerCast.home(grum.id), grum.spot)
+	var pebble := _conversation_resident("pebble")
+	return (pebble != null and grum.spot.distance_to(home) <= NeedsTraits.HOME_NEAR_DISTANCE
+		and pebble.spot.distance_to(home) > LEFT_ALONE_DISTANCE)
+
 # Fen at home after dark while Alder is far from it.
 func left_alone_at_night(child: GladeResident) -> bool:
 	if 1.0 - sunlight_at(minute) < COMMONS_LANTERN_DARKNESS:
@@ -2539,9 +2558,20 @@ func _arrive_talk(actor: GladeResident, action: String) -> void:
 		actor.last_action_result = "%s had moved on by the time I got there." % (peer.label if peer != null else "They")
 		return
 	actor.until = minute + TALK_MINUTES
+	var short_tempered: GladeResident = null
 	for person: GladeResident in [actor, peer]:
-		person.needs["social"] = maxf(0.0, float(person.needs.get("social", 0.0)) - NeedsTraits.SOCIAL_VISIT_RELIEF)
-		NeedsTraits.add_contentment(person.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+		if person.id == TEMPER_VILLAGER and float(person.needs.get("fatigue", 0.0)) >= TEMPER_FATIGUE:
+			short_tempered = person
+	for person: GladeResident in [actor, peer]:
+		person.needs["social"] = maxf(0.0, float(person.needs.get("social", 0.0))
+			- NeedsTraits.SOCIAL_VISIT_RELIEF * (0.5 if short_tempered != null else 1.0))
+		if short_tempered == null:
+			NeedsTraits.add_contentment(person.needs, NeedsTraits.CONTENT_VISIT_GAIN)
+	if short_tempered != null:
+		var other: GladeResident = peer if short_tempered == actor else actor
+		actor.last_companion_id = peer.id
+		record("%s was tired and short with %s." % [short_tempered.label, other.label])
+		return
 	_increase_bond(actor, peer)
 	actor.last_companion_id = peer.id
 	_hand_over_lantern(actor, peer)
