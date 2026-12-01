@@ -932,6 +932,9 @@ const FALLEN_VETERAN := Vector2i(-2, -3)
 const ROOTFALL_POOL := "res://art/props/rootfall/"
 const ROOTFALL_KEY := "rootfall:commons"
 var rootfall_sprite: Sprite2D
+# Floor flora is cleared from the terrace and the ground its props stand on.
+const COMMONS_CLEAR_RECT := Rect2i(3, 0, 7, 4)
+var commons_props: RootfallCommons
 
 func _place_rootfall() -> void:
 	_clear_scenery(ROOTFALL_RECT)
@@ -943,6 +946,11 @@ func _place_rootfall() -> void:
 	rootfall_sprite.z_index = 1
 	add_child(rootfall_sprite)
 	refresh_rootfall()
+	# The commons in front of it (Kevin 2026-11-30): terrace, benches, rain shelter, jar-lanterns.
+	_clear_scenery(COMMONS_CLEAR_RECT)
+	commons_props = RootfallCommons.new()
+	add_child(commons_props)
+	commons_props.setup(self)
 
 func _clear_scenery(rect: Rect2i) -> void:
 	# Old-growth trees and mushrooms were already lifted out of their tile layers into prop sprites.

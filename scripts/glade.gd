@@ -1444,6 +1444,10 @@ func open_unique_art_chooser(world_point: Vector2, screen_point: Vector2i) -> bo
 		if not target.is_empty():
 			for item: Array in water.bank:
 				siblings.append([item[3], item[4]])
+	if target.is_empty() and world.terrain.commons_props != null:
+		target = world.terrain.commons_props.target_at(world_point)
+		if not target.is_empty():
+			siblings.append_array(world.terrain.commons_props.placements())
 	if target.is_empty():
 		target = world.terrain.rootfall_target_at(world_point)
 		if not target.is_empty():

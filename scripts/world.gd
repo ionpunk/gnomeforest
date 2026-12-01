@@ -3942,6 +3942,8 @@ func _refresh_decor() -> void:
 		if actor is GladeResident:
 			actor.set_sun_angle(sun_angle)
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
+	if terrain.commons_props != null:
+		terrain.commons_props.set_darkness(1.0 - sunlight)
 	firefly_lights.set_world_minute(shown_minute)
 	dragonflies.set_world_minute(shown_minute)
 	dragonflies.set_present_count(int(prey_stock.dragonfly))
