@@ -1,0 +1,46 @@
+{
+  "_comment": "Lighting the lane jar-lanterns after dusk with a carried hand lantern (2026-12-01).",
+  "schema_version": 1,
+  "pack": "core",
+  "actions": [
+    {
+      "id": "core.light_lane_lantern",
+      "label": "Light a jar-lantern post on the lane",
+      "place": "commons",
+      "minutes": 6,
+      "legacy_action": "light_lane_lantern"
+    }
+  ],
+  "goals": [
+    {
+      "id": "core.light_the_lanes",
+      "label": "Light the lanes",
+      "category": "social",
+      "description": "With a hand lantern, walk to the nearest dark jar-lantern post on the lanes and light it for the night.",
+      "tags": [
+        "evening",
+        "lantern",
+        "outdoors"
+      ],
+      "steps": [
+        {
+          "action": "core.light_lane_lantern"
+        }
+      ],
+      "weight": 0.75,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "lanes.dark_post",
+          "equals": true
+        }
+      ],
+      "who": {
+        "species": [
+          "gnome"
+        ]
+      },
+      "cooldown_minutes": 60
+    }
+  ]
+}

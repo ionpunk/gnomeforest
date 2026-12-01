@@ -827,7 +827,9 @@ func _goal_context(actor: GladeResident) -> Dictionary:
 			"bread.can_bake": _can_do(actor, "bake_bread"),
 			"post.round_waiting": actor.id == POST_KEEPER and not _collectable_notes().is_empty(),
 			"punt.mended": craft_count("mend_punt") >= int(VILLAGER_CRAFTS.mend_punt.max),
-			"far_bank.bloom": far_bank_in_bloom()},
+			"far_bank.bloom": far_bank_in_bloom(),
+			"remedy.patient_waiting": actor.id == HEALER and _can_do(actor, "bring_remedy"),
+			"lanes.dark_post": _can_do(actor, "light_lane_lantern")},
 		"last_done": (goal_progress.last_done as Dictionary).get(actor.id, {}),
 		"done_today": today.get("counts", {}) if int(today.get("day", -1)) == day else {},
 		"done": progress.get("done", []), "current_goal": progress.get("goal", "")}
@@ -3813,6 +3815,12 @@ func _goal_target_overrides(actor: GladeResident) -> Dictionary:
 		targets["read"] = _read_place(actor, _readable_note(actor.id))
 	if actor.id == POST_KEEPER and not _post_bag(actor.id).is_empty():
 		targets["deliver_post"] = _delivery_door(actor)
+	if actor.id == HEALER and craft_count("dry_remedy") > 0:
+		var patient := _remedy_patient_for(actor)
+		if patient != null:
+			targets["bring_remedy"] = patient.id
+	if inventory_count(actor.id, HAND_LANTERN) > 0 and 1.0 - sunlight_at(minute) >= COMMONS_LANTERN_DARKNESS:
+		targets["light_lane_lantern"] = "jar-lantern post"
 	if VillagerCast.has(actor.id):
 		targets["den"] = _habitat_target(actor, "den")
 		for craft_action: String in VILLAGER_EXTRA_ACTIONS.get(actor.id, []):

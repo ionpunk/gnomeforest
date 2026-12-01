@@ -41,6 +41,8 @@ func _run() -> void:
 	check(not world._can_do(tobias, "light_lane_lantern"), "without a hand lantern nobody lights the posts")
 	world.try_add_inventory_item(tobias.id, WORLD.HAND_LANTERN)
 	check(world._can_do(tobias, "light_lane_lantern"), "a villager with a hand lantern may light them after dusk")
+	check(world.goal_ledger.validate_proposal(world._goal_context(tobias), {"goal": "core.light_the_lanes"}).ok,
+		"the ledger goal to light the lanes is open")
 	world.minute = 12 * 60
 	check(not world._can_do(tobias, "light_lane_lantern"), "not in daylight")
 	world.minute = 21 * 60

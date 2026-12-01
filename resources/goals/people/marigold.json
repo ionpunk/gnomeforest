@@ -23,6 +23,13 @@
       "place": "commons",
       "minutes": 8,
       "legacy_action": "share_bread"
+    },
+    {
+      "id": "marigold.bring_remedy",
+      "label": "Bring a warming remedy to a chilled neighbour",
+      "place": "burrowes_door",
+      "minutes": 15,
+      "legacy_action": "bring_remedy"
     }
   ],
   "goals": [
@@ -167,6 +174,31 @@
           "weight": 1.0
         }
       ]
+    },
+    {
+      "id": "marigold.tend_the_chilled",
+      "label": "Tend a chilled neighbour",
+      "category": "personal",
+      "description": "Take a remedy from her shelf to whoever is coldest or wettest, and see them warmed.",
+      "tags": [
+        "care",
+        "social"
+      ],
+      "owner": "marigold",
+      "steps": [
+        {
+          "action": "marigold.bring_remedy"
+        }
+      ],
+      "weight": 2.0,
+      "preconditions": [
+        {
+          "type": "fact",
+          "key": "remedy.patient_waiting",
+          "equals": true
+        }
+      ],
+      "cooldown_minutes": 120
     }
   ]
 }

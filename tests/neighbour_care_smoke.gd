@@ -38,6 +38,8 @@ func _run() -> void:
 	check(world._can_do(marigold, "bring_remedy"), "a chilled Tobias needs one")
 	check(not world._can_do(posy, "bring_remedy"), "only Marigold brings remedies")
 	check(world._remedy_patient_for(marigold) == tobias, "Tobias is the patient")
+	check(world.goal_ledger.validate_proposal(world._goal_context(marigold), {"goal": "marigold.tend_the_chilled"}).ok,
+		"Marigold's ledger goal to tend him is open")
 	check(not world._route_for_action(marigold, "bring_remedy").is_empty(), "there is a route to him")
 	marigold.spot = tobias.spot + Vector2(8, 0)
 	marigold.trail.clear()
