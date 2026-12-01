@@ -48,3 +48,11 @@ All usable candidates are exported to `art/village/candidates/<id>/NN.png` (NN =
 
 - `house_mossback`: two improved batches (`batch-j4_7c65k`, `batch-8u50sqob`) gave watchtowers on stilts, wells or scenes, never a wide hut on stilts. Old art kept. Idea: pick a different framing (e.g. a hut sitting on a dock deck) or hand-edit.
 - `schoolroom_stump`, `bakehouse`, `pickaxe_rack`, `crate_stack`, `slab_stack`: replaced with cleaner art but still missing details (bell/benches, bread rack, real rack, flat slabs); Kevin may want to re-judge.
+
+## Unattended run, 2026-11-30 night to 2026-12-01 (`tools/village_art/run_village_art.py`)
+
+Kevin asked for every placed placeholder prop to be generated and the cleanest candidate auto-picked, to review later by right-clicking in game. 84 ids ran (8 candidates each, at the manifest size; prompts in `tools/village_art/prompts.json`; batches and scores in `.development/village-art/run.log`). 75 got art (`art/village/<id>.png`, every usable candidate in `candidates/<id>/`, picks in `candidates/index.json`).
+
+- Auto-picks replaced on review by the overnight agent because the scorer let a framed or cream-boxed candidate through: `dye_vat_1` 08 -> 07, `duck_nest_island` 05 -> 02, `well` 03 -> 04, `worm_patch` 02 -> 03, `posy_plot` 02 -> 07, `sandbox` 06 -> 07.
+- No usable candidate, still placeholders: `dye_vat_3`, `quilt_frame`, `fire_pit`, `hammock_pair`, `glade_clothesline`, `glade_woodshed`, `hazel_grove`, `heron_perch`, `reed_cluster_1`. These need a better prompt (most came out as scenes or cropped) or a different framing.
+- Not yet judged by Kevin: all of them. Right-click any prop in game to switch looks.

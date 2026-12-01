@@ -294,5 +294,590 @@
    "04",
    "07"
   ]
+ },
+ "rain_barrel": {
+  "candidates": [
+   "03",
+   "05"
+  ],
+  "pick": "03"
+ },
+ "herb_bed_1": {
+  "pick": "06",
+  "candidates": [
+   "04",
+   "06"
+  ]
+ },
+ "herb_bed_2": {
+  "pick": "05",
+  "candidates": [
+   "02",
+   "05",
+   "07"
+  ]
+ },
+ "herb_bed_3": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "06"
+  ]
+ },
+ "flower_bed_1": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "04",
+   "07"
+  ]
+ },
+ "flower_bed_2": {
+  "pick": "04",
+  "candidates": [
+   "01",
+   "03",
+   "04",
+   "08"
+  ]
+ },
+ "veg_bed": {
+  "pick": "03",
+  "candidates": [
+   "03"
+  ]
+ },
+ "tea_shrub": {
+  "pick": "08",
+  "candidates": [
+   "08"
+  ]
+ },
+ "skep_hive_1": {
+  "pick": "04",
+  "candidates": [
+   "02",
+   "04",
+   "05",
+   "07"
+  ]
+ },
+ "skep_hive_2": {
+  "pick": "05",
+  "candidates": [
+   "02",
+   "03",
+   "04",
+   "05",
+   "08"
+  ]
+ },
+ "cold_frame": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "04"
+  ]
+ },
+ "potting_bench": {
+  "pick": "04",
+  "candidates": [
+   "01",
+   "04",
+   "06",
+   "07"
+  ]
+ },
+ "scarecrow": {
+  "pick": "06",
+  "candidates": [
+   "06",
+   "08"
+  ]
+ },
+ "compost_heap": {
+  "pick": "06",
+  "candidates": [
+   "03",
+   "04",
+   "05",
+   "06",
+   "07"
+  ]
+ },
+ "posy_plot": {
+  "pick": "07",
+  "candidates": [
+   "02",
+   "07"
+  ]
+ },
+ "clothesline": {
+  "pick": "03",
+  "candidates": [
+   "03"
+  ]
+ },
+ "dye_vat_1": {
+  "pick": "07",
+  "candidates": [
+   "07",
+   "08"
+  ]
+ },
+ "dye_vat_2": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "06"
+  ]
+ },
+ "spinning_wheel": {
+  "pick": "06",
+  "candidates": [
+   "03",
+   "06",
+   "07"
+  ]
+ },
+ "mannequin": {
+  "pick": "06",
+  "candidates": [
+   "06"
+  ]
+ },
+ "cat_bed_fabric_pile": {
+  "pick": "01",
+  "candidates": [
+   "01"
+  ]
+ },
+ "well": {
+  "pick": "04",
+  "candidates": [
+   "01",
+   "03",
+   "04",
+   "05",
+   "06"
+  ]
+ },
+ "notice_board_commons": {
+  "pick": "04",
+  "candidates": [
+   "04",
+   "06",
+   "08"
+  ]
+ },
+ "water_trough": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "03",
+   "05",
+   "07"
+  ]
+ },
+ "jar_lantern_post_1": {
+  "pick": "06",
+  "candidates": [
+   "04",
+   "06"
+  ]
+ },
+ "jar_lantern_post_2": {
+  "pick": "04",
+  "candidates": [
+   "04",
+   "07",
+   "08"
+  ]
+ },
+ "jar_lantern_post_3": {
+  "pick": "05",
+  "candidates": [
+   "05"
+  ]
+ },
+ "signpost_glade": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "04",
+   "05",
+   "06",
+   "07"
+  ]
+ },
+ "signpost_ridge": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "05",
+   "06",
+   "08"
+  ]
+ },
+ "signpost_brook": {
+  "pick": "07",
+  "candidates": [
+   "03",
+   "05",
+   "07",
+   "08"
+  ]
+ },
+ "signpost_moon": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "05"
+  ]
+ },
+ "village_bridge": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "08"
+  ]
+ },
+ "playground_swing": {
+  "pick": "05",
+  "candidates": [
+   "05",
+   "06",
+   "08"
+  ]
+ },
+ "seesaw_log": {
+  "pick": "06",
+  "candidates": [
+   "06"
+  ]
+ },
+ "sandbox": {
+  "pick": "07",
+  "candidates": [
+   "02",
+   "04",
+   "06",
+   "07"
+  ]
+ },
+ "hopscotch_stones": {
+  "pick": "05",
+  "candidates": [
+   "05",
+   "07"
+  ]
+ },
+ "hide_log": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "04",
+   "06",
+   "08"
+  ]
+ },
+ "lamplighter_ladder": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "04",
+   "07"
+  ]
+ },
+ "hand_cart": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "05",
+   "06"
+  ]
+ },
+ "birdbath": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "06",
+   "07"
+  ]
+ },
+ "glade_rain_barrel": {
+  "pick": "05",
+  "candidates": [
+   "02",
+   "03",
+   "04",
+   "05",
+   "06",
+   "08"
+  ]
+ },
+ "stepping_stones_1": {
+  "pick": "02",
+  "candidates": [
+   "02"
+  ]
+ },
+ "pond_dock": {
+  "pick": "07",
+  "candidates": [
+   "05",
+   "07"
+  ]
+ },
+ "frog_lily_hollow": {
+  "pick": "06",
+  "candidates": [
+   "01",
+   "06"
+  ]
+ },
+ "cat_log_hollow": {
+  "pick": "07",
+  "candidates": [
+   "06",
+   "07",
+   "08"
+  ]
+ },
+ "fox_thicket_den": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "04",
+   "05",
+   "06",
+   "07"
+  ]
+ },
+ "wolf_ridge_cave": {
+  "pick": "03",
+  "candidates": [
+   "03"
+  ]
+ },
+ "owl_snag_roost": {
+  "pick": "01",
+  "candidates": [
+   "01"
+  ]
+ },
+ "squirrel_drey": {
+  "pick": "07",
+  "candidates": [
+   "07",
+   "08"
+  ]
+ },
+ "acorn_cache_stump": {
+  "pick": "03",
+  "candidates": [
+   "03"
+  ]
+ },
+ "deer_lieup_thicket": {
+  "pick": "07",
+  "candidates": [
+   "06",
+   "07"
+  ]
+ },
+ "salt_lick_rock": {
+  "pick": "01",
+  "candidates": [
+   "01",
+   "07"
+  ]
+ },
+ "spring_pool": {
+  "pick": "06",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "04",
+   "05",
+   "06"
+  ]
+ },
+ "badger_sett": {
+  "pick": "06",
+  "candidates": [
+   "01",
+   "04",
+   "06"
+  ]
+ },
+ "worm_patch": {
+  "pick": "03",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "04",
+   "06",
+   "08"
+  ]
+ },
+ "mushroom_ring": {
+  "pick": "06",
+  "candidates": [
+   "03",
+   "05",
+   "06",
+   "07"
+  ]
+ },
+ "otter_holt": {
+  "pick": "05",
+  "candidates": [
+   "05"
+  ]
+ },
+ "otter_slide": {
+  "pick": "03",
+  "candidates": [
+   "02",
+   "03",
+   "07"
+  ]
+ },
+ "duck_nest_island": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "03",
+   "05"
+  ]
+ },
+ "mouse_hole_1": {
+  "pick": "08",
+  "candidates": [
+   "05",
+   "06",
+   "08"
+  ]
+ },
+ "mouse_hole_2": {
+  "pick": "07",
+  "candidates": [
+   "02",
+   "06",
+   "07"
+  ]
+ },
+ "woodpecker_snag": {
+  "pick": "03",
+  "candidates": [
+   "03",
+   "05",
+   "06"
+  ]
+ },
+ "wild_hive": {
+  "pick": "07",
+  "candidates": [
+   "04",
+   "07",
+   "08"
+  ]
+ },
+ "insect_log": {
+  "pick": "06",
+  "candidates": [
+   "04",
+   "06"
+  ]
+ },
+ "fairy_ring": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "06",
+   "07"
+  ]
+ },
+ "hollow_trunk": {
+  "pick": "02",
+  "candidates": [
+   "02",
+   "04",
+   "05"
+  ]
+ },
+ "standing_stone": {
+  "pick": "04",
+  "candidates": [
+   "04",
+   "06"
+  ]
+ },
+ "brook_bottle": {
+  "pick": "08",
+  "candidates": [
+   "02",
+   "08"
+  ]
+ },
+ "singing_vein_seam": {
+  "pick": "03",
+  "candidates": [
+   "01",
+   "03",
+   "04",
+   "08"
+  ]
+ },
+ "old_well": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "05",
+   "06",
+   "07"
+  ]
+ },
+ "fallen_log_1": {
+  "pick": "01",
+  "candidates": [
+   "01"
+  ]
+ },
+ "boulder_mossy_1": {
+  "pick": "02",
+  "candidates": [
+   "01",
+   "02",
+   "03",
+   "05"
+  ]
+ },
+ "fern_patch_1": {
+  "pick": "07",
+  "candidates": [
+   "07"
+  ]
+ },
+ "wildflower_patch_1": {
+  "pick": "07",
+  "candidates": [
+   "07"
+  ]
+ },
+ "wildflower_patch_2": {
+  "pick": "08",
+  "candidates": [
+   "08"
+  ]
  }
 }
