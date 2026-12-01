@@ -4872,6 +4872,7 @@ func _refresh_decor() -> void:
 	moonlight_light.energy = (1.0 - sunlight) * 0.52
 	if terrain.commons_props != null:
 		terrain.commons_props.set_darkness((1.0 - sunlight) if commons_lanterns_lit() else 0.0)
+		terrain.commons_props.set_bread(commons_bread_count())
 	if terrain.village != null:
 		terrain.village.set_lane_lanterns(lit_lane_lanterns(), 1.0 - sunlight)
 	firefly_lights.set_world_minute(shown_minute)

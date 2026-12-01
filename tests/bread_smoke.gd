@@ -49,6 +49,12 @@ func _run() -> void:
 	world._arrive(marigold)
 	check(world.commons_bread_count() == 3 and world.inventory_count("marigold", "loaf") == 0,
 		"the loaves are at the commons (%d)" % world.commons_bread_count())
+	world._refresh_decor()
+	var shown := 0
+	for loaf: Sprite2D in world.terrain.commons_props.loaves:
+		shown += 1 if loaf.visible else 0
+	var has_art := UniqueArt.item_texture("loaf") != null
+	check(shown == (3 if has_art else 0), "the loaves show on the terrace when the loaf has art (%d shown)" % shown)
 
 	fen.hunger = 60.0
 	check(world._can_do(fen, "eat_commons_bread"), "hungry Fen may eat one")

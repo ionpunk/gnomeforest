@@ -92,3 +92,4 @@ Juni's want ("for Rowan to come to the window"). Rowan the fox is offered `visit
 - **Wren's fear of her temper when tired.** In `_arrive_talk`, if Wren is one of the two and her fatigue is 75 or more, the talk eases loneliness by half, gives no contentment, grows no bond and records "Wren was tired and short with Hazel."; it also skips the lantern hand-over, food sharing and Hazel's true-story count for that talk.
 - **Grum's fear of silence at the dinner table.** From 18 to 20, Grum at home with Pebble more than 350 px away (`silent_dinner`) grows uneasy at the same net rate as Fen left alone.
 - Test: `tired_temper_smoke`.
+- **Shown on the terrace (2026-12-01).** `RootfallCommons.set_bread(count)` (from `_refresh_decor`, cached on the count) draws up to three loaf sprites, the 16 x 16 `loaf` item art at 1:1, on the terrace in front of the south bench. Nothing shows until the loaf has art in `art/items/loaf/`.

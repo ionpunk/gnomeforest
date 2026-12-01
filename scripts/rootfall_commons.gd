@@ -72,6 +72,34 @@ func setup(terrain: Node) -> void:
 			lights.append(light)
 	refresh()
 
+# Loaves left at the commons (2026-12-01): up to three loaf sprites (the 16 x 16 item art, 1:1) on
+# the terrace in front of the south bench. Nothing shows while the loaf has no art.
+const BREAD_SPOTS := [Vector2(-12, 6), Vector2(0, 8), Vector2(12, 6)]
+var loaves: Array[Sprite2D] = []
+
+var _bread_shown := -1
+
+func set_bread(count: int) -> void:
+	if count == _bread_shown:
+		return
+	_bread_shown = count
+	var texture := UniqueArt.item_texture("loaf") if count > 0 else null
+	var foot := Vector2.ZERO
+	for prop: Dictionary in PROPS:
+		if prop.key == "commons:bench:south":
+			foot = prop.foot
+	for index in BREAD_SPOTS.size():
+		if index >= loaves.size():
+			var sprite := Sprite2D.new()
+			sprite.name = "Loaf%d" % index
+			sprite.z_index = 1
+			add_child(sprite)
+			loaves.append(sprite)
+		var loaf := loaves[index]
+		loaf.texture = texture
+		loaf.visible = texture != null and index < count
+		loaf.position = foot + BREAD_SPOTS[index]
+
 func placements() -> Array:
 	var keys: Array = []
 	for prop: Dictionary in PROPS:
